@@ -11,7 +11,17 @@ import {
     YoutubeIcon,
 } from '@/components/icons';
 import { useLanguage } from '@/lib/i18n';
-import { about, contact, home, services, trackService } from '@/routes';
+import {
+    about,
+    contact,
+    home,
+    login,
+    privacy,
+    services,
+    terms,
+    trackService,
+} from '@/routes';
+import { index as shopIndex } from '@/routes/shop';
 
 export function Footer() {
     const { copy } = useLanguage();
@@ -19,9 +29,13 @@ export function Footer() {
     const quickLinks = [
         { href: home(), label: copy.nav.home },
         { href: services(), label: copy.nav.services },
+        { href: shopIndex(), label: copy.nav.shop },
         { href: about(), label: copy.nav.about },
         { href: contact(), label: copy.nav.contact },
         { href: trackService(), label: copy.nav.track },
+        { href: login(), label: copy.nav.signIn },
+        { href: privacy(), label: copy.footer.privacy },
+        { href: terms(), label: copy.footer.terms },
     ];
 
     const socials = [

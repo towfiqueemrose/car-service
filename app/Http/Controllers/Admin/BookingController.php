@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\Service;
+use App\Support\BdPhone;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class BookingController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $filters = [
+            'q' => trim((string) $request->query('q', '')),
+            'status' => (string) $request->query('status', ''),
+        ];
+
+        $serviceTitles = Service::query()->pluck('title', 'slug');
+
+        $bookings = Booking::query()
+            ->when($filters['q'] !== '', function ($query) use ($filters) {
+                $term = '%'.$filters['q'].'%';
+                $query->where(function ($inner) use ($term) {
+                    $inner->where('reference', 'like', $term)
+                        ->orWhere('name', 'like', $term)
+                        ->orWhere('phone', 'like', $term)
+                        ->orWhere('car', 'like', $term);
+                });
+            })
+            ->when($filters['status'] !== '', fn ($query) => $query->where('status', $filters['status']))
+            ->latest()
+            ->paginate(12)
+            ->withQueryString()
+            ->through(fn (Booking $booking): array => [
+                ...$booking->toAdminArray(),
+                'serviceTitle' => $booking->service_slug ? $serviceTitles->get($booking->service_slug) : null,
+            ]);
+
+        return Inertia::render('admin/bookings/index', [
+            'bookings' => $bookings,
+            'filters' => $filters,
+            'statuses' => Booking::STATUSES,
+        ]);
+    }
+
+    public function create(): Response
+    {
+        return Inertia::render('admin/bookings/create', [
+            'booking' => null,
+            'services' => $this->serviceOptions(),
+            'statuses' => Booking::STATUSES,
+            'vehicleTypes' => Booking::VEHICLE_TYPES,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate($this->rules());
+
+        Booking::query()->create([
+            'reference' => Booking::nextReference(),
+            ...$this->attributes($data),
+        ]);
+
+        return redirect()->route('admin.bookings.index')->with('success', 'Booking created successfully.');
+    }
+
+    public function edit(Booking $booking): Response
+    {
+        return Inertia::render('admin/bookings/edit', [
+            'booking' => $booking->toAdminArray(),
+            'services' => $this->serviceOptions(),
+            'statuses' => Booking::STATUSES,
+            'vehicleTypes' => Booking::VEHICLE_TYPES,
+        ]);
+    }
+
+    public function update(Request $request, Booking $booking): RedirectResponse
+    {
+        $data = $request->validate($this->rules());
+
+        $booking->update($this->attributes($data));
+
+        return redirect()->route('admin.bookings.index')->with('success', 'Booking updated successfully.');
+    }
+
+    public function destroy(Booking $booking): RedirectResponse
+    {
+        $booking->delete();
+
+        return back()->with('success', 'Booking deleted.');
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function serviceOptions(): array
+    {
+        return Service::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Service $service): array => ['slug' => $service->slug, 'title' => $service->title])
+            ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'phone' => ['required', 'string', 'max:30', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! BdPhone::isValid((string) $value)) {
+                    $fail('Enter a valid Bangladeshi mobile number.');
+                }
+            }],
+            'email' => ['nullable', 'email', 'max:190'],
+            'car' => ['required', 'string', 'max:150'],
+            'vehicleType' => ['required', Rule::in(Booking::VEHICLE_TYPES)],
+            'serviceSlug' => ['nullable', 'string', Rule::exists('services', 'slug')],
+            'preferredDate' => ['required', 'date_format:Y-m-d'],
+            'slot' => ['required', 'string', 'max:80'],
+            'notes' => ['nullable', 'string', 'max:1500'],
+            'status' => ['required', Rule::in(Booking::STATUSES)],
+            'adminNotes' => ['nullable', 'string', 'max:2000'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function attributes(array $data): array
+    {
+        return [
+            'name' => trim($data['name']),
+            'phone' => BdPhone::normalize($data['phone']),
+            'email' => $data['email'] ?? null,
+            'car' => trim($data['car']),
+            'vehicle_type' => $data['vehicleType'],
+            'service_slug' => $data['serviceSlug'] ?? null,
+            'preferred_date' => $data['preferredDate'],
+            'slot' => $data['slot'],
+            'notes' => $data['notes'] ?? null,
+            'status' => $data['status'],
+            'admin_notes' => $data['adminNotes'] ?? null,
+        ];
+    }
+}

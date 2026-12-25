@@ -4,25 +4,36 @@ import { LanguageToggle } from '@/components/LanguageToggle';
 import { Logo } from '@/components/Logo';
 import {
     ArrowRightIcon,
+    CartIcon,
     ClockIcon,
     CloseIcon,
     MenuIcon,
     PhoneIcon,
     PinIcon,
+    UserIcon,
 } from '@/components/icons';
 import { useLanguage } from '@/lib/i18n';
-import { about, contact, home, services, trackService } from '@/routes';
+import { productDetailCopy } from '@/lib/productDetailCopy';
+import { useShop } from '@/lib/shopStore';
+import { about, contact, home, login, services, trackService } from '@/routes';
+import { index as shopIndex } from '@/routes/shop';
 
 export function Navbar() {
-    const { copy } = useLanguage();
+    const { copy, lang } = useLanguage();
+    const { cartCount, openCart } = useShop();
+    const cartCopy = productDetailCopy[lang].cart;
     const { url } = usePage();
     const [open, setOpen] = useState(false);
 
     const pathname = (url.split('?')[0] || '/').replace(/\/+$/, '') || '/';
+    const isActive = (match: string) =>
+        pathname === match || pathname.startsWith(`${match}/`);
+    const isAuthRoute = pathname === '/login' || pathname === '/register';
 
     const links = [
         { href: home(), match: '/', label: copy.nav.home },
         { href: services(), match: '/services', label: copy.nav.services },
+        { href: shopIndex(), match: '/shop', label: copy.nav.shop },
         { href: about(), match: '/about', label: copy.nav.about },
         { href: contact(), match: '/contact', label: copy.nav.contact },
         {
@@ -71,13 +82,32 @@ export function Navbar() {
                             {copy.topbar.hours}
                         </span>
                     </div>
-                    <a
-                        href={`tel:${copy.topbar.phoneHref}`}
-                        className="inline-flex items-center gap-2 font-medium text-white/75 transition-colors hover:text-brand"
-                    >
-                        <PhoneIcon className="h-3.5 w-3.5 text-brand" />
-                        {copy.topbar.phone}
-                    </a>
+                    <div className="flex items-center gap-5">
+                        <Link
+                            href={login()}
+                            aria-current={isAuthRoute ? 'page' : undefined}
+                            className={`inline-flex items-center gap-2 font-medium transition-colors hover:text-brand ${
+                                isAuthRoute ? 'text-brand' : 'text-white/75'
+                            }`}
+                        >
+                            <UserIcon
+                                className="h-3.5 w-3.5 text-brand"
+                                aria-hidden="true"
+                            />
+                            {copy.nav.signIn}
+                        </Link>
+                        <span
+                            className="h-3.5 w-px bg-white/15"
+                            aria-hidden="true"
+                        />
+                        <a
+                            href={`tel:${copy.topbar.phoneHref}`}
+                            className="inline-flex items-center gap-2 font-medium text-white/75 transition-colors hover:text-brand"
+                        >
+                            <PhoneIcon className="h-3.5 w-3.5 text-brand" />
+                            {copy.topbar.phone}
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -92,7 +122,7 @@ export function Navbar() {
                     </Link>
 
                     <nav
-                        className="hidden items-center lg:flex"
+                        className="hidden items-center xl:flex"
                         aria-label={copy.nav.menuTitle}
                     >
                         {links.map((link) => (
@@ -100,7 +130,7 @@ export function Navbar() {
                                 key={link.match}
                                 href={link.href}
                                 className="nav-link"
-                                data-active={pathname === link.match}
+                                data-active={isActive(link.match)}
                             >
                                 {link.label}
                             </Link>
@@ -108,10 +138,23 @@ export function Navbar() {
                     </nav>
 
                     <div className="flex items-center gap-2 sm:gap-3">
+                        <button
+                            type="button"
+                            onClick={openCart}
+                            aria-label={cartCopy.open}
+                            className="relative hidden h-10 w-10 cursor-pointer items-center justify-center border border-white/15 text-white transition-colors hover:border-brand hover:text-brand sm:flex"
+                        >
+                            <CartIcon className="h-5 w-5" aria-hidden="true" />
+                            {cartCount > 0 ? (
+                                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center bg-brand px-1 font-en text-[10px] font-semibold text-white">
+                                    {cartCount}
+                                </span>
+                            ) : null}
+                        </button>
                         <LanguageToggle />
                         <Link
                             href={contact()}
-                            className="btn btn-primary group hidden h-11 px-5 lg:inline-flex"
+                            className="btn btn-primary group hidden h-11 px-5 xl:inline-flex"
                         >
                             {copy.nav.book}
                             <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -122,7 +165,7 @@ export function Navbar() {
                             aria-label={copy.nav.menuOpen}
                             aria-expanded={open}
                             aria-controls="mobile-menu"
-                            className="flex h-10 w-10 cursor-pointer items-center justify-center border border-white/15 text-white transition-colors hover:border-brand hover:text-brand lg:hidden"
+                            className="flex h-10 w-10 cursor-pointer items-center justify-center border border-white/15 text-white transition-colors hover:border-brand hover:text-brand xl:hidden"
                         >
                             <MenuIcon className="h-5 w-5" />
                         </button>
@@ -131,7 +174,7 @@ export function Navbar() {
             </div>
 
             <div
-                className={`fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300 lg:hidden ${
+                className={`fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300 xl:hidden ${
                     open ? 'opacity-100' : 'pointer-events-none opacity-0'
                 }`}
                 onClick={() => setOpen(false)}
@@ -143,7 +186,7 @@ export function Navbar() {
                 aria-label={copy.nav.menuTitle}
                 aria-hidden={!open}
                 inert={!open}
-                className={`fixed inset-y-0 right-0 z-50 flex w-[86%] max-w-sm flex-col bg-ink text-white shadow-2xl transition-transform duration-300 ease-out lg:hidden ${
+                className={`fixed inset-y-0 right-0 z-50 flex w-[86%] max-w-sm flex-col bg-ink text-white shadow-2xl transition-transform duration-300 ease-out xl:hidden ${
                     open
                         ? 'translate-x-0'
                         : 'pointer-events-none translate-x-full'
@@ -172,7 +215,7 @@ export function Navbar() {
                                 href={link.href}
                                 onClick={() => setOpen(false)}
                                 className={`flex items-center justify-between border-b border-white/10 py-4 text-xl transition-colors ${
-                                    pathname === link.match
+                                    isActive(link.match)
                                         ? 'text-brand'
                                         : 'text-white hover:text-brand'
                                 }`}
@@ -194,6 +237,52 @@ export function Navbar() {
                             {copy.nav.book}
                             <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                         </Link>
+                        <Link
+                            href={login()}
+                            onClick={() => setOpen(false)}
+                            aria-current={isAuthRoute ? 'page' : undefined}
+                            className={`flex h-11 w-full items-center justify-between border px-4 text-sm transition-colors ${
+                                isAuthRoute
+                                    ? 'border-brand bg-brand text-white'
+                                    : 'border-white/15 text-white hover:border-brand'
+                            }`}
+                        >
+                            <span className="inline-flex items-center gap-2">
+                                <UserIcon
+                                    className={`h-4 w-4 ${
+                                        isAuthRoute
+                                            ? 'text-white'
+                                            : 'text-brand'
+                                    }`}
+                                    aria-hidden="true"
+                                />
+                                {copy.nav.signIn}
+                            </span>
+                            <ArrowRightIcon
+                                className="h-4 w-4 opacity-50"
+                                aria-hidden="true"
+                            />
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setOpen(false);
+                                openCart();
+                            }}
+                            aria-label={cartCopy.open}
+                            className="flex h-11 w-full cursor-pointer items-center justify-between border border-white/15 px-4 text-sm text-white transition-colors hover:border-brand"
+                        >
+                            <span className="inline-flex items-center gap-2">
+                                <CartIcon
+                                    className="h-4 w-4 text-brand"
+                                    aria-hidden="true"
+                                />
+                                {cartCopy.title}
+                            </span>
+                            <span className="font-en text-xs text-white/70">
+                                {cartCount}
+                            </span>
+                        </button>
                         <div className="flex items-center justify-between gap-3">
                             <a
                                 href={`tel:${copy.topbar.phoneHref}`}

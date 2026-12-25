@@ -77,6 +77,20 @@ export type RelatedService = {
     estimatedTime: Localized;
 };
 
+export type ServiceListing = {
+    slug: string;
+    title: Localized;
+    category: Localized;
+    shortDescription: Localized;
+    estimatedTime: Localized;
+    priceFrom: number;
+    bannerImage: string | null;
+    bannerAlt: Localized;
+    icon: string;
+    features: Localized[];
+    rating: RatingSummary;
+};
+
 export type ServiceSummary = {
     slug: string;
     title: Localized;

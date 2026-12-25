@@ -29,3 +29,17 @@ export function formatDateTime(iso: string, lang: Lang): string {
         hour12: true,
     }).format(date);
 }
+
+export function formatDate(iso: string, lang: Lang): string {
+    const date = new Date(iso);
+
+    if (Number.isNaN(date.getTime())) {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    }).format(date);
+}

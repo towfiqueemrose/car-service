@@ -12,21 +12,18 @@ import {
 } from '@/components/icons';
 import { useReveal } from '@/hooks/useReveal';
 import { SiteLayout } from '@/layouts/SiteLayout';
+import { formatTaka } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
+import type { ServiceListing } from '@/lib/serviceTypes';
 import { contact } from '@/routes';
 import { show as serviceShow } from '@/routes/services';
 
-const detailSlugs: Record<string, string> = {
-    'oil-change': 'full-synthetic-engine-oil-change',
-    diagnostics: 'engine-diagnostics-repair',
-    'belt-transmission': 'timing-belt-transmission',
-    'wash-detailing': 'car-wash-detailing',
-    'brakes-suspension': 'brake-suspension-service',
-    'tyres-battery': 'tyre-battery-electricals',
+type ServicesProps = {
+    services: ServiceListing[];
 };
 
-function Services() {
-    const { copy } = useLanguage();
+function Services({ services }: ServicesProps) {
+    const { copy, lang } = useLanguage();
     const scopeRef = useReveal<HTMLDivElement>();
     const [openFaq, setOpenFaq] = useState<number | null>(0);
 
@@ -45,22 +42,30 @@ function Services() {
             {/* Service details */}
             <section className="py-16 sm:py-20 lg:py-24">
                 <div className="shell grid gap-6 lg:grid-cols-2">
-                    {copy.services.map((service, index) => {
-                        const Icon = iconMap[service.icon];
+                    {services.length === 0 ? (
+                        <p className="col-span-full border border-dashed border-line px-5 py-10 text-center text-sm text-muted lg:col-span-2">
+                            Services are being updated. Please check back soon.
+                        </p>
+                    ) : null}
+                    {services.map((service, index) => {
+                        const iconKey = (
+                            service.icon in iconMap ? service.icon : 'wrench'
+                        ) as keyof typeof iconMap;
+                        const Icon = iconMap[iconKey];
 
                         return (
                             <article
-                                key={service.id}
+                                key={service.slug}
                                 data-reveal
                                 data-reveal-delay={String((index % 2) * 0.08)}
                                 className="group flex flex-col border border-line bg-white transition-all duration-300 hover:border-ink/60 hover:shadow-[0_28px_60px_-36px_rgba(14,16,19,0.4)]"
                             >
                                 <div className="relative h-48 overflow-hidden bg-ink sm:h-52">
-                                    {service.image ? (
+                                    {service.bannerImage ? (
                                         <>
                                             <img
-                                                src={service.image}
-                                                alt=""
+                                                src={service.bannerImage}
+                                                alt={service.bannerAlt[lang]}
                                                 loading="lazy"
                                                 className="h-full w-full object-cover opacity-90 transition-transform duration-700 group-hover:scale-105"
                                             />
@@ -80,10 +85,10 @@ function Services() {
 
                                     <span className="absolute top-5 left-5 inline-flex items-center gap-2 bg-ink/85 px-3 py-1.5 text-[11px] font-semibold tracking-[0.06em] text-white backdrop-blur-sm">
                                         <Icon className="h-3.5 w-3.5 text-brand" />
-                                        {service.duration}
+                                        {service.estimatedTime[lang]}
                                     </span>
 
-                                    {!service.image ? (
+                                    {!service.bannerImage ? (
                                         <span
                                             className="absolute right-5 bottom-3 font-en text-6xl leading-none text-white/10"
                                             aria-hidden="true"
@@ -96,7 +101,7 @@ function Services() {
                                 <div className="flex flex-1 flex-col p-6 sm:p-7">
                                     <div className="flex items-start justify-between gap-4">
                                         <h2 className="headline text-xl text-ink sm:text-2xl">
-                                            {service.title}
+                                            {service.title[lang]}
                                         </h2>
                                         <span className="pt-1 font-en text-sm text-muted/50">
                                             0{index + 1}
@@ -104,33 +109,35 @@ function Services() {
                                     </div>
 
                                     <p className="mt-3 text-[15px] leading-relaxed text-muted">
-                                        {service.description}
+                                        {service.shortDescription[lang]}
                                     </p>
 
                                     <p className="mt-6 text-muted overline">
                                         {copy.servicesPage.includesLabel}
                                     </p>
                                     <ul className="mt-3 space-y-2.5">
-                                        {service.features.map((feature) => (
-                                            <li
-                                                key={feature}
-                                                className="flex items-start gap-2.5 text-sm text-ink/85"
-                                            >
-                                                <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                                                {feature}
-                                            </li>
-                                        ))}
+                                        {service.features.map(
+                                            (feature, featureIndex) => (
+                                                <li
+                                                    key={featureIndex}
+                                                    className="flex items-start gap-2.5 text-sm text-ink/85"
+                                                >
+                                                    <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                                                    {feature[lang]}
+                                                </li>
+                                            ),
+                                        )}
                                     </ul>
 
                                     <div className="mt-6 flex flex-1 items-end justify-between gap-4 border-t border-line pt-5">
                                         <span className="headline text-lg text-ink">
-                                            {service.price}
+                                            {formatTaka(
+                                                service.priceFrom,
+                                                lang,
+                                            )}
                                         </span>
                                         <Link
-                                            href={serviceShow(
-                                                detailSlugs[service.id] ??
-                                                    'full-synthetic-engine-oil-change',
-                                            )}
+                                            href={serviceShow(service.slug)}
                                             className="group/link inline-flex items-center gap-2 text-brand transition-colors hover:text-ink"
                                         >
                                             <span className="overline">

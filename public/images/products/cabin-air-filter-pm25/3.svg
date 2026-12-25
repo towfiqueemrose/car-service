@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="62%" stop-color="#f3f3ef"/>
+      <stop offset="100%" stop-color="#e6e6df"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4f5f7"/><stop offset="45%" stop-color="#c2c7ce"/><stop offset="100%" stop-color="#878e98"/>
+    </linearGradient>
+    <linearGradient id="metalV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eef0f3"/><stop offset="50%" stop-color="#aeb5bf"/><stop offset="100%" stop-color="#7c848f"/>
+    </linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2c3138"/><stop offset="100%" stop-color="#0e1013"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff6a35"/><stop offset="100%" stop-color="#e83f06"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e8e8e2"/>
+    </linearGradient>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#dcdfe3"/>
+    </linearGradient>
+    <linearGradient id="pleatA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f4f5f6"/><stop offset="100%" stop-color="#d3d7dc"/>
+    </linearGradient>
+    <linearGradient id="pleatB" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#bfc5cc"/><stop offset="100%" stop-color="#e7e9ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#bg)"/>
+  <circle cx="500" cy="445" r="335" fill="#ffffff" opacity="0.55"/>
+  <g opacity="0.045" stroke="#0e1013" stroke-width="1">
+    <line x1="140" y1="0" x2="140" y2="1000"/><line x1="0" y1="140" x2="1000" y2="140"/><line x1="284" y1="0" x2="284" y2="1000"/><line x1="0" y1="284" x2="1000" y2="284"/><line x1="428" y1="0" x2="428" y2="1000"/><line x1="0" y1="428" x2="1000" y2="428"/><line x1="572" y1="0" x2="572" y2="1000"/><line x1="0" y1="572" x2="1000" y2="572"/><line x1="716" y1="0" x2="716" y2="1000"/><line x1="0" y1="716" x2="1000" y2="716"/><line x1="860" y1="0" x2="860" y2="1000"/><line x1="0" y1="860" x2="1000" y2="860"/>
+  </g>
+  <g transform="translate(500 520) rotate(4) scale(1.72)">
+  <rect x="-232" y="-166" width="464" height="332" rx="16" fill="#f8f8f4" stroke="#d5d5cf" stroke-width="4"/>
+  <rect x="-206" y="-138" width="412" height="276" rx="8" fill="#d9dde1"/>
+  <rect x="-196" y="-126" width="24" height="252" rx="5" fill="url(#pleatA)"/><line x1="-169" y1="-122" x2="-169" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="-166" y="-126" width="24" height="252" rx="5" fill="url(#pleatB)"/><line x1="-139" y1="-122" x2="-139" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="-136" y="-126" width="24" height="252" rx="5" fill="url(#pleatA)"/><line x1="-109" y1="-122" x2="-109" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="-106" y="-126" width="24" height="252" rx="5" fill="url(#pleatB)"/><line x1="-79" y1="-122" x2="-79" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="-76" y="-126" width="24" height="252" rx="5" fill="url(#pleatA)"/><line x1="-49" y1="-122" x2="-49" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="-46" y="-126" width="24" height="252" rx="5" fill="url(#pleatB)"/><line x1="-19" y1="-122" x2="-19" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="-16" y="-126" width="24" height="252" rx="5" fill="url(#pleatA)"/><line x1="11" y1="-122" x2="11" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="14" y="-126" width="24" height="252" rx="5" fill="url(#pleatB)"/><line x1="41" y1="-122" x2="41" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="44" y="-126" width="24" height="252" rx="5" fill="url(#pleatA)"/><line x1="71" y1="-122" x2="71" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="74" y="-126" width="24" height="252" rx="5" fill="url(#pleatB)"/><line x1="101" y1="-122" x2="101" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="104" y="-126" width="24" height="252" rx="5" fill="url(#pleatA)"/><line x1="131" y1="-122" x2="131" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="134" y="-126" width="24" height="252" rx="5" fill="url(#pleatB)"/><line x1="161" y1="-122" x2="161" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/><rect x="164" y="-126" width="24" height="252" rx="5" fill="url(#pleatA)"/><line x1="191" y1="-122" x2="191" y2="122" stroke="#8f98a2" stroke-width="2" opacity="0.7"/>
+  <rect x="-206" y="-138" width="412" height="276" rx="8" fill="none" stroke="#b9bfc6" stroke-width="3"/>
+  <rect x="-232" y="112" width="464" height="12" fill="url(#orange)"/>
+  <rect x="-196" y="-152" width="118" height="36" rx="4" fill="#0e1013"/>
+  <text x="-137" y="-127" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" letter-spacing="1" fill="#ffffff">PM 2.5</text>
+  <text x="196" y="-128" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" letter-spacing="3" fill="#5b6169">CARVICE</text></g>
+</svg>

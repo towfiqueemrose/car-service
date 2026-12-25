@@ -1,7 +1,14 @@
 <?php
 
 use App\Support\ServiceCatalog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed();
+});
 
 test('service detail page renders for a valid slug', function () {
     $service = ServiceCatalog::find('full-synthetic-engine-oil-change');
@@ -44,6 +51,7 @@ test('booking page accepts service and vehicle query parameters', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('booking')
+            ->where('services.0.slug', 'full-synthetic-engine-oil-change')
             ->where('selectedService', 'brake-suspension-service')
             ->where('selectedVehicle', 'suv')
             ->has('services', count(ServiceCatalog::all())));

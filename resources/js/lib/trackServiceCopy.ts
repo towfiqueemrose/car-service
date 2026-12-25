@@ -15,9 +15,6 @@ export type TrackServiceUiCopy = {
         verifyHint: string;
         submit: string;
         submitting: string;
-        demoLabel: string;
-        demoHint: string;
-        moreDemos: string;
         errors: {
             jobRequired: string;
             jobFormat: string;
@@ -82,16 +79,6 @@ export type TrackServiceUiCopy = {
     portal: { text: string; cta: string };
     loading: { checking: string };
     placeholders: {
-        login: {
-            metaTitle: string;
-            eyebrow: string;
-            title: string;
-            text: string;
-            backToTrack: string;
-            backHome: string;
-            noteTitle: string;
-            noteText: string;
-        };
         estimate: {
             metaTitle: string;
             eyebrow: string;
@@ -117,27 +104,25 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
         search: {
             title: 'জব কার্ড খুঁজুন',
             jobLabel: 'জব কার্ড আইডি',
-            jobPlaceholder: 'JC-2026-1042',
+            jobPlaceholder: 'JC-YYYY-XXXX',
             jobHint: 'সার্ভিস জব কার্ড বা রিসিটে লেখা আইডি।',
             verifyLabel: 'যাচাইয়ের তথ্য',
-            verifyPlaceholder: 'রেজিস্ট্রেশন নম্বর বা মোবাইলের শেষ ৪ ডিজিট',
+            verifyPlaceholder: 'রেজিস্ট্রেশন নম্বর বা মোবাইল নম্বর',
             verifyHint:
-                'গাড়ির রেজিস্ট্রেশন নম্বর অথবা মোবাইল নম্বরের শেষ ৪টি ডিজিট—যেকোনো একটি দিন।',
+                'গাড়ির রেজিস্ট্রেশন নম্বর অথবা সম্পূর্ণ মোবাইল নম্বর—যেকোনো একটি দিন।',
             submit: 'স্ট্যাটাস দেখুন',
             submitting: 'খোঁজা হচ্ছে…',
-            demoLabel: 'ডেমো দেখুন:',
-            demoHint: 'JC-2026-1042 / 4590',
-            moreDemos: 'আরও ডেমো:',
             errors: {
                 jobRequired: 'জব কার্ড আইডি লিখুন।',
-                jobFormat: 'সঠিক ফরম্যাটে লিখুন, যেমন JC-2026-1042।',
-                verifyRequired: 'রেজিস্ট্রেশন নম্বর বা মোবাইলের শেষ ৪ ডিজিট দিন।',
-                verifyFormat: 'কমপক্ষে ৪টি অক্ষর বা ডিজিট দিন।',
+                jobFormat: 'সঠিক ফরম্যাটে লিখুন, যেমন JC-YYYY-XXXX।',
+                verifyRequired: 'রেজিস্ট্রেশন নম্বর বা সম্পূর্ণ মোবাইল নম্বর দিন।',
+                verifyFormat:
+                    'সম্পূর্ণ ১১ ডিজিটের মোবাইল নম্বর অথবা সঠিক রেজিস্ট্রেশন নম্বর দিন।',
                 notFound:
                     'এই তথ্য দিয়ে কোনো জব কার্ড পাওয়া যায়নি। আইডি ও যাচাইয়ের তথ্য আবার মিলিয়ে দেখুন।',
             },
             privacy:
-                'নিরাপত্তার জন্য শুধু প্রয়োজনীয় সার্ভিস তথ্য দেখানো হয়—সম্পূর্ণ ফোন নম্বর, ভেতরের নোট বা খরচের হিসাব কখনো দেখা যায় না।',
+                'যাচাইয়ের সময় সম্পূর্ণ মোবাইল নম্বর দিলেও নিরাপত্তার জন্য পেজে শুধু নম্বরের শেষ ৪ ডিজিট দেখা যায়—ভেতরের নোট বা খরচের হিসাবও কখনো দেখানো হয় না।',
             legendTitle: 'স্ট্যাটাসের রং:',
             legend: {
                 pending: 'অপেক্ষমাণ',
@@ -217,17 +202,6 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             checking: 'আপনার গাড়ির অবস্থা দেখা হচ্ছে…',
         },
         placeholders: {
-            login: {
-                metaTitle: 'ক্লায়েন্ট পোর্টাল সাইন ইন',
-                eyebrow: 'ক্লায়েন্ট পোর্টাল',
-                title: 'সাইন ইন করে পূর্ণ সার্ভিস হিস্ট্রি দেখুন',
-                text: 'লগইন সিস্টেমটি এখনো এই ডেমোতে যুক্ত হয়নি। বাস্তব অ্যাপে এখানে ফোন বা ইমেইল ও পাসওয়ার্ড/OTP দিয়ে সাইন ইন করা যাবে।',
-                backToTrack: 'ট্র্যাক সার্ভিসে ফিরুন',
-                backHome: 'হোমে ফিরুন',
-                noteTitle: 'সাইন ইন করলে যা পাবেন',
-                noteText:
-                    'প্রতিটি সার্ভিসের পূর্ণ ইতিহাস, ইন্সপেকশনের ছবি, অনুমোদিত এস্টিমেট ও পিডিএফ ইনভয়েস।',
-            },
             estimate: {
                 metaTitle: 'এস্টিমেট রিভিউ',
                 eyebrow: 'অনুমোদনের অপেক্ষায়',
@@ -252,29 +226,27 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
         search: {
             title: 'Find your job card',
             jobLabel: 'Job Card ID',
-            jobPlaceholder: 'JC-2026-1042',
+            jobPlaceholder: 'JC-YYYY-XXXX',
             jobHint: 'The ID printed on your service job card or receipt.',
             verifyLabel: 'Verification detail',
-            verifyPlaceholder: 'Registration number or last 4 digits of mobile',
+            verifyPlaceholder: 'Registration number or mobile number',
             verifyHint:
-                'Use your vehicle registration number OR the last 4 digits of your mobile number.',
+                'Use your vehicle registration number OR your full mobile number.',
             submit: 'Track Status',
             submitting: 'Checking status…',
-            demoLabel: 'Try demo:',
-            demoHint: 'JC-2026-1042 / 4590',
-            moreDemos: 'More demos:',
             errors: {
                 jobRequired: 'Enter your Job Card ID.',
                 jobFormat:
-                    'Use the format shown on your card, e.g. JC-2026-1042.',
+                    'Use the format shown on your card, e.g. JC-YYYY-XXXX.',
                 verifyRequired:
-                    'Enter your registration number or the last 4 digits of your mobile.',
-                verifyFormat: 'Enter at least 4 letters or digits.',
+                    'Enter your registration number or your full mobile number.',
+                verifyFormat:
+                    'Enter your full 11-digit mobile number or a valid registration number.',
                 notFound:
                     'We couldn’t find a job card with those details. Please check the ID and verification detail and try again.',
             },
             privacy:
-                'For your security we only show the service information you need — full phone numbers, internal notes and cost prices are never displayed.',
+                'Even though you verify with your full mobile number, only the last 4 digits are ever shown on this page — internal notes and cost prices are never displayed either.',
             legendTitle: 'Status colours:',
             legend: {
                 pending: 'Pending',
@@ -356,17 +328,6 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             checking: 'Checking your vehicle status…',
         },
         placeholders: {
-            login: {
-                metaTitle: 'Client Portal Sign In',
-                eyebrow: 'Client Portal',
-                title: 'Sign in to see your full service history',
-                text: 'Authentication isn’t wired into this demo yet. In the live app you’ll sign in with your phone or email and a password or OTP.',
-                backToTrack: 'Back to Track Service',
-                backHome: 'Back to home',
-                noteTitle: 'What signing in unlocks',
-                noteText:
-                    'Complete service history for every visit, inspection photos, approved estimates and PDF invoices.',
-            },
             estimate: {
                 metaTitle: 'Estimate Review',
                 eyebrow: 'Awaiting approval',

@@ -18,10 +18,16 @@ import { useHeroIntro } from '@/hooks/useHeroIntro';
 import { useReveal } from '@/hooks/useReveal';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import { useLanguage } from '@/lib/i18n';
+import type { ServiceListing } from '@/lib/serviceTypes';
 import { contact, services } from '@/routes';
+import { show as serviceShow } from '@/routes/services';
 
-function Home() {
-    const { copy } = useLanguage();
+type HomeProps = {
+    services: ServiceListing[];
+};
+
+function Home({ services: dbServices }: HomeProps) {
+    const { copy, lang } = useLanguage();
     const scopeRef = useReveal<HTMLDivElement>();
     const heroRef = useHeroIntro<HTMLElement>();
 
@@ -287,13 +293,18 @@ function Home() {
                     </div>
 
                     <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3">
-                        {copy.services.map((service, index) => {
-                            const Icon = iconMap[service.icon];
+                        {dbServices.map((service, index) => {
+                            const iconKey = (
+                                service.icon in iconMap
+                                    ? service.icon
+                                    : 'wrench'
+                            ) as keyof typeof iconMap;
+                            const Icon = iconMap[iconKey];
 
                             return (
                                 <Link
-                                    key={service.id}
-                                    href={services()}
+                                    key={service.slug}
+                                    href={serviceShow(service.slug)}
                                     data-reveal
                                     data-reveal-delay={String(
                                         (index % 3) * 0.07,
@@ -313,10 +324,10 @@ function Home() {
                                         </span>
                                     </div>
                                     <h3 className="headline mt-6 text-xl text-ink">
-                                        {service.title}
+                                        {service.title[lang]}
                                     </h3>
                                     <p className="mt-3 flex-1 text-[15px] leading-relaxed text-muted">
-                                        {service.short}
+                                        {service.shortDescription[lang]}
                                     </p>
                                     <span className="mt-6 inline-flex items-center gap-2 text-brand">
                                         <span className="overline">

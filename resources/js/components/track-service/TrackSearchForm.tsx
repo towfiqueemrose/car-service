@@ -2,7 +2,6 @@ import { type FormEvent } from 'react';
 import { AlertIcon, ArrowRightIcon, ShieldIcon } from '@/components/icons';
 import { useLanguage } from '@/lib/i18n';
 import { trackServiceCopy } from '@/lib/trackServiceCopy';
-import { DEMO_JOBS } from '@/lib/trackService';
 
 export type TrackFieldErrors = {
     jobCardId?: string;
@@ -18,7 +17,6 @@ type TrackSearchFormProps = {
     error: string | null;
     loading: boolean;
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-    onDemo: (jobCardId: string, verification: string) => void;
 };
 
 export function TrackSearchForm({
@@ -30,13 +28,9 @@ export function TrackSearchForm({
     error,
     loading,
     onSubmit,
-    onDemo,
 }: TrackSearchFormProps) {
     const { lang } = useLanguage();
     const t = trackServiceCopy[lang].search;
-
-    const primaryDemo = DEMO_JOBS[0];
-    const moreDemos = DEMO_JOBS.slice(1);
 
     return (
         <form
@@ -141,7 +135,7 @@ export function TrackSearchForm({
                 </p>
             ) : null}
 
-            <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-6 flex justify-center">
                 <button
                     type="submit"
                     disabled={loading}
@@ -165,41 +159,6 @@ export function TrackSearchForm({
                         </>
                     )}
                 </button>
-
-                <div className="text-[13px] leading-relaxed text-muted">
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span>{t.demoLabel}</span>
-                        <button
-                            type="button"
-                            onClick={() =>
-                                onDemo(
-                                    primaryDemo.jobCardId,
-                                    primaryDemo.verification,
-                                )
-                            }
-                            disabled={loading}
-                            className="cursor-pointer border-b border-brand/40 font-en text-ink transition-colors hover:border-brand hover:text-brand disabled:cursor-wait disabled:opacity-60"
-                        >
-                            {t.demoHint}
-                        </button>
-                    </p>
-                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span>{t.moreDemos}</span>
-                        {moreDemos.map((demo) => (
-                            <button
-                                key={demo.jobCardId}
-                                type="button"
-                                onClick={() =>
-                                    onDemo(demo.jobCardId, demo.verification)
-                                }
-                                disabled={loading}
-                                className="cursor-pointer border-b border-line font-en text-muted transition-colors hover:border-brand hover:text-brand disabled:cursor-wait disabled:opacity-60"
-                            >
-                                {demo.jobCardId} / {demo.verification}
-                            </button>
-                        ))}
-                    </p>
-                </div>
             </div>
 
             <p className="mt-6 flex items-start gap-2 border-t border-line pt-5 text-xs leading-relaxed text-muted">

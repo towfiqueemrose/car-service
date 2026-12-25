@@ -154,14 +154,6 @@ function TrackService() {
         void runTrack(jobCardId, verification);
     };
 
-    const handleDemo = (demoJob: string, demoVerification: string) => {
-        setJobCardId(demoJob);
-        setVerification(demoVerification);
-        setFieldErrors({});
-        setError(null);
-        void runTrack(demoJob, demoVerification);
-    };
-
     const handleReset = () => {
         setPhase('idle');
         setJob(null);
@@ -255,7 +247,6 @@ function TrackService() {
                             error={error}
                             loading={phase === 'loading'}
                             onSubmit={handleSubmit}
-                            onDemo={handleDemo}
                         />
 
                         <ul

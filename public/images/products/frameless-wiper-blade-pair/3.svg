@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="62%" stop-color="#f3f3ef"/>
+      <stop offset="100%" stop-color="#e6e6df"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4f5f7"/><stop offset="45%" stop-color="#c2c7ce"/><stop offset="100%" stop-color="#878e98"/>
+    </linearGradient>
+    <linearGradient id="metalV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eef0f3"/><stop offset="50%" stop-color="#aeb5bf"/><stop offset="100%" stop-color="#7c848f"/>
+    </linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2c3138"/><stop offset="100%" stop-color="#0e1013"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff6a35"/><stop offset="100%" stop-color="#e83f06"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e8e8e2"/>
+    </linearGradient>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#dcdfe3"/>
+    </linearGradient>
+    <linearGradient id="pleatA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f4f5f6"/><stop offset="100%" stop-color="#d3d7dc"/>
+    </linearGradient>
+    <linearGradient id="pleatB" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#bfc5cc"/><stop offset="100%" stop-color="#e7e9ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#bg)"/>
+  <circle cx="500" cy="445" r="335" fill="#ffffff" opacity="0.55"/>
+  <g opacity="0.045" stroke="#0e1013" stroke-width="1">
+    <line x1="140" y1="0" x2="140" y2="1000"/><line x1="0" y1="140" x2="1000" y2="140"/><line x1="284" y1="0" x2="284" y2="1000"/><line x1="0" y1="284" x2="1000" y2="284"/><line x1="428" y1="0" x2="428" y2="1000"/><line x1="0" y1="428" x2="1000" y2="428"/><line x1="572" y1="0" x2="572" y2="1000"/><line x1="0" y1="572" x2="1000" y2="572"/><line x1="716" y1="0" x2="716" y2="1000"/><line x1="0" y1="716" x2="1000" y2="716"/><line x1="860" y1="0" x2="860" y2="1000"/><line x1="0" y1="860" x2="1000" y2="860"/>
+  </g>
+  <g transform="translate(500 520) rotate(4) scale(2.1)">
+  <path d="M -330 34 Q 0 -10 330 34" fill="none" stroke="#121519" stroke-width="20" stroke-linecap="round"/>
+  <path d="M -318 -16 Q 0 -66 318 -16" fill="none" stroke="#282e36" stroke-width="34" stroke-linecap="round"/>
+  <path d="M -300 -36 Q 0 -84 300 -36" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="6" stroke-linecap="round"/>
+  <rect x="-342" y="26" width="34" height="18" rx="8" fill="#1b1f25"/>
+  <rect x="308" y="26" width="34" height="18" rx="8" fill="#1b1f25"/>
+  <rect x="308" y="-32" width="26" height="22" rx="6" fill="#1b1f25" transform="rotate(-8 321 -21)"/>
+  <rect x="-334" y="-32" width="26" height="22" rx="6" fill="#1b1f25" transform="rotate(8 -321 -21)"/>
+  <rect x="-64" y="-92" width="128" height="84" rx="16" fill="url(#dark)"/>
+  <rect x="-44" y="-76" width="88" height="18" rx="6" fill="url(#orange)"/>
+  <circle cx="0" cy="-30" r="12" fill="url(#metal)"/>
+  <circle cx="0" cy="-30" r="5" fill="#30353c"/>
+  <text x="0" y="2" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="2" fill="#9aa2ac">CARVICE</text></g>
+</svg>

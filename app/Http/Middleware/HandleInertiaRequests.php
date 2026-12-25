@@ -41,12 +41,37 @@ class HandleInertiaRequests extends Middleware
             ? $matches[1]
             : 'bn';
 
+        $user = $request->user();
+
+        $authUser = null;
+
+        if ($user !== null) {
+            $user->loadMissing('roles.permissions');
+
+            $authUser = [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'is_admin' => $user->is_admin,
+                'is_super_admin' => $user->isSuperAdmin(),
+                'roles' => $user->roleSummaries(),
+                'permissions' => $user->permissionSlugs(),
+            ];
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'locale' => $locale,
             'auth' => [
-                'user' => $request->user(),
+                'user' => $authUser,
+            ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+                'booking' => fn () => $request->session()->get('booking'),
+                'contact' => fn () => $request->session()->get('contact'),
             ],
         ];
     }

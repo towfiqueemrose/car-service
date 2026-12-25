@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     useMemo,
     useState,
@@ -28,6 +28,7 @@ import {
     type VehicleId,
 } from '@/lib/serviceTypes';
 import { services as servicesRoute } from '@/routes';
+import { store as bookingStore } from '@/routes/booking';
 
 type BookingPageProps = {
     services: ServiceSummary[];
@@ -108,6 +109,7 @@ function Booking({
         notes: '',
     }));
     const [errors, setErrors] = useState<FormErrors>({});
+    const [processing, setProcessing] = useState(false);
     const [submitted, setSubmitted] = useState<Submitted | null>(null);
 
     const today = useMemo(() => {
@@ -186,12 +188,85 @@ function Booking({
             return;
         }
 
-        setSubmitted({
-            ...values,
-            name: values.name.trim(),
-            car: values.car.trim(),
-            ref: `CV-${Math.floor(10000 + Math.random() * 89999)}`,
-        });
+        if (processing) {
+            return;
+        }
+
+        setProcessing(true);
+
+        router.post(
+            bookingStore().url,
+            {
+                name: values.name.trim(),
+                phone: values.phone,
+                car: values.car.trim(),
+                service: values.service,
+                vehicleType: values.vehicleType,
+                date: values.date,
+                slot: values.slot,
+                notes: values.notes,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: (page) => {
+                    const flash = (
+                        page.props as {
+                            flash?: {
+                                booking?: {
+                                    reference?: string;
+                                    name?: string;
+                                    phone?: string;
+                                    car?: string;
+                                    service?: string;
+                                    vehicleType?: VehicleId;
+                                    date?: string;
+                                    slot?: string;
+                                    notes?: string | null;
+                                };
+                            };
+                        }
+                    ).flash?.booking;
+
+                    if (flash?.reference) {
+                        setSubmitted({
+                            name: flash.name ?? values.name.trim(),
+                            phone: flash.phone ?? values.phone,
+                            car: flash.car ?? values.car.trim(),
+                            service: flash.service ?? values.service,
+                            vehicleType:
+                                flash.vehicleType ?? values.vehicleType,
+                            date: flash.date ?? values.date,
+                            slot: flash.slot ?? values.slot,
+                            notes: flash.notes ?? values.notes,
+                            ref: flash.reference,
+                        });
+                    }
+                },
+                onError: (serverErrors) => {
+                    setErrors(serverErrors as FormErrors);
+                    const firstInvalid = (
+                        [
+                            'name',
+                            'phone',
+                            'car',
+                            'service',
+                            'date',
+                            'slot',
+                        ] as const
+                    ).find((field) => Boolean(serverErrors[field]));
+
+                    if (firstInvalid) {
+                        window.requestAnimationFrame(() =>
+                            document
+                                .getElementById(`booking-${firstInvalid}`)
+                                ?.focus(),
+                        );
+                    }
+                },
+                onFinish: () => setProcessing(false),
+            },
+        );
     };
 
     const resetForm = () => {
@@ -778,6 +853,8 @@ function Booking({
                                         <div className="sm:col-span-2">
                                             <button
                                                 type="submit"
+                                                disabled={processing}
+                                                aria-busy={processing}
                                                 className="btn btn-primary group w-full sm:w-auto"
                                             >
                                                 {cp.submit}

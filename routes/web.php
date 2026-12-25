@@ -1,17 +1,116 @@
 <?php
 
+use App\Http\Controllers\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Admin\BookingController as AdminBookingController;
+use App\Http\Controllers\Admin\BrandController as AdminBrandController;
+use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\JobCardController as AdminJobCardController;
+use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\RoleController as AdminRoleController;
+use App\Http\Controllers\Admin\ServiceController as AdminServiceController;
+use App\Http\Controllers\Admin\TaxonomyController as AdminTaxonomyController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ClientEstimateController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\TrackServiceController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::inertia('/', 'home')->name('home');
-Route::inertia('/services', 'services')->name('services');
+Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/services', [ServiceController::class, 'index'])->name('services');
 Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('services.show');
+Route::get('/shop', [ProductController::class, 'index'])->name('shop.index');
+Route::get('/shop/{slug}', [ProductController::class, 'show'])->name('shop.show');
 Route::inertia('/about', 'about')->name('about');
-Route::inertia('/contact', 'contact')->name('contact');
+Route::get('/contact', [ContactController::class, 'create'])->name('contact');
+Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
 Route::get('/book-appointment', [BookingController::class, 'create'])->name('booking');
-Route::inertia('/track-service', 'track-service')->name('trackService');
+Route::post('/book-appointment', [BookingController::class, 'store'])->name('booking.store');
+Route::get('/track-service', [TrackServiceController::class, 'index'])->name('trackService');
+Route::post('/track-service/lookup', [TrackServiceController::class, 'lookup'])->name('trackService.lookup');
 Route::inertia('/login', 'login')->name('login');
-Route::get('/client/estimates/{id}', fn (string $id) => Inertia::render('client/estimate', ['estimateId' => $id]))
+Route::inertia('/register', 'register')->name('register');
+Route::inertia('/privacy-policy', 'privacy-policy')->name('privacy');
+Route::inertia('/terms-and-conditions', 'terms-and-conditions')->name('terms');
+Route::get('/client/estimates/{id}', [ClientEstimateController::class, 'show'])
     ->name('client.estimates.show');
+
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('login', [AdminAuthController::class, 'showLogin'])->name('login');
+    Route::post('login', [AdminAuthController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('login.store');
+
+    Route::middleware('admin')->group(function () {
+        Route::post('logout', [AdminAuthController::class, 'logout'])->name('logout');
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+        // Products
+        Route::get('products', [AdminProductController::class, 'index'])->middleware('permission:products.view')->name('products.index');
+        Route::get('products/create', [AdminProductController::class, 'create'])->middleware('permission:products.create')->name('products.create');
+        Route::post('products', [AdminProductController::class, 'store'])->middleware('permission:products.create')->name('products.store');
+        Route::get('products/{product}/edit', [AdminProductController::class, 'edit'])->middleware('permission:products.update')->name('products.edit');
+        Route::put('products/{product}', [AdminProductController::class, 'update'])->middleware('permission:products.update')->name('products.update');
+        Route::delete('products/{product}', [AdminProductController::class, 'destroy'])->middleware('permission:products.delete')->name('products.destroy');
+
+        // Services
+        Route::get('services', [AdminServiceController::class, 'index'])->middleware('permission:services.view')->name('services.index');
+        Route::get('services/create', [AdminServiceController::class, 'create'])->middleware('permission:services.create')->name('services.create');
+        Route::post('services', [AdminServiceController::class, 'store'])->middleware('permission:services.create')->name('services.store');
+        Route::get('services/{service}/edit', [AdminServiceController::class, 'edit'])->middleware('permission:services.update')->name('services.edit');
+        Route::put('services/{service}', [AdminServiceController::class, 'update'])->middleware('permission:services.update')->name('services.update');
+        Route::delete('services/{service}', [AdminServiceController::class, 'destroy'])->middleware('permission:services.delete')->name('services.destroy');
+
+        // Bookings
+        Route::get('bookings', [AdminBookingController::class, 'index'])->middleware('permission:bookings.view')->name('bookings.index');
+        Route::get('bookings/create', [AdminBookingController::class, 'create'])->middleware('permission:bookings.create')->name('bookings.create');
+        Route::post('bookings', [AdminBookingController::class, 'store'])->middleware('permission:bookings.create')->name('bookings.store');
+        Route::get('bookings/{booking}/edit', [AdminBookingController::class, 'edit'])->middleware('permission:bookings.update')->name('bookings.edit');
+        Route::put('bookings/{booking}', [AdminBookingController::class, 'update'])->middleware('permission:bookings.update')->name('bookings.update');
+        Route::delete('bookings/{booking}', [AdminBookingController::class, 'destroy'])->middleware('permission:bookings.delete')->name('bookings.destroy');
+
+        // Contact messages
+        Route::get('messages', [AdminContactMessageController::class, 'index'])->middleware('permission:messages.view')->name('messages.index');
+        Route::get('messages/{message}/edit', [AdminContactMessageController::class, 'edit'])->middleware('permission:messages.update')->name('messages.edit');
+        Route::put('messages/{message}', [AdminContactMessageController::class, 'update'])->middleware('permission:messages.update')->name('messages.update');
+        Route::delete('messages/{message}', [AdminContactMessageController::class, 'destroy'])->middleware('permission:messages.delete')->name('messages.destroy');
+
+        // Job cards
+        Route::get('job-cards', [AdminJobCardController::class, 'index'])->middleware('permission:job-cards.view')->name('job-cards.index');
+        Route::get('job-cards/create', [AdminJobCardController::class, 'create'])->middleware('permission:job-cards.create')->name('job-cards.create');
+        Route::post('job-cards', [AdminJobCardController::class, 'store'])->middleware('permission:job-cards.create')->name('job-cards.store');
+        Route::get('job-cards/{jobCard}/edit', [AdminJobCardController::class, 'edit'])->middleware('permission:job-cards.update')->name('job-cards.edit');
+        Route::put('job-cards/{jobCard}', [AdminJobCardController::class, 'update'])->middleware('permission:job-cards.update')->name('job-cards.update');
+        Route::delete('job-cards/{jobCard}', [AdminJobCardController::class, 'destroy'])->middleware('permission:job-cards.delete')->name('job-cards.destroy');
+
+        // Catalog setup (categories & brands)
+        Route::get('taxonomy', [AdminTaxonomyController::class, 'index'])->middleware('permission:taxonomy.view')->name('taxonomy');
+        Route::post('categories', [AdminCategoryController::class, 'store'])->middleware('permission:taxonomy.create')->name('categories.store');
+        Route::put('categories/{category}', [AdminCategoryController::class, 'update'])->middleware('permission:taxonomy.update')->name('categories.update');
+        Route::delete('categories/{category}', [AdminCategoryController::class, 'destroy'])->middleware('permission:taxonomy.delete')->name('categories.destroy');
+        Route::post('brands', [AdminBrandController::class, 'store'])->middleware('permission:taxonomy.create')->name('brands.store');
+        Route::put('brands/{brand}', [AdminBrandController::class, 'update'])->middleware('permission:taxonomy.update')->name('brands.update');
+        Route::delete('brands/{brand}', [AdminBrandController::class, 'destroy'])->middleware('permission:taxonomy.delete')->name('brands.destroy');
+
+        // Users
+        Route::get('users', [AdminUserController::class, 'index'])->middleware('permission:users.view')->name('users.index');
+        Route::get('users/create', [AdminUserController::class, 'create'])->middleware('permission:users.create')->name('users.create');
+        Route::post('users', [AdminUserController::class, 'store'])->middleware('permission:users.create')->name('users.store');
+        Route::get('users/{user}/edit', [AdminUserController::class, 'edit'])->middleware('permission:users.update')->name('users.edit');
+        Route::put('users/{user}', [AdminUserController::class, 'update'])->middleware('permission:users.update')->name('users.update');
+        Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->middleware('permission:users.delete')->name('users.destroy');
+
+        // Roles & permissions
+        Route::get('roles', [AdminRoleController::class, 'index'])->middleware('permission:roles.view')->name('roles.index');
+        Route::get('roles/create', [AdminRoleController::class, 'create'])->middleware('permission:roles.create')->name('roles.create');
+        Route::post('roles', [AdminRoleController::class, 'store'])->middleware('permission:roles.create')->name('roles.store');
+        Route::get('roles/{role}/edit', [AdminRoleController::class, 'edit'])->middleware('permission:roles.update')->name('roles.edit');
+        Route::put('roles/{role}', [AdminRoleController::class, 'update'])->middleware('permission:roles.update')->name('roles.update');
+        Route::delete('roles/{role}', [AdminRoleController::class, 'destroy'])->middleware('permission:roles.delete')->name('roles.destroy');
+    });
+});

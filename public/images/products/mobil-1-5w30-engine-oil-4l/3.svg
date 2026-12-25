@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="62%" stop-color="#f3f3ef"/>
+      <stop offset="100%" stop-color="#e6e6df"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4f5f7"/><stop offset="45%" stop-color="#c2c7ce"/><stop offset="100%" stop-color="#878e98"/>
+    </linearGradient>
+    <linearGradient id="metalV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eef0f3"/><stop offset="50%" stop-color="#aeb5bf"/><stop offset="100%" stop-color="#7c848f"/>
+    </linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2c3138"/><stop offset="100%" stop-color="#0e1013"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff6a35"/><stop offset="100%" stop-color="#e83f06"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e8e8e2"/>
+    </linearGradient>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#dcdfe3"/>
+    </linearGradient>
+    <linearGradient id="pleatA" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f4f5f6"/><stop offset="100%" stop-color="#d3d7dc"/>
+    </linearGradient>
+    <linearGradient id="pleatB" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#bfc5cc"/><stop offset="100%" stop-color="#e7e9ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#bg)"/>
+  <circle cx="500" cy="445" r="335" fill="#ffffff" opacity="0.55"/>
+  <g opacity="0.045" stroke="#0e1013" stroke-width="1">
+    <line x1="140" y1="0" x2="140" y2="1000"/><line x1="0" y1="140" x2="1000" y2="140"/><line x1="284" y1="0" x2="284" y2="1000"/><line x1="0" y1="284" x2="1000" y2="284"/><line x1="428" y1="0" x2="428" y2="1000"/><line x1="0" y1="428" x2="1000" y2="428"/><line x1="572" y1="0" x2="572" y2="1000"/><line x1="0" y1="572" x2="1000" y2="572"/><line x1="716" y1="0" x2="716" y2="1000"/><line x1="0" y1="716" x2="1000" y2="716"/><line x1="860" y1="0" x2="860" y2="1000"/><line x1="0" y1="860" x2="1000" y2="860"/>
+  </g>
+  <g transform="translate(500 610) rotate(-5) scale(1.72)">
+  <rect x="-56" y="-332" width="112" height="72" rx="10" fill="url(#orange)"/>
+  <g stroke="#0e1013" stroke-opacity="0.18" stroke-width="4">
+    <line x1="-34" y1="-318" x2="-34" y2="-274"/><line x1="-14" y1="-318" x2="-14" y2="-274"/>
+    <line x1="6" y1="-318" x2="6" y2="-274"/><line x1="26" y1="-318" x2="26" y2="-274"/>
+  </g>
+  <rect x="-44" y="-268" width="88" height="40" fill="#1a1e24"/>
+  <path d="M -128 -190 Q -128 -232 -64 -232 L 64 -232 Q 128 -232 128 -190 L 146 210 Q 150 276 84 280 L -84 280 Q -150 276 -146 210 Z" fill="url(#dark)"/>
+  <path d="M -108 -160 Q -112 -202 -60 -212 L -36 -212 L -52 258 L -90 252 Q -118 244 -116 200 Z" fill="#ffffff" opacity="0.09"/>
+  <rect x="-98" y="-128" width="196" height="280" rx="6" fill="url(#paper)"/>
+  <text x="0" y="-82" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" letter-spacing="4" fill="#0e1013">CARVICE</text>
+  <text x="0" y="-18" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="60" font-weight="800" fill="#0e1013">5W-30</text>
+  <text x="0" y="16" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" letter-spacing="2" fill="#5b6169">FULL SYNTHETIC</text>
+  <line x1="-64" y1="38" x2="64" y2="38" stroke="#cfcfc8" stroke-width="2"/>
+  <text x="0" y="72" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#5b6169">API SP · ILSAC GF-6A</text>
+  <rect x="-98" y="96" width="196" height="56" fill="url(#orange)"/>
+  <text x="0" y="133" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="800" fill="#ffffff">4L</text></g>
+</svg>

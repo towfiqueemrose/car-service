@@ -281,6 +281,119 @@ export function RotateCcwIcon(props: IconProps) {
     );
 }
 
+export function CartIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M5.5 8h13l1 12.5h-15L5.5 8Z" />
+            <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+        </Base>
+    );
+}
+
+export function HeartIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M12 20.3s-7.3-4.5-7.3-9.7A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.3 3c0 5.2-7.3 9.7-7.3 9.7Z" />
+        </Base>
+    );
+}
+
+export function PlusIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M12 5v14M5 12h14" />
+        </Base>
+    );
+}
+
+export function MinusIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M5 12h14" />
+        </Base>
+    );
+}
+
+export function ZoomInIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.6-3.6M8.2 11h5.6M11 8.2v5.6" />
+        </Base>
+    );
+}
+
+export function TruckIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M3 6.5h11v9.5H3zM14 9.5h3.8L21 13v3h-7z" />
+            <circle cx="7" cy="17.5" r="1.7" />
+            <circle cx="17" cy="17.5" r="1.7" />
+        </Base>
+    );
+}
+
+export function ChevronLeftIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="m14.5 6-6 6 6 6" />
+        </Base>
+    );
+}
+
+export function ChevronRightIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="m9.5 6 6 6-6 6" />
+        </Base>
+    );
+}
+
+export function CreditCardIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <rect x="2.5" y="5" width="19" height="14" rx="2" />
+            <path d="M2.5 10h19M6.5 15h4" />
+        </Base>
+    );
+}
+
+export function UserIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <circle cx="12" cy="8" r="3.6" />
+            <path d="M4.8 20c.7-3.5 3.5-5.5 7.2-5.5s6.5 2 7.2 5.5" />
+        </Base>
+    );
+}
+
+export function LockIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <rect x="4.5" y="10.5" width="15" height="9.5" rx="1.5" />
+            <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.3v2.2" />
+        </Base>
+    );
+}
+
+export function EyeIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M2.5 12s4-7.5 9.5-7.5S21.5 12 21.5 12 17.5 19.5 12 19.5 2.5 12 2.5 12Z" />
+            <circle cx="12" cy="12" r="3" />
+        </Base>
+    );
+}
+
+export function EyeOffIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M3 3l18 18" />
+            <path d="M10.6 5.9A9.6 9.6 0 0 1 12 5.8c5.5 0 9.5 6.2 9.5 6.2a17 17 0 0 1-3.2 3.9M6.4 7A16.6 16.6 0 0 0 2.5 12s4 6.2 9.5 6.2a9 9 0 0 0 3.6-.7M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+        </Base>
+    );
+}
+
 export function FacebookIcon(props: IconProps) {
     return (
         <svg
@@ -343,6 +456,8 @@ export const iconMap = {
     car: CarIcon,
     bolt: BoltIcon,
     award: AwardIcon,
+    file: FileTextIcon,
+    clock: ClockIcon,
 } as const;
 
 export type IconName = keyof typeof iconMap;

@@ -62,9 +62,11 @@ export type Dict = {
     nav: {
         home: string;
         services: string;
+        shop: string;
         about: string;
         contact: string;
         track: string;
+        signIn: string;
         book: string;
         menuOpen: string;
         menuClose: string;
@@ -223,6 +225,8 @@ export type Dict = {
         contactTitle: string;
         rights: string;
         madeIn: string;
+        privacy: string;
+        terms: string;
     };
 };
 
@@ -240,9 +244,11 @@ const bn: Dict = {
     nav: {
         home: 'হোম',
         services: 'সার্ভিস',
+        shop: 'শপ',
         about: 'আমাদের সম্পর্কে',
         contact: 'যোগাযোগ',
         track: 'ট্র্যাক সার্ভিস',
+        signIn: 'সাইন ইন',
         book: 'সার্ভিস বুক করুন',
         menuOpen: 'মেনু খুলুন',
         menuClose: 'মেনু বন্ধ করুন',
@@ -705,6 +711,8 @@ const bn: Dict = {
         contactTitle: 'যোগাযোগ',
         rights: '© ২০২৬ কারভাইস। সর্বস্বত্ব সংরক্ষিত।',
         madeIn: 'ঢাকায় ভালোবাসা দিয়ে তৈরি',
+        privacy: 'প্রাইভেসি পলিসি',
+        terms: 'শর্তাবলী ও নিয়মাবলী',
     },
 };
 
@@ -722,9 +730,11 @@ const en: Dict = {
     nav: {
         home: 'Home',
         services: 'Services',
+        shop: 'Shop',
         about: 'About',
         contact: 'Contact',
         track: 'Track Service',
+        signIn: 'Sign in',
         book: 'Book a service',
         menuOpen: 'Open menu',
         menuClose: 'Close menu',
@@ -1191,6 +1201,8 @@ const en: Dict = {
         contactTitle: 'Contact',
         rights: '© 2026 Carvice. All rights reserved.',
         madeIn: 'Built with care in Dhaka',
+        privacy: 'Privacy Policy',
+        terms: 'Terms & Conditions',
     },
 };
 

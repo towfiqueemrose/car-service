@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     useMemo,
     useState,
@@ -22,6 +22,8 @@ import {
 import { useReveal } from '@/hooks/useReveal';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import { useLanguage } from '@/lib/i18n';
+import { isValidBdMobile, normalisePhone } from '@/lib/validation';
+import { store as contactStore } from '@/routes/contact';
 
 type FormValues = {
     name: string;
@@ -46,21 +48,6 @@ const emptyForm: FormValues = {
     notes: '',
 };
 
-const banglaDigits = '০১২৩৪৫৬৭৮৯';
-
-function normalisePhone(value: string): string {
-    return value
-        .replace(/[০-৯]/g, (digit) => String(banglaDigits.indexOf(digit)))
-        .replace(/\D/g, '');
-}
-
-function isValidBdMobile(value: string): boolean {
-    const digits = normalisePhone(value);
-    const local = digits.startsWith('880') ? `0${digits.slice(3)}` : digits;
-
-    return /^01[3-9]\d{8}$/.test(local);
-}
-
 function FieldError({ id, message }: { id: string; message?: string }) {
     if (!message) {
         return null;
@@ -78,6 +65,7 @@ function Contact() {
     const scopeRef = useReveal<HTMLDivElement>();
     const [values, setValues] = useState<FormValues>(emptyForm);
     const [errors, setErrors] = useState<FormErrors>({});
+    const [processing, setProcessing] = useState(false);
     const [submitted, setSubmitted] = useState<Submitted | null>(null);
 
     const today = useMemo(() => {
@@ -158,12 +146,79 @@ function Contact() {
             return;
         }
 
-        setSubmitted({
-            ...values,
-            name: values.name.trim(),
-            car: values.car.trim(),
-            ref: `CV-${Math.floor(10000 + Math.random() * 89999)}`,
-        });
+        if (processing) {
+            return;
+        }
+
+        setProcessing(true);
+
+        router.post(
+            contactStore().url,
+            {
+                name: values.name.trim(),
+                phone: values.phone,
+                car: values.car.trim(),
+                service: values.service,
+                date: values.date,
+                slot: values.slot,
+                notes: values.notes,
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: (page) => {
+                    const flash = (
+                        page.props as {
+                            flash?: {
+                                contact?: {
+                                    reference?: string;
+                                    name?: string;
+                                    phone?: string;
+                                    car?: string;
+                                    service?: string;
+                                    date?: string;
+                                    slot?: string;
+                                    notes?: string | null;
+                                };
+                            };
+                        }
+                    ).flash?.contact;
+
+                    if (flash?.reference) {
+                        setSubmitted({
+                            name: flash.name ?? values.name.trim(),
+                            phone: flash.phone ?? values.phone,
+                            car: flash.car ?? values.car.trim(),
+                            service: flash.service ?? values.service,
+                            date: flash.date ?? values.date,
+                            slot: flash.slot ?? values.slot,
+                            notes: flash.notes ?? values.notes,
+                            ref: flash.reference,
+                        });
+                    }
+                },
+                onError: (serverErrors) => {
+                    setErrors(serverErrors as FormErrors);
+                    const firstInvalid = (
+                        [
+                            'name',
+                            'phone',
+                            'car',
+                            'service',
+                            'date',
+                            'slot',
+                        ] as const
+                    ).find((field) => Boolean(serverErrors[field]));
+
+                    if (firstInvalid) {
+                        window.requestAnimationFrame(() =>
+                            document.getElementById(firstInvalid)?.focus(),
+                        );
+                    }
+                },
+                onFinish: () => setProcessing(false),
+            },
+        );
     };
 
     const resetForm = () => {
@@ -721,6 +776,8 @@ function Contact() {
                                         <div className="sm:col-span-2">
                                             <button
                                                 type="submit"
+                                                disabled={processing}
+                                                aria-busy={processing}
                                                 className="btn btn-primary group w-full sm:w-auto"
                                             >
                                                 {copy.contactPage.submit}
