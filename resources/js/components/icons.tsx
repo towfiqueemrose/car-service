@@ -236,6 +236,51 @@ export function AwardIcon(props: IconProps) {
     );
 }
 
+export function CopyIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <rect x="9" y="9" width="11" height="11" />
+            <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+        </Base>
+    );
+}
+
+export function AlertIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M12 3.8 21.2 20H2.8L12 3.8Z" />
+            <path d="M12 10v4.2" />
+            <circle cx="12" cy="17" r="0.9" fill="currentColor" stroke="none" />
+        </Base>
+    );
+}
+
+export function FileTextIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8l-5-5Z" />
+            <path d="M14 3v5h5M8.5 12.5h7M8.5 16h5" />
+        </Base>
+    );
+}
+
+export function ArrowLeftIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M20 12H4.5M10.5 6l-6 6 6 6" />
+        </Base>
+    );
+}
+
+export function RotateCcwIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.3" />
+            <path d="M3.5 3.6v4.7h4.7" />
+        </Base>
+    );
+}
+
 export function FacebookIcon(props: IconProps) {
     return (
         <svg

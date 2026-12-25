@@ -97,7 +97,6 @@ html[lang='en'] {
 
 @layer base {
     html {
-        scroll-behavior: smooth;
         -webkit-tap-highlight-color: transparent;
     }
 
@@ -118,10 +117,6 @@ html[lang='en'] {
     }
 
     @media (prefers-reduced-motion: reduce) {
-        html {
-            scroll-behavior: auto;
-        }
-
         *,
         *::before,
         *::after {
@@ -337,6 +332,22 @@ html[lang='bn'] .nav-link[data-active='true']::after {
 .brand-tagline {
     letter-spacing: 0.22em;
     text-transform: uppercase;
+}
+
+@keyframes track-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.track-in {
+    animation: track-in 0.4s ease-out both;
 }
 
 html[lang='bn'] .brand-tagline {

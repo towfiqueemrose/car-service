@@ -64,6 +64,7 @@ export type Dict = {
         services: string;
         about: string;
         contact: string;
+        track: string;
         book: string;
         menuOpen: string;
         menuClose: string;
@@ -241,6 +242,7 @@ const bn: Dict = {
         services: 'সার্ভিস',
         about: 'আমাদের সম্পর্কে',
         contact: 'যোগাযোগ',
+        track: 'ট্র্যাক সার্ভিস',
         book: 'সার্ভিস বুক করুন',
         menuOpen: 'মেনু খুলুন',
         menuClose: 'মেনু বন্ধ করুন',
@@ -722,6 +724,7 @@ const en: Dict = {
         services: 'Services',
         about: 'About',
         contact: 'Contact',
+        track: 'Track Service',
         book: 'Book a service',
         menuOpen: 'Open menu',
         menuClose: 'Close menu',

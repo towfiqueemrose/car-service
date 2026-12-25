@@ -11,7 +11,7 @@ import {
     YoutubeIcon,
 } from '@/components/icons';
 import { useLanguage } from '@/lib/i18n';
-import { about, contact, home, services } from '@/routes';
+import { about, contact, home, services, trackService } from '@/routes';
 
 export function Footer() {
     const { copy } = useLanguage();
@@ -21,6 +21,7 @@ export function Footer() {
         { href: services(), label: copy.nav.services },
         { href: about(), label: copy.nav.about },
         { href: contact(), label: copy.nav.contact },
+        { href: trackService(), label: copy.nav.track },
     ];
 
     const socials = [

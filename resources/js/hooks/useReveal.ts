@@ -78,13 +78,26 @@ export function useReveal<T extends HTMLElement = HTMLDivElement>() {
         return () => context.revert();
     }, []);
 
-    // Copy length changes with the language, so trigger positions need a recalculation.
+    // Copy length and deferred content change layout, so keep trigger positions fresh.
     useEffect(() => {
-        const frame = window.requestAnimationFrame(() =>
-            ScrollTrigger.refresh(),
-        );
+        let frame = 0;
 
-        return () => window.cancelAnimationFrame(frame);
+        const scheduleRefresh = () => {
+            window.cancelAnimationFrame(frame);
+            frame = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+        };
+
+        scheduleRefresh();
+        window.addEventListener('load', scheduleRefresh);
+
+        const observer = new ResizeObserver(scheduleRefresh);
+        observer.observe(document.body);
+
+        return () => {
+            window.cancelAnimationFrame(frame);
+            window.removeEventListener('load', scheduleRefresh);
+            observer.disconnect();
+        };
     }, [lang]);
 
     return scopeRef;

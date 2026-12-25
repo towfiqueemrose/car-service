@@ -1,0 +1,347 @@
+import type { Lang } from '@/lib/i18n';
+import type { VehicleId } from '@/lib/serviceTypes';
+
+export type ServiceDetailUiCopy = {
+    breadcrumb: { aria: string; home: string; services: string };
+    hero: {
+        startsFrom: string;
+        estTime: string;
+        warranty: string;
+        book: string;
+        call: string;
+    };
+    included: { eyebrow: string; title: string; subtitle: string };
+    pricing: {
+        eyebrow: string;
+        title: string;
+        subtitle: string;
+        caption: string;
+        vehicle: string;
+        examples: string;
+        startingAt: string;
+        select: string;
+        selected: string;
+        disclaimer: string;
+    };
+    process: { eyebrow: string; title: string; subtitle: string };
+    brands: {
+        eyebrow: string;
+        title: string;
+        subtitle: string;
+        warrantyEyebrow: string;
+        warrantyNote: string;
+    };
+    faq: { eyebrow: string; title: string; subtitle: string };
+    reviews: {
+        eyebrow: string;
+        title: string;
+        subtitle: string;
+        outOf: string;
+        verified: string;
+        basedOn: string;
+        starsLabel: string;
+        empty: string;
+    };
+    sidebar: {
+        eyebrow: string;
+        startingFrom: string;
+        duration: string;
+        warranty: string;
+        vehicleLabel: string;
+        cta: string;
+        note: string;
+        trust: string[];
+    };
+    related: {
+        eyebrow: string;
+        title: string;
+        subtitle: string;
+        from: string;
+        view: string;
+        empty: string;
+    };
+    empty: { included: string; faqs: string; related: string };
+    vehicleTypes: Record<VehicleId, string>;
+    vehicleShort: Record<VehicleId, string>;
+};
+
+export type BookingUiCopy = {
+    metaTitle: string;
+    eyebrow: string;
+    title: string;
+    text: string;
+    summaryEyebrow: string;
+    serviceLabel: string;
+    vehicleLabel: string;
+    priceLabel: string;
+    durationLabel: string;
+    noServiceTitle: string;
+    noServiceText: string;
+    chooseServiceNote: string;
+    callNow: string;
+    viewServices: string;
+    successVehicle: string;
+};
+
+export type NotFoundUiCopy = {
+    metaTitle: string;
+    eyebrow: string;
+    title: string;
+    text: string;
+    home: string;
+    services: string;
+};
+
+export const serviceDetailCopy: Record<Lang, ServiceDetailUiCopy> = {
+    bn: {
+        breadcrumb: {
+            aria: 'ব্রেডক্রাম্ব',
+            home: 'হোম',
+            services: 'সার্ভিস',
+        },
+        hero: {
+            startsFrom: 'শুরু',
+            estTime: 'সময়',
+            warranty: 'ওয়ারেন্টি',
+            book: 'এই সার্ভিস বুক করুন',
+            call: 'ফোনে জিজ্ঞাসা করুন',
+        },
+        included: {
+            eyebrow: 'এই সার্ভিসে যা যা আছে',
+            title: 'যা যা করা হয়',
+            subtitle: 'প্রতিটি কাজ ধাপে ধাপে, শুরু থেকে শেষ পর্যন্ত—কোনো লুকানো কাজ নেই।',
+        },
+        pricing: {
+            eyebrow: 'মূল্য তালিকা',
+            title: 'গাড়ির ধরন অনুযায়ী আনুমানিক মূল্য',
+            subtitle: 'গাড়ির ধরন বেছে নিন—শুরুর মূল্য সাথে সাথে বদলে যাবে।',
+            caption: 'গাড়ির ধরন অনুযায়ী সার্ভিসের শুরুর মূল্য',
+            vehicle: 'গাড়ির ধরন',
+            examples: 'উদাহরণ',
+            startingAt: 'শুরুর মূল্য',
+            select: 'নির্বাচন',
+            selected: 'নির্বাচিত',
+            disclaimer:
+                'চূড়ান্ত মূল্য ইঞ্জিন ক্যাপাসিটি এবং নির্বাচিত অয়েল/পার্টস ব্র্যান্ড অনুযায়ী কিছুটা পরিবর্তিত হতে পারে।',
+        },
+        process: {
+            eyebrow: 'প্রক্রিয়া',
+            title: 'বুকিং থেকে ডেলিভারি—চার ধাপে',
+            subtitle: 'প্রতিটি ধাপে আপনি জানবেন গাড়ির কী হচ্ছে এবং কত খরচ হবে।',
+        },
+        brands: {
+            eyebrow: 'পার্টস ও ওয়ারেন্টি',
+            title: 'যেসব জেনুইন পার্টস ও ব্র্যান্ড ব্যবহার করি',
+            subtitle: 'প্রতিটি পার্টসের বিল ও ওয়ারেন্টি কার্ড আপনাকে বুঝিয়ে দেওয়া হয়।',
+            warrantyEyebrow: 'ওয়ারেন্টি নীতি',
+            warrantyNote: 'ওয়ারেন্টি দাবি করতে এই সার্ভিসের মূল বিলটি দেখান।',
+        },
+        faq: {
+            eyebrow: 'সাধারণ প্রশ্ন',
+            title: 'এই সার্ভিস নিয়ে সাধারণ প্রশ্ন',
+            subtitle: 'উত্তর না পেলে সরাসরি কল করুন—আমরা সাহায্য করব।',
+        },
+        reviews: {
+            eyebrow: 'গ্রাহক রিভিউ',
+            title: 'যাঁরা এই সার্ভিস নিয়েছেন',
+            subtitle: 'যাচাই করা গ্রাহকদের বাস্তব অভিজ্ঞতা।',
+            outOf: '/৫',
+            verified: 'যাচাইকৃত',
+            basedOn: '{count}+ যাচাইকৃত রিভিউ',
+            starsLabel: '৫ এর মধ্যে {rating} রেটিং',
+            empty: 'এখনো কোনো রিভিউ নেই।',
+        },
+        sidebar: {
+            eyebrow: 'বুকিং সারসংক্ষেপ',
+            startingFrom: 'শুরুর মূল্য',
+            duration: 'সময়',
+            warranty: 'ওয়ারেন্টি',
+            vehicleLabel: 'গাড়ির ধরন',
+            cta: 'এই সার্ভিস বুক করুন',
+            note: 'অনলাইন বুকিংয়ে অগ্রাধিকার স্লট—কোনো অগ্রিম পেমেন্ট লাগবে না।',
+            trust: ['১০০% জেনুইন পার্টস', 'স্বচ্ছ ডিজিটাল এস্টিমেট', 'লাইভ জব ট্র্যাকিং'],
+        },
+        related: {
+            eyebrow: 'সম্পর্কিত সার্ভিস',
+            title: 'এগুলোও দরকার হতে পারে',
+            subtitle: 'একই সার্ভিসে এই কাজগুলো একসাথে করালে সময় ও খরচ বাঁচে।',
+            from: 'শুরু',
+            view: 'বিস্তারিত দেখুন',
+            empty: 'সম্পর্কিত কোনো সার্ভিস নেই।',
+        },
+        empty: {
+            included: 'এই সার্ভিসের তালিকা এখনো যোগ করা হয়নি।',
+            faqs: 'এই সার্ভিসের জন্য কোনো প্রশ্ন যোগ করা হয়নি।',
+            related: 'সম্পর্কিত কোনো সার্ভিস নেই।',
+        },
+        vehicleTypes: {
+            sedan: 'সেডান / হ্যাচব্যাক',
+            suv: 'এসইউভি / ক্রসওভার',
+            microbus: 'মাইক্রোবাস / কমার্শিয়াল',
+        },
+        vehicleShort: {
+            sedan: 'সেডান',
+            suv: 'এসইউভি',
+            microbus: 'মাইক্রোবাস',
+        },
+    },
+    en: {
+        breadcrumb: {
+            aria: 'Breadcrumb',
+            home: 'Home',
+            services: 'Services',
+        },
+        hero: {
+            startsFrom: 'Starts from',
+            estTime: 'Est. Time',
+            warranty: 'Warranty',
+            book: 'Book This Service',
+            call: 'Call for Inquiry',
+        },
+        included: {
+            eyebrow: "What's included",
+            title: 'What’s included',
+            subtitle:
+                'Every task laid out step by step, from start to finish — nothing hidden.',
+        },
+        pricing: {
+            eyebrow: 'Pricing',
+            title: 'Vehicle-wise pricing',
+            subtitle:
+                'Pick your vehicle type — the starting price updates instantly.',
+            caption: 'Starting service price by vehicle type',
+            vehicle: 'Vehicle type',
+            examples: 'Examples',
+            startingAt: 'Starting price',
+            select: 'Select',
+            selected: 'Selected',
+            disclaimer:
+                'Final price may vary based on engine capacity and selected oil/parts brand.',
+        },
+        process: {
+            eyebrow: 'How it works',
+            title: 'Booking to delivery, in four steps',
+            subtitle:
+                'At every step you know exactly what is happening to your car and what it costs.',
+        },
+        brands: {
+            eyebrow: 'Brands & warranty',
+            title: 'Genuine parts & brands we use',
+            subtitle:
+                'Every part comes with its bill and warranty card handed over to you.',
+            warrantyEyebrow: 'Warranty policy',
+            warrantyNote: 'Show this service invoice to claim the warranty.',
+        },
+        faq: {
+            eyebrow: 'FAQ',
+            title: 'Common questions about this service',
+            subtitle: 'Didn’t find your answer? Call us and we’ll help.',
+        },
+        reviews: {
+            eyebrow: 'Customer reviews',
+            title: 'What customers say',
+            subtitle: 'Real experiences from verified customers.',
+            outOf: '/5',
+            verified: 'Verified',
+            basedOn: '{count}+ verified reviews',
+            starsLabel: 'Rated {rating} out of 5',
+            empty: 'No reviews yet.',
+        },
+        sidebar: {
+            eyebrow: 'Booking summary',
+            startingFrom: 'Starting price',
+            duration: 'Duration',
+            warranty: 'Warranty',
+            vehicleLabel: 'Vehicle type',
+            cta: 'Book This Service',
+            note: 'Priority slot with online booking — no advance payment needed.',
+            trust: [
+                '100% genuine parts',
+                'Transparent digital estimate',
+                'Live job tracking',
+            ],
+        },
+        related: {
+            eyebrow: 'Related services',
+            title: 'You might also need',
+            subtitle: 'Bundle these with your visit to save time and cost.',
+            from: 'From',
+            view: 'View details',
+            empty: 'No related services yet.',
+        },
+        empty: {
+            included: 'The included-items list has not been added yet.',
+            faqs: 'No questions have been added for this service yet.',
+            related: 'No related services yet.',
+        },
+        vehicleTypes: {
+            sedan: 'Sedan / Hatchback',
+            suv: 'SUV / Crossover',
+            microbus: 'Microbus / Commercial',
+        },
+        vehicleShort: {
+            sedan: 'Sedan',
+            suv: 'SUV',
+            microbus: 'Microbus',
+        },
+    },
+};
+
+export const bookingCopy: Record<Lang, BookingUiCopy> = {
+    bn: {
+        metaTitle: 'সার্ভিস বুকিং',
+        eyebrow: 'অ্যাপয়েন্টমেন্ট',
+        title: 'আপনার সার্ভিসের স্লট বুক করুন',
+        text: 'কয়েকটি তথ্য দিলেই আমাদের টিম ফোন করে সময়, পিকআপ ও আনুমানিক খরচ নিশ্চিত করবে।',
+        summaryEyebrow: 'বুকিং সারসংক্ষেপ',
+        serviceLabel: 'নির্বাচিত সার্ভিস',
+        vehicleLabel: 'গাড়ির ধরন',
+        priceLabel: 'আনুমানিক শুরুর মূল্য',
+        durationLabel: 'সময়',
+        noServiceTitle: 'সার্ভিস নির্বাচন করুন',
+        noServiceText:
+            'ফর্ম থেকে সার্ভিস বেছে নিলে এখানে তার মূল্য ও সময় দেখা যাবে। চাইলে সরাসরি কলও করতে পারেন।',
+        chooseServiceNote: 'ফর্মে সার্ভিস বেছে নিলে এখানে সারসংক্ষেপ দেখা যাবে।',
+        callNow: 'কল করুন',
+        viewServices: 'সব সার্ভিস দেখুন',
+        successVehicle: 'গাড়ির ধরন',
+    },
+    en: {
+        metaTitle: 'Service Booking',
+        eyebrow: 'Appointment',
+        title: 'Reserve a slot for your service',
+        text: 'Share a few details and our team will call to confirm your time, pickup and estimated cost.',
+        summaryEyebrow: 'Booking summary',
+        serviceLabel: 'Selected service',
+        vehicleLabel: 'Vehicle type',
+        priceLabel: 'Estimated starting price',
+        durationLabel: 'Duration',
+        noServiceTitle: 'Choose a service',
+        noServiceText:
+            'Pick a service in the form to see its price and duration here — or simply give us a call.',
+        chooseServiceNote:
+            'Select a service in the form to preview a summary here.',
+        callNow: 'Call us',
+        viewServices: 'View all services',
+        successVehicle: 'Vehicle type',
+    },
+};
+
+export const notFoundCopy: Record<Lang, NotFoundUiCopy> = {
+    bn: {
+        metaTitle: 'পাতাটি খুঁজে পাওয়া যায়নি',
+        eyebrow: 'ত্রুটি ৪০৪',
+        title: 'এই পাতাটি খুঁজে পাওয়া যায়নি',
+        text: 'লিংকটি পুরোনো হতে পারে অথবা ঠিকানায় ভুল আছে। নিচের বাটন থেকে হোমপেজ বা সার্ভিস তালিকায় ফিরে যান।',
+        home: 'হোমপেজে ফিরুন',
+        services: 'সার্ভিসগুলো দেখুন',
+    },
+    en: {
+        metaTitle: 'Page Not Found',
+        eyebrow: 'Error 404',
+        title: 'We couldn’t find this page',
+        text: 'The link may be outdated or the address has a typo. Head back to the homepage or browse our services.',
+        home: 'Back to home',
+        services: 'View services',
+    },
+};

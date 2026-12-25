@@ -11,7 +11,7 @@ import {
     PinIcon,
 } from '@/components/icons';
 import { useLanguage } from '@/lib/i18n';
-import { about, contact, home, services } from '@/routes';
+import { about, contact, home, services, trackService } from '@/routes';
 
 export function Navbar() {
     const { copy } = useLanguage();
@@ -25,6 +25,11 @@ export function Navbar() {
         { href: services(), match: '/services', label: copy.nav.services },
         { href: about(), match: '/about', label: copy.nav.about },
         { href: contact(), match: '/contact', label: copy.nav.contact },
+        {
+            href: trackService(),
+            match: '/track-service',
+            label: copy.nav.track,
+        },
     ];
 
     useEffect(() => {

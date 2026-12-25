@@ -14,6 +14,16 @@ import { useReveal } from '@/hooks/useReveal';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import { useLanguage } from '@/lib/i18n';
 import { contact } from '@/routes';
+import { show as serviceShow } from '@/routes/services';
+
+const detailSlugs: Record<string, string> = {
+    'oil-change': 'full-synthetic-engine-oil-change',
+    diagnostics: 'engine-diagnostics-repair',
+    'belt-transmission': 'timing-belt-transmission',
+    'wash-detailing': 'car-wash-detailing',
+    'brakes-suspension': 'brake-suspension-service',
+    'tyres-battery': 'tyre-battery-electricals',
+};
 
 function Services() {
     const { copy } = useLanguage();
@@ -117,11 +127,14 @@ function Services() {
                                             {service.price}
                                         </span>
                                         <Link
-                                            href={contact()}
+                                            href={serviceShow(
+                                                detailSlugs[service.id] ??
+                                                    'full-synthetic-engine-oil-change',
+                                            )}
                                             className="group/link inline-flex items-center gap-2 text-brand transition-colors hover:text-ink"
                                         >
                                             <span className="overline">
-                                                {copy.nav.book}
+                                                {copy.servicesSection.cardCta}
                                             </span>
                                             <ArrowUpRightIcon className="h-4 w-4 transition-transform duration-300 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
                                         </Link>
