@@ -1,0 +1,157 @@
+import { Link } from '@inertiajs/react';
+import { Logo } from '@/components/Logo';
+import {
+    ChatIcon,
+    ClockIcon,
+    FacebookIcon,
+    InstagramIcon,
+    MailIcon,
+    PhoneIcon,
+    PinIcon,
+    YoutubeIcon,
+} from '@/components/icons';
+import { useLanguage } from '@/lib/i18n';
+import { about, contact, home, services } from '@/routes';
+
+export function Footer() {
+    const { copy } = useLanguage();
+
+    const quickLinks = [
+        { href: home(), label: copy.nav.home },
+        { href: services(), label: copy.nav.services },
+        { href: about(), label: copy.nav.about },
+        { href: contact(), label: copy.nav.contact },
+    ];
+
+    const socials = [
+        {
+            href: 'https://www.facebook.com/',
+            label: 'Facebook',
+            Icon: FacebookIcon,
+        },
+        {
+            href: 'https://www.instagram.com/',
+            label: 'Instagram',
+            Icon: InstagramIcon,
+        },
+        {
+            href: 'https://www.youtube.com/',
+            label: 'YouTube',
+            Icon: YoutubeIcon,
+        },
+        {
+            href: 'https://wa.me/8801712345678',
+            label: 'WhatsApp',
+            Icon: ChatIcon,
+        },
+    ];
+
+    return (
+        <footer className="bg-ink text-white/60">
+            <div className="hazard h-1.5" aria-hidden="true" />
+            <div className="shell grid gap-10 py-14 lg:grid-cols-12 lg:gap-8 lg:py-16">
+                <div className="lg:col-span-4">
+                    <Logo />
+                    <p className="mt-5 max-w-sm text-[15px] leading-relaxed">
+                        {copy.footer.about}
+                    </p>
+                    <div className="mt-6 flex gap-2">
+                        {socials.map(({ href, label, Icon }) => (
+                            <a
+                                key={label}
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={label}
+                                className="flex h-9 w-9 items-center justify-center border border-white/15 text-white/70 transition-colors hover:border-brand hover:bg-brand hover:text-white"
+                            >
+                                <Icon className="h-4 w-4" />
+                            </a>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="lg:col-span-2">
+                    <p className="text-white overline">
+                        {copy.footer.quickTitle}
+                    </p>
+                    <ul className="mt-5 space-y-3 text-[15px]">
+                        {quickLinks.map((link) => (
+                            <li key={link.label}>
+                                <Link
+                                    href={link.href}
+                                    className="transition-colors hover:text-brand"
+                                >
+                                    {link.label}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+                <div className="lg:col-span-3">
+                    <p className="text-white overline">
+                        {copy.footer.servicesTitle}
+                    </p>
+                    <ul className="mt-5 space-y-3 text-[15px]">
+                        {copy.services.map((service) => (
+                            <li key={service.id}>
+                                <Link
+                                    href={services()}
+                                    className="transition-colors hover:text-brand"
+                                >
+                                    {service.title}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
+                <div className="lg:col-span-3">
+                    <p className="text-white overline">
+                        {copy.footer.contactTitle}
+                    </p>
+                    <ul className="mt-5 space-y-4 text-[15px]">
+                        <li>
+                            <a
+                                href={`tel:${copy.topbar.phoneHref}`}
+                                className="inline-flex items-start gap-3 transition-colors hover:text-brand"
+                            >
+                                <PhoneIcon className="mt-1 h-4 w-4 shrink-0 text-brand" />
+                                <span dir="ltr">{copy.topbar.phone}</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a
+                                href={`mailto:${copy.contactPage.emailText}`}
+                                className="inline-flex items-start gap-3 transition-colors hover:text-brand"
+                            >
+                                <MailIcon className="mt-1 h-4 w-4 shrink-0 text-brand" />
+                                <span dir="ltr">
+                                    {copy.contactPage.emailText}
+                                </span>
+                            </a>
+                        </li>
+                        <li className="flex items-start gap-3">
+                            <PinIcon className="mt-1 h-4 w-4 shrink-0 text-brand" />
+                            <span>{copy.contactPage.addressText}</span>
+                        </li>
+                        <li className="flex items-start gap-3">
+                            <ClockIcon className="mt-1 h-4 w-4 shrink-0 text-brand" />
+                            <span className="whitespace-pre-line">
+                                {copy.topbar.hours}
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div className="border-t border-white/10">
+                <div className="shell flex flex-col gap-1.5 py-5 text-xs text-white/40 sm:flex-row sm:items-center sm:justify-between">
+                    <p>{copy.footer.rights}</p>
+                    <p>{copy.footer.madeIn}</p>
+                </div>
+            </div>
+        </footer>
+    );
+}

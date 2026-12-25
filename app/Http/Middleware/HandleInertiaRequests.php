@@ -35,9 +35,16 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        // Read the plain cookie set by the front-end; Laravel's cookie bag would try to decrypt it.
+        $rawCookie = (string) $request->header('Cookie', '');
+        $locale = preg_match('/(?:^|;\s*)carvice_lang=(bn|en)(?:;|$)/', $rawCookie, $matches) === 1
+            ? $matches[1]
+            : 'bn';
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'locale' => $locale,
             'auth' => [
                 'user' => $request->user(),
             ],

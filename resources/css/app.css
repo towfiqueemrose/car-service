@@ -4,8 +4,342 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 @theme {
+    --font-sans: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
+    --font-en: 'Electrolize', ui-sans-serif, system-ui, sans-serif;
+
+    --color-brand: #ff4d14;
+    --color-brand-strong: #e63f08;
+    --color-brand-soft: #fff1e9;
+    --color-ink: #0e1013;
+    --color-ink-soft: #16191d;
+    --color-ink-line: #272c33;
+    --color-paper: #ffffff;
+    --color-mist: #f4f4f1;
+    --color-line: #e4e4df;
+    --color-muted: #5b6169;
+    --color-blueprint: #123f66;
+}
+
+/*
+ * Bangla numerals inside body copy use Hind Siliguri Light (300). Every weight
+ * slot below points at the same 300-weight Bengali face, so numerals stay light
+ * even inside medium/semibold copy — while `.headline` (display headings and
+ * stat numbers) keeps its regular Hind Siliguri weights.
+ */
+@font-face {
+    font-family: 'Hind Siliguri Numerals';
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url('https://fonts.gstatic.com/s/hindsiliguri/v14/ijwOs5juQtsyLLR5jN4cxBEoRDf40vQVKxGv.woff2')
+        format('woff2');
+    unicode-range: U+09E6-09EF;
+}
+
+@font-face {
+    font-family: 'Hind Siliguri Numerals';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('https://fonts.gstatic.com/s/hindsiliguri/v14/ijwOs5juQtsyLLR5jN4cxBEoRDf40vQVKxGv.woff2')
+        format('woff2');
+    unicode-range: U+09E6-09EF;
+}
+
+@font-face {
+    font-family: 'Hind Siliguri Numerals';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('https://fonts.gstatic.com/s/hindsiliguri/v14/ijwOs5juQtsyLLR5jN4cxBEoRDf40vQVKxGv.woff2')
+        format('woff2');
+    unicode-range: U+09E6-09EF;
+}
+
+@font-face {
+    font-family: 'Hind Siliguri Numerals';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('https://fonts.gstatic.com/s/hindsiliguri/v14/ijwOs5juQtsyLLR5jN4cxBEoRDf40vQVKxGv.woff2')
+        format('woff2');
+    unicode-range: U+09E6-09EF;
+}
+
+@font-face {
+    font-family: 'Hind Siliguri Numerals';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('https://fonts.gstatic.com/s/hindsiliguri/v14/ijwOs5juQtsyLLR5jN4cxBEoRDf40vQVKxGv.woff2')
+        format('woff2');
+    unicode-range: U+09E6-09EF;
+}
+
+/* Language-specific type systems: Hind Siliguri is the default, Electrolize powers English. */
+html[lang='bn'] {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Hind Siliguri Numerals', 'Hind Siliguri', ui-sans-serif, system-ui,
+        sans-serif;
+    --headline-weight: 700;
+    --headline-leading: 1.24;
+    --headline-tracking: 0;
+}
+
+html[lang='en'] {
+    --font-sans: 'Electrolize', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Electrolize', ui-sans-serif, system-ui, sans-serif;
+    --headline-weight: 400;
+    --headline-leading: 1.08;
+    --headline-tracking: 0.005em;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        background-color: var(--color-paper);
+        color: var(--color-ink);
+        text-rendering: optimizeLegibility;
+    }
+
+    ::selection {
+        background-color: var(--color-brand);
+        color: #ffffff;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-brand);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    .shell {
+        @apply mx-auto w-full max-w-[1240px] px-5 sm:px-6 lg:px-8;
+    }
+
+    .headline {
+        font-family: var(--font-display);
+        font-weight: var(--headline-weight);
+        line-height: var(--headline-leading);
+        letter-spacing: var(--headline-tracking);
+    }
+
+    .overline {
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+    }
+
+    .eyebrow {
+        @apply inline-flex items-center gap-2.5 text-brand;
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+    }
+
+    .btn {
+        @apply inline-flex h-[52px] cursor-pointer items-center justify-center gap-2.5 px-7 text-[12px] font-semibold uppercase transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-60;
+        letter-spacing: 0.14em;
+    }
+
+    .btn-primary {
+        @apply bg-brand text-white hover:bg-brand-strong;
+    }
+
+    .btn-dark {
+        @apply bg-ink text-white hover:bg-brand;
+    }
+
+    .btn-light {
+        @apply bg-white text-ink hover:bg-brand hover:text-white;
+    }
+
+    .btn-outline {
+        @apply border border-white/25 text-white hover:border-brand hover:bg-brand;
+    }
+
+    .nav-link {
+        @apply relative inline-flex items-center px-4 py-2 text-[12px] font-medium tracking-[0.16em] text-white/65 uppercase transition-colors hover:text-white;
+    }
+
+    .nav-link[data-active='true'] {
+        @apply text-white;
+    }
+
+    .nav-link[data-active='true']::after {
+        content: '';
+        position: absolute;
+        left: 1rem;
+        right: 1rem;
+        bottom: 0.1rem;
+        height: 2px;
+        background-color: var(--color-brand);
+    }
+
+    .field {
+        @apply block w-full border border-line bg-white px-4 py-3 text-[15px] text-ink transition-colors placeholder:text-muted/50 focus:border-brand focus:outline-none;
+    }
+
+    .field[aria-invalid='true'] {
+        @apply border-red-600;
+    }
+
+    .field-label {
+        @apply mb-1.5 block text-[13px] font-semibold text-ink;
+    }
+
+    .hero-float {
+        animation: hero-float 5.5s ease-in-out infinite;
+    }
+
+    .hero-float-delayed {
+        animation: hero-float 6.5s ease-in-out 0.9s infinite;
+    }
+
+    .hero-spin-slow {
+        animation: hero-spin 32s linear infinite;
+    }
+
+    .hero-spin-reverse {
+        animation: hero-spin 24s linear infinite reverse;
+    }
+
+    .hero-spin-slow-reverse {
+        animation: hero-spin 18s linear infinite reverse;
+    }
+
+    .hero-grid-pan {
+        animation: hero-bg-pan 26s linear infinite;
+    }
+
+    .hero-beam {
+        animation: hero-beam 8.5s cubic-bezier(0.4, 0, 0.2, 1) 2.6s infinite;
+    }
+}
+
+@keyframes hero-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-7px);
+    }
+}
+
+@keyframes hero-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes hero-bg-pan {
+    to {
+        background-position: 64px 64px;
+    }
+}
+
+@keyframes hero-beam {
+    0% {
+        transform: translateX(-30%) skewX(-18deg);
+        opacity: 0;
+    }
+
+    30% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateX(480%) skewX(-18deg);
+        opacity: 0;
+    }
+}
+
+/* Bangla adjustments: tracking and uppercase are toned down for readability. */
+html[lang='bn'] .overline {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: none;
+}
+
+html[lang='bn'] .eyebrow {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: none;
+}
+
+html[lang='bn'] .btn {
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+}
+
+html[lang='bn'] .nav-link {
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    text-transform: none;
+}
+
+html[lang='bn'] .nav-link[data-active='true']::after {
+    left: 1rem;
+    right: 1rem;
+}
+
+/* Decorative helpers */
+.grid-lines {
+    background-image:
+        linear-gradient(
+            to right,
+            rgba(255, 255, 255, 0.055) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.055) 1px,
+            transparent 1px
+        );
+    background-size: 64px 64px;
+}
+
+.hazard {
+    background-image: repeating-linear-gradient(
+        -55deg,
+        var(--color-brand) 0 16px,
+        var(--color-ink) 16px 32px
+    );
+}
+
+.brand-tagline {
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+}
+
+html[lang='bn'] .brand-tagline {
+    letter-spacing: 0.05em;
+    text-transform: none;
 }
