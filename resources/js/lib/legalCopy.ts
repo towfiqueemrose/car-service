@@ -306,7 +306,7 @@ export const legalCopy: Record<Lang, LegalCopy> = {
                     ],
                     note: {
                         title: 'সত্যিকার বুকিং করতে চান?',
-                        text: '+৮৮০ ১৭১২-৩৪৫৬৭৮ নম্বরে কল করুন বা হোয়াটসঅ্যাপে মেসেজ দিন—আমাদের টিম সরাসরি আপনাকে সাহায্য করবে।',
+                        text: '{phone} নম্বরে কল করুন বা হোয়াটসঅ্যাপে মেসেজ দিন—আমাদের টিম সরাসরি আপনাকে সাহায্য করবে।',
                     },
                 },
                 {
@@ -609,7 +609,7 @@ export const legalCopy: Record<Lang, LegalCopy> = {
                     ],
                     note: {
                         title: 'Ready to book for real?',
-                        text: 'Call +880 1712-345678 or send us a WhatsApp message — our team will help you directly.',
+                        text: 'Call {phone} or send us a WhatsApp message — our team will help you directly.',
                     },
                 },
                 {

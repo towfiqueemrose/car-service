@@ -27,6 +27,7 @@ import { dashboard, logout as adminLogout, taxonomy } from '@/routes/admin';
 import { index as bookingsIndex } from '@/routes/admin/bookings';
 import { index as jobCardsIndex } from '@/routes/admin/job-cards';
 import { index as messagesIndex } from '@/routes/admin/messages';
+import { edit as contactSettingsEdit } from '@/routes/admin/page-settings/contact';
 import { edit as productDetailSettingsEdit } from '@/routes/admin/page-settings/product-detail';
 import { edit as serviceDetailSettingsEdit } from '@/routes/admin/page-settings/service-detail';
 import { index as productsIndex } from '@/routes/admin/products';
@@ -117,6 +118,12 @@ const navGroups: NavGroup[] = [
         label: 'Page Settings',
         Icon: FileTextIcon,
         children: [
+            {
+                label: 'Contact Page',
+                href: contactSettingsEdit().url,
+                match: '/admin/page-settings/contact',
+                permission: 'settings.view',
+            },
             {
                 label: 'Service Detail',
                 href: serviceDetailSettingsEdit().url,

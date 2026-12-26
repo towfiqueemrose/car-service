@@ -4,7 +4,6 @@ import { LanguageToggle } from '@/components/LanguageToggle';
 import { Logo } from '@/components/Logo';
 import {
     ArrowRightIcon,
-    CartIcon,
     ClockIcon,
     CloseIcon,
     MenuIcon,
@@ -13,15 +12,19 @@ import {
     UserIcon,
 } from '@/components/icons';
 import { useLanguage } from '@/lib/i18n';
-import { productDetailCopy } from '@/lib/productDetailCopy';
-import { useShop } from '@/lib/shopStore';
-import { about, contact, home, login, services, trackService } from '@/routes';
+import {
+    about,
+    booking,
+    contact,
+    home,
+    login,
+    services,
+    trackService,
+} from '@/routes';
 import { index as shopIndex } from '@/routes/shop';
 
 export function Navbar() {
-    const { copy, lang } = useLanguage();
-    const { cartCount, openCart } = useShop();
-    const cartCopy = productDetailCopy[lang].cart;
+    const { copy } = useLanguage();
     const { url } = usePage();
     const [open, setOpen] = useState(false);
 
@@ -138,22 +141,9 @@ export function Navbar() {
                     </nav>
 
                     <div className="flex items-center gap-2 sm:gap-3">
-                        <button
-                            type="button"
-                            onClick={openCart}
-                            aria-label={cartCopy.open}
-                            className="relative hidden h-10 w-10 cursor-pointer items-center justify-center border border-white/15 text-white transition-colors hover:border-brand hover:text-brand sm:flex"
-                        >
-                            <CartIcon className="h-5 w-5" aria-hidden="true" />
-                            {cartCount > 0 ? (
-                                <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center bg-brand px-1 font-en text-[10px] font-semibold text-white">
-                                    {cartCount}
-                                </span>
-                            ) : null}
-                        </button>
                         <LanguageToggle />
                         <Link
-                            href={contact()}
+                            href={booking()}
                             className="btn btn-primary group hidden h-11 px-5 xl:inline-flex"
                         >
                             {copy.nav.book}
@@ -230,7 +220,7 @@ export function Navbar() {
 
                     <div className="mt-auto space-y-4 pt-10">
                         <Link
-                            href={contact()}
+                            href={booking()}
                             onClick={() => setOpen(false)}
                             className="btn btn-primary group w-full"
                         >
@@ -263,26 +253,6 @@ export function Navbar() {
                                 aria-hidden="true"
                             />
                         </Link>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setOpen(false);
-                                openCart();
-                            }}
-                            aria-label={cartCopy.open}
-                            className="flex h-11 w-full cursor-pointer items-center justify-between border border-white/15 px-4 text-sm text-white transition-colors hover:border-brand"
-                        >
-                            <span className="inline-flex items-center gap-2">
-                                <CartIcon
-                                    className="h-4 w-4 text-brand"
-                                    aria-hidden="true"
-                                />
-                                {cartCopy.title}
-                            </span>
-                            <span className="font-en text-xs text-white/70">
-                                {cartCount}
-                            </span>
-                        </button>
                         <div className="flex items-center justify-between gap-3">
                             <a
                                 href={`tel:${copy.topbar.phoneHref}`}

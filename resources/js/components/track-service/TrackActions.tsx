@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChatIcon, CheckIcon, CopyIcon, PhoneIcon } from '@/components/icons';
+import { contactWhatsAppHref } from '@/lib/contactSettings';
 import { useLanguage } from '@/lib/i18n';
 import { trackServiceCopy } from '@/lib/trackServiceCopy';
 import type { PublicJob } from '@/lib/trackService';
@@ -7,7 +8,7 @@ import type { PublicJob } from '@/lib/trackService';
 type CopyState = 'idle' | 'copied' | 'error';
 
 export function TrackActions({ job }: { job: PublicJob }) {
-    const { lang, copy } = useLanguage();
+    const { lang, copy, contact } = useLanguage();
     const t = trackServiceCopy[lang].actions;
     const [copyState, setCopyState] = useState<CopyState>('idle');
     const timerRef = useRef<number | null>(null);
@@ -21,7 +22,10 @@ export function TrackActions({ job }: { job: PublicJob }) {
     }, []);
 
     const whatsappText = t.whatsappText.replace('{job}', job.jobCardId);
-    const whatsappHref = `https://wa.me/8801712345678?text=${encodeURIComponent(whatsappText)}`;
+    const whatsappHref = contactWhatsAppHref(
+        contact.details.phone,
+        whatsappText,
+    );
 
     const handleCopy = async () => {
         const url = `${window.location.origin}/track-service?job=${encodeURIComponent(job.jobCardId)}`;

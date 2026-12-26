@@ -77,11 +77,9 @@ class ContactMessage extends Model
             'reference' => $this->reference,
             'name' => $this->name,
             'phone' => $this->phone,
+            'email' => $this->email,
             'car' => $this->car,
-            'service' => $this->service,
-            'date' => $this->preferred_date?->format('Y-m-d'),
-            'slot' => $this->slot,
-            'notes' => $this->message,
+            'message' => $this->message,
         ];
     }
 }

@@ -15,7 +15,7 @@ import { SiteLayout } from '@/layouts/SiteLayout';
 import { formatTaka } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import type { ServiceListing } from '@/lib/serviceTypes';
-import { contact } from '@/routes';
+import { booking } from '@/routes';
 import { show as serviceShow } from '@/routes/services';
 
 type ServicesProps = {
@@ -257,7 +257,7 @@ function Services({ services }: ServicesProps) {
                                 </ul>
 
                                 <Link
-                                    href={contact()}
+                                    href={booking()}
                                     className={`btn group mt-8 w-full ${
                                         plan.featured
                                             ? 'btn-primary'

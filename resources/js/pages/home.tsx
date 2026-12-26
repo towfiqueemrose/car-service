@@ -19,7 +19,7 @@ import { useReveal } from '@/hooks/useReveal';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import { useLanguage } from '@/lib/i18n';
 import type { ServiceListing } from '@/lib/serviceTypes';
-import { contact, services } from '@/routes';
+import { booking, services } from '@/routes';
 import { show as serviceShow } from '@/routes/services';
 
 type HomeProps = {
@@ -123,7 +123,7 @@ function Home({ services: dbServices }: HomeProps) {
                             data-hero="cta"
                         >
                             <Link
-                                href={contact()}
+                                href={booking()}
                                 className="btn btn-primary group"
                             >
                                 {copy.hero.primary}
@@ -413,7 +413,7 @@ function Home({ services: dbServices }: HomeProps) {
                             data-reveal
                         >
                             <Link
-                                href={contact()}
+                                href={booking()}
                                 className="btn btn-dark group"
                             >
                                 {copy.nav.book}

@@ -1,6 +1,12 @@
 import { Head, usePage } from '@inertiajs/react';
 import { resolveBranding } from '@/lib/branding';
 import {
+    applyContactSettingsToCopy,
+    defaultContactSettingsFromCopy,
+    normalizeContactSettings,
+    type ContactPageSettings,
+} from '@/lib/contactSettings';
+import {
     createContext,
     useContext,
     useEffect,
@@ -195,29 +201,24 @@ export type Dict = {
         fields: {
             name: { label: string; placeholder: string };
             phone: { label: string; placeholder: string };
-            car: { label: string; placeholder: string };
-            service: { label: string; placeholder: string; other: string };
-            date: { label: string };
-            slot: { label: string; placeholder: string; options: string[] };
-            notes: { label: string; placeholder: string; optional: string };
+            email: { label: string; placeholder: string; optional: string };
+            car: { label: string; placeholder: string; optional: string };
+            message: { label: string; placeholder: string };
         };
         submit: string;
         privacy: string;
         errors: {
             name: string;
             phone: string;
-            car: string;
-            service: string;
-            date: string;
-            slot: string;
+            email: string;
+            message: string;
         };
         successTitle: string;
         successText: string;
         successRef: string;
         successName: string;
         successPhone: string;
-        successService: string;
-        successSchedule: string;
+        successEmail: string;
         another: string;
     };
     footer: {
@@ -237,7 +238,7 @@ const bn: Dict = {
         homeTitle: 'ঢাকার বিশ্বস্ত কার সার্ভিস ওয়ার্কশপ',
         servicesTitle: 'সার্ভিস ও প্যাকেজ',
         aboutTitle: 'আমাদের সম্পর্কে',
-        contactTitle: 'যোগাযোগ ও বুকিং',
+        contactTitle: 'যোগাযোগ',
     },
     brand: {
         name: 'Carvice',
@@ -655,56 +656,43 @@ const bn: Dict = {
         mapPin: 'কারভাইস ওয়ার্কশপ',
         mapNote: 'ধানমন্ডি ২৭ মোড় থেকে ২ মিনিট হাঁটা দূরত্বে',
         directions: 'দিকনির্দেশনা দেখুন',
-        formTitle: 'সার্ভিস বুক করুন',
-        formText: 'নিচের তথ্যগুলো দিলে আমাদের টিম ফোন করে আপনার সময় নিশ্চিত করবে।',
+        formTitle: 'আমাদের বার্তা পাঠান',
+        formText:
+            'প্রশ্ন বা পরামর্শ থাকলে নিচের ফর্মটি পূরণ করুন—আমরা একই কর্মদিবসে উত্তর দেওয়ার চেষ্টা করি।',
         fields: {
             name: { label: 'আপনার নাম', placeholder: 'যেমন: রাহিম আহমেদ' },
             phone: { label: 'মোবাইল নম্বর', placeholder: '০১৭XX-XXXXXX' },
+            email: {
+                label: 'ইমেইল',
+                placeholder: 'you@example.com',
+                optional: 'ঐচ্ছিক',
+            },
             car: {
                 label: 'গাড়ির মডেল',
                 placeholder: 'যেমন: Toyota Corolla 2018',
-            },
-            service: {
-                label: 'কোন সার্ভিস দরকার?',
-                placeholder: 'সার্ভিস নির্বাচন করুন',
-                other: 'অন্য কিছু / এখনো নিশ্চিত নই',
-            },
-            date: { label: 'পছন্দের তারিখ' },
-            slot: {
-                label: 'পছন্দের সময়',
-                placeholder: 'সময় নির্বাচন করুন',
-                options: [
-                    'সকাল ৯টা–১২টা',
-                    'দুপুর ১২টা–৩টা',
-                    'বিকেল ৩টা–৬টা',
-                    'যেকোনো সময়',
-                ],
-            },
-            notes: {
-                label: 'অতিরিক্ত কিছু জানাতে চান?',
-                placeholder: 'যেমন: ব্রেক থেকে আওয়াজ আসছে',
                 optional: 'ঐচ্ছিক',
             },
+            message: {
+                label: 'আপনার বার্তা',
+                placeholder: 'আপনার প্রশ্ন বা প্রয়োজন লিখুন…',
+            },
         },
-        submit: 'বুকিং রিকোয়েস্ট পাঠান',
-        privacy: 'এটি একটি ফ্রন্ট-এন্ড ডেমো—তথ্য কোথাও সংরক্ষণ বা পাঠানো হয় না।',
+        submit: 'বার্তা পাঠান',
+        privacy: 'আপনার তথ্য শুধু এই বার্তার উত্তর দিতেই ব্যবহার করা হবে।',
         errors: {
             name: 'অনুগ্রহ করে আপনার নাম লিখুন।',
             phone: 'সঠিক মোবাইল নম্বর দিন (যেমন ০১৭XXXXXXXX)।',
-            car: 'গাড়ির মডেল লিখুন।',
-            service: 'একটি সার্ভিস নির্বাচন করুন।',
-            date: 'পছন্দের তারিখ নির্বাচন করুন।',
-            slot: 'সময় নির্বাচন করুন।',
+            email: 'সঠিক ইমেইল ঠিকানা লিখুন।',
+            message: 'অনুগ্রহ করে অন্তত কয়েক শব্দের একটি বার্তা লিখুন।',
         },
-        successTitle: 'রিকোয়েস্ট পেয়েছি!',
+        successTitle: 'বার্তা পেয়েছি!',
         successText:
-            'ধন্যবাদ, {name}! আমাদের টিম শীঘ্রই {phone} নম্বরে কল করে আপনার স্লট নিশ্চিত করবে।',
+            'ধন্যবাদ, {name}! আমাদের টিম শীঘ্রই {phone} নম্বরে যোগাযোগ করে আপনার বার্তার উত্তর দেবে।',
         successRef: 'রেফারেন্স নম্বর',
         successName: 'নাম',
         successPhone: 'মোবাইল',
-        successService: 'সার্ভিস',
-        successSchedule: 'সময়',
-        another: 'আরেকটি বুকিং করুন',
+        successEmail: 'ইমেইল',
+        another: 'আরেকটি বার্তা পাঠান',
     },
     footer: {
         about: 'ধানমন্ডি থেকে শুরু হওয়া একটি ওয়ার্কশপ, যেখানে প্রতিটি গাড়ি পায় সার্টিফায়েড হাতের যত্ন আর সৎ পরামর্শ।',
@@ -723,7 +711,7 @@ const en: Dict = {
         homeTitle: 'Trusted Car Service Workshop in Dhaka',
         servicesTitle: 'Services & Packages',
         aboutTitle: 'About Us',
-        contactTitle: 'Contact & Booking',
+        contactTitle: 'Contact',
     },
     brand: {
         name: 'Carvice',
@@ -1143,58 +1131,43 @@ const en: Dict = {
         mapPin: 'Carvice Workshop',
         mapNote: 'A 2-minute walk from Dhanmondi 27 intersection',
         directions: 'Get directions',
-        formTitle: 'Book a service',
+        formTitle: 'Send us a message',
         formText:
-            'Share a few details and our team will call you to confirm your slot.',
+            'Have a question or feedback? Fill in the form below and we’ll get back to you the same working day.',
         fields: {
             name: { label: 'Your name', placeholder: 'e.g. Rahim Ahmed' },
             phone: { label: 'Mobile number', placeholder: '01XXX-XXXXXX' },
+            email: {
+                label: 'Email',
+                placeholder: 'you@example.com',
+                optional: 'Optional',
+            },
             car: {
                 label: 'Car model',
                 placeholder: 'e.g. Toyota Corolla 2018',
-            },
-            service: {
-                label: 'Which service do you need?',
-                placeholder: 'Select a service',
-                other: 'Something else / not sure yet',
-            },
-            date: { label: 'Preferred date' },
-            slot: {
-                label: 'Preferred time',
-                placeholder: 'Select a time slot',
-                options: [
-                    '9 AM – 12 PM',
-                    '12 PM – 3 PM',
-                    '3 PM – 6 PM',
-                    'Any time',
-                ],
-            },
-            notes: {
-                label: 'Anything else we should know?',
-                placeholder: 'e.g. a squeaking noise when braking',
                 optional: 'Optional',
             },
+            message: {
+                label: 'Your message',
+                placeholder: 'Tell us how we can help…',
+            },
         },
-        submit: 'Send booking request',
-        privacy:
-            'This is a front-end demo — nothing is stored or sent anywhere.',
+        submit: 'Send message',
+        privacy: 'We only use your details to respond to this message.',
         errors: {
             name: 'Please enter your name.',
             phone: 'Enter a valid mobile number (e.g. 017XXXXXXXX).',
-            car: 'Enter your car model.',
-            service: 'Choose a service.',
-            date: 'Pick a preferred date.',
-            slot: 'Pick a time slot.',
+            email: 'Enter a valid email address.',
+            message: 'Please write a short message.',
         },
-        successTitle: 'Request received!',
+        successTitle: 'Message received!',
         successText:
-            'Thanks, {name}! Our team will call you at {phone} shortly to confirm your slot.',
+            'Thanks, {name}! Our team will get back to you at {phone} shortly.',
         successRef: 'Reference',
         successName: 'Name',
         successPhone: 'Mobile',
-        successService: 'Service',
-        successSchedule: 'Schedule',
-        another: 'Make another booking',
+        successEmail: 'Email',
+        another: 'Send another message',
     },
     footer: {
         about: 'A Dhanmondi-born workshop where every car gets certified hands and honest advice.',
@@ -1213,6 +1186,7 @@ export const dictionaries: Record<Lang, Dict> = { bn, en };
 type LanguageContextValue = {
     lang: Lang;
     copy: Dict;
+    contact: ContactPageSettings;
     setLang: (lang: Lang) => void;
     toggleLang: () => void;
 };
@@ -1225,12 +1199,21 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     const { props } = usePage<{
         locale?: string;
         branding?: { favicon?: string | null };
+        contactPage?: unknown;
     }>();
     const serverLocale: Lang = props.locale === 'en' ? 'en' : 'bn';
     const [lang, setLangState] = useState<Lang>(serverLocale);
     const branding = resolveBranding(props.branding);
     const { favicon } = branding;
     const previousBrandName = useRef(branding.name);
+    const contact = useMemo<ContactPageSettings>(
+        () =>
+            normalizeContactSettings(
+                props.contactPage,
+                defaultContactSettingsFromCopy(dictionaries.bn, dictionaries.en),
+            ),
+        [props.contactPage],
+    );
 
     useEffect(() => {
         const previousName = previousBrandName.current;
@@ -1274,11 +1257,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
         return {
             lang,
-            copy: dictionaries[lang],
+            copy: applyContactSettingsToCopy(dictionaries[lang], contact, lang),
+            contact,
             setLang: persist,
             toggleLang: () => persist(lang === 'bn' ? 'en' : 'bn'),
         };
-    }, [lang]);
+    }, [lang, contact]);
 
     return (
         <LanguageContext.Provider value={value}>

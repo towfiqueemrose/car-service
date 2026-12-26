@@ -81,6 +81,35 @@ export type BookingUiCopy = {
     callNow: string;
     viewServices: string;
     successVehicle: string;
+    formTitle: string;
+    formText: string;
+    fields: {
+        name: { label: string; placeholder: string };
+        phone: { label: string; placeholder: string };
+        car: { label: string; placeholder: string };
+        service: { label: string; placeholder: string; other: string };
+        date: { label: string };
+        slot: { label: string; placeholder: string; options: string[] };
+        notes: { label: string; placeholder: string; optional: string };
+    };
+    submit: string;
+    privacy: string;
+    errors: {
+        name: string;
+        phone: string;
+        car: string;
+        service: string;
+        date: string;
+        slot: string;
+    };
+    successTitle: string;
+    successText: string;
+    successRef: string;
+    successName: string;
+    successPhone: string;
+    successService: string;
+    successSchedule: string;
+    another: string;
 };
 
 export type NotFoundUiCopy = {
@@ -305,6 +334,56 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
         callNow: 'কল করুন',
         viewServices: 'সব সার্ভিস দেখুন',
         successVehicle: 'গাড়ির ধরন',
+        formTitle: 'সার্ভিস বুক করুন',
+        formText: 'নিচের তথ্যগুলো দিলে আমাদের টিম ফোন করে আপনার সময় নিশ্চিত করবে।',
+        fields: {
+            name: { label: 'আপনার নাম', placeholder: 'যেমন: রাহিম আহমেদ' },
+            phone: { label: 'মোবাইল নম্বর', placeholder: '০১৭XX-XXXXXX' },
+            car: {
+                label: 'গাড়ির মডেল',
+                placeholder: 'যেমন: Toyota Corolla 2018',
+            },
+            service: {
+                label: 'কোন সার্ভিস দরকার?',
+                placeholder: 'সার্ভিস নির্বাচন করুন',
+                other: 'অন্য কিছু / এখনো নিশ্চিত নই',
+            },
+            date: { label: 'পছন্দের তারিখ' },
+            slot: {
+                label: 'পছন্দের সময়',
+                placeholder: 'সময় নির্বাচন করুন',
+                options: [
+                    'সকাল ৯টা–১২টা',
+                    'দুপুর ১২টা–৩টা',
+                    'বিকেল ৩টা–৬টা',
+                    'যেকোনো সময়',
+                ],
+            },
+            notes: {
+                label: 'অতিরিক্ত কিছু জানাতে চান?',
+                placeholder: 'যেমন: ব্রেক থেকে আওয়াজ আসছে',
+                optional: 'ঐচ্ছিক',
+            },
+        },
+        submit: 'বুকিং রিকোয়েস্ট পাঠান',
+        privacy: 'আপনার তথ্য শুধু এই বুকিং নিশ্চিত করতেই ব্যবহার করা হবে।',
+        errors: {
+            name: 'অনুগ্রহ করে আপনার নাম লিখুন।',
+            phone: 'সঠিক মোবাইল নম্বর দিন (যেমন ০১৭XXXXXXXX)।',
+            car: 'গাড়ির মডেল লিখুন।',
+            service: 'একটি সার্ভিস নির্বাচন করুন।',
+            date: 'পছন্দের তারিখ নির্বাচন করুন।',
+            slot: 'সময় নির্বাচন করুন।',
+        },
+        successTitle: 'রিকোয়েস্ট পেয়েছি!',
+        successText:
+            'ধন্যবাদ, {name}! আমাদের টিম শীঘ্রই {phone} নম্বরে কল করে আপনার স্লট নিশ্চিত করবে।',
+        successRef: 'রেফারেন্স নম্বর',
+        successName: 'নাম',
+        successPhone: 'মোবাইল',
+        successService: 'সার্ভিস',
+        successSchedule: 'সময়',
+        another: 'আরেকটি বুকিং করুন',
     },
     en: {
         metaTitle: 'Service Booking',
@@ -324,6 +403,57 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
         callNow: 'Call us',
         viewServices: 'View all services',
         successVehicle: 'Vehicle type',
+        formTitle: 'Book a service',
+        formText:
+            'Share a few details and our team will call you to confirm your slot.',
+        fields: {
+            name: { label: 'Your name', placeholder: 'e.g. Rahim Ahmed' },
+            phone: { label: 'Mobile number', placeholder: '01XXX-XXXXXX' },
+            car: {
+                label: 'Car model',
+                placeholder: 'e.g. Toyota Corolla 2018',
+            },
+            service: {
+                label: 'Which service do you need?',
+                placeholder: 'Select a service',
+                other: 'Something else / not sure yet',
+            },
+            date: { label: 'Preferred date' },
+            slot: {
+                label: 'Preferred time',
+                placeholder: 'Select a time slot',
+                options: [
+                    '9 AM – 12 PM',
+                    '12 PM – 3 PM',
+                    '3 PM – 6 PM',
+                    'Any time',
+                ],
+            },
+            notes: {
+                label: 'Anything else we should know?',
+                placeholder: 'e.g. a squeaking noise when braking',
+                optional: 'Optional',
+            },
+        },
+        submit: 'Send booking request',
+        privacy: 'We only use your details to confirm this booking.',
+        errors: {
+            name: 'Please enter your name.',
+            phone: 'Enter a valid mobile number (e.g. 017XXXXXXXX).',
+            car: 'Enter your car model.',
+            service: 'Choose a service.',
+            date: 'Pick a preferred date.',
+            slot: 'Pick a time slot.',
+        },
+        successTitle: 'Request received!',
+        successText:
+            'Thanks, {name}! Our team will call you at {phone} shortly to confirm your slot.',
+        successRef: 'Reference',
+        successName: 'Name',
+        successPhone: 'Mobile',
+        successService: 'Service',
+        successSchedule: 'Schedule',
+        another: 'Make another booking',
     },
 };
 

@@ -1,18 +1,22 @@
 import { Link } from '@inertiajs/react';
 import { ChatIcon, PhoneIcon, WrenchIcon } from '@/components/icons';
+import { contactWhatsAppHref } from '@/lib/contactSettings';
 import { useLanguage } from '@/lib/i18n';
 import type { ProductDetail } from '@/lib/productTypes';
 import { contact } from '@/routes';
 import { useProductPageCopy } from './ProductPageContent';
 
 export function FitmentCallout({ product }: { product: ProductDetail }) {
-    const { lang, copy: siteCopy } = useLanguage();
+    const { lang, copy: siteCopy, contact } = useLanguage();
     const t = useProductPageCopy().fitment;
 
     const whatsappText = t.whatsappText
         .replace('{product}', product.name[lang])
         .replace('{sku}', product.sku);
-    const whatsappHref = `https://wa.me/8801712345678?text=${encodeURIComponent(whatsappText)}`;
+    const whatsappHref = contactWhatsAppHref(
+        contact.details.phone,
+        whatsappText,
+    );
 
     return (
         <section

@@ -1,6 +1,5 @@
 import { Head, router } from '@inertiajs/react';
 import {
-    useMemo,
     useState,
     type ChangeEvent,
     type FormEvent,
@@ -12,7 +11,6 @@ import {
     ArrowRightIcon,
     ArrowUpRightIcon,
     CheckIcon,
-    ChevronDownIcon,
     ClockIcon,
     MailIcon,
     PhoneIcon,
@@ -21,18 +19,17 @@ import {
 } from '@/components/icons';
 import { useReveal } from '@/hooks/useReveal';
 import { SiteLayout } from '@/layouts/SiteLayout';
+import { localizedContactText } from '@/lib/contactSettings';
 import { useLanguage } from '@/lib/i18n';
-import { isValidBdMobile, normalisePhone } from '@/lib/validation';
+import { isValidBdMobile } from '@/lib/validation';
 import { store as contactStore } from '@/routes/contact';
 
 type FormValues = {
     name: string;
     phone: string;
+    email: string;
     car: string;
-    service: string;
-    date: string;
-    slot: string;
-    notes: string;
+    message: string;
 };
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
@@ -41,12 +38,12 @@ type Submitted = FormValues & { ref: string };
 const emptyForm: FormValues = {
     name: '',
     phone: '',
+    email: '',
     car: '',
-    service: '',
-    date: '',
-    slot: '',
-    notes: '',
+    message: '',
 };
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function FieldError({ id, message }: { id: string; message?: string }) {
     if (!message) {
@@ -61,18 +58,12 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 function Contact() {
-    const { copy, lang } = useLanguage();
+    const { copy, lang, contact } = useLanguage();
     const scopeRef = useReveal<HTMLDivElement>();
     const [values, setValues] = useState<FormValues>(emptyForm);
     const [errors, setErrors] = useState<FormErrors>({});
     const [processing, setProcessing] = useState(false);
     const [submitted, setSubmitted] = useState<Submitted | null>(null);
-
-    const today = useMemo(() => {
-        const now = new Date();
-
-        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    }, []);
 
     const fields = copy.contactPage.fields;
 
@@ -108,20 +99,15 @@ function Contact() {
             next.phone = copy.contactPage.errors.phone;
         }
 
-        if (data.car.trim().length < 2) {
-            next.car = copy.contactPage.errors.car;
+        if (
+            data.email.trim() !== '' &&
+            !EMAIL_PATTERN.test(data.email.trim())
+        ) {
+            next.email = copy.contactPage.errors.email;
         }
 
-        if (!data.service) {
-            next.service = copy.contactPage.errors.service;
-        }
-
-        if (!data.date) {
-            next.date = copy.contactPage.errors.date;
-        }
-
-        if (!data.slot) {
-            next.slot = copy.contactPage.errors.slot;
+        if (data.message.trim().length < 5) {
+            next.message = copy.contactPage.errors.message;
         }
 
         return next;
@@ -134,7 +120,7 @@ function Contact() {
         if (Object.keys(nextErrors).length > 0) {
             setErrors(nextErrors);
             const firstInvalid = (
-                ['name', 'phone', 'car', 'service', 'date', 'slot'] as const
+                ['name', 'phone', 'email', 'message'] as const
             ).find((field) => nextErrors[field]);
 
             if (firstInvalid) {
@@ -157,11 +143,9 @@ function Contact() {
             {
                 name: values.name.trim(),
                 phone: values.phone,
-                car: values.car.trim(),
-                service: values.service,
-                date: values.date,
-                slot: values.slot,
-                notes: values.notes,
+                email: values.email.trim() || null,
+                car: values.car.trim() || null,
+                message: values.message.trim(),
             },
             {
                 preserveScroll: true,
@@ -174,11 +158,9 @@ function Contact() {
                                     reference?: string;
                                     name?: string;
                                     phone?: string;
-                                    car?: string;
-                                    service?: string;
-                                    date?: string;
-                                    slot?: string;
-                                    notes?: string | null;
+                                    email?: string | null;
+                                    car?: string | null;
+                                    message?: string | null;
                                 };
                             };
                         }
@@ -188,11 +170,9 @@ function Contact() {
                         setSubmitted({
                             name: flash.name ?? values.name.trim(),
                             phone: flash.phone ?? values.phone,
+                            email: flash.email ?? values.email.trim(),
                             car: flash.car ?? values.car.trim(),
-                            service: flash.service ?? values.service,
-                            date: flash.date ?? values.date,
-                            slot: flash.slot ?? values.slot,
-                            notes: flash.notes ?? values.notes,
+                            message: flash.message ?? values.message.trim(),
                             ref: flash.reference,
                         });
                     }
@@ -200,14 +180,7 @@ function Contact() {
                 onError: (serverErrors) => {
                     setErrors(serverErrors as FormErrors);
                     const firstInvalid = (
-                        [
-                            'name',
-                            'phone',
-                            'car',
-                            'service',
-                            'date',
-                            'slot',
-                        ] as const
+                        ['name', 'phone', 'email', 'message'] as const
                     ).find((field) => Boolean(serverErrors[field]));
 
                     if (firstInvalid) {
@@ -227,29 +200,10 @@ function Contact() {
         setSubmitted(null);
     };
 
-    const formatDate = (value: string) => {
-        const parsed = new Date(`${value}T00:00:00`);
-
-        if (Number.isNaN(parsed.getTime())) {
-            return value;
-        }
-
-        return parsed.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-        });
-    };
-
     const successText = submitted
         ? copy.contactPage.successText
               .replace('{name}', submitted.name.split(' ')[0])
               .replace('{phone}', submitted.phone)
-        : '';
-
-    const submittedService = submitted
-        ? (copy.services.find((service) => service.id === submitted.service)
-              ?.title ?? fields.service.other)
         : '';
 
     const infoCards = [
@@ -288,7 +242,14 @@ function Contact() {
     return (
         <div ref={scopeRef}>
             <Head title={copy.meta.contactTitle}>
-                <meta name="description" content={copy.contactPage.heroText} />
+                <meta
+                    name="description"
+                    content={localizedContactText(
+                        contact.content.metaDescription,
+                        lang,
+                        copy.contactPage.heroText,
+                    )}
+                />
             </Head>
 
             <PageHero
@@ -349,55 +310,68 @@ function Contact() {
                             data-reveal-delay="0.08"
                         >
                             <div className="relative h-64">
-                                <div
-                                    className="grid-lines absolute inset-0 opacity-70"
-                                    aria-hidden="true"
-                                />
-                                <svg
-                                    className="absolute inset-0 h-full w-full"
-                                    viewBox="0 0 400 260"
-                                    preserveAspectRatio="xMidYMid slice"
-                                    fill="none"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="M-20 190 C 80 150, 150 170, 220 120 S 330 60, 430 80"
-                                        stroke="#2b3038"
-                                        strokeWidth="20"
+                                {contact.details.mapEmbedUrl ? (
+                                    <iframe
+                                        src={contact.details.mapEmbedUrl}
+                                        title={copy.contactPage.mapPin}
+                                        loading="lazy"
+                                        referrerPolicy="no-referrer-when-downgrade"
+                                        allowFullScreen
+                                        className="absolute inset-0 h-full w-full border-0"
                                     />
-                                    <path
-                                        d="M-20 190 C 80 150, 150 170, 220 120 S 330 60, 430 80"
-                                        stroke="#ff4d14"
-                                        strokeWidth="2"
-                                        strokeDasharray="8 8"
-                                        opacity="0.8"
-                                    />
-                                    <path
-                                        d="M90 -20 C 120 60, 160 110, 150 280"
-                                        stroke="#232830"
-                                        strokeWidth="12"
-                                    />
-                                    <path
-                                        d="M280 -20 C 260 70, 300 150, 360 280"
-                                        stroke="#232830"
-                                        strokeWidth="10"
-                                    />
-                                    <path
-                                        d="M-20 60 C 70 90, 140 40, 240 70 S 360 180, 430 170"
-                                        stroke="#1f242b"
-                                        strokeWidth="6"
-                                    />
-                                </svg>
+                                ) : (
+                                    <>
+                                        <div
+                                            className="grid-lines absolute inset-0 opacity-70"
+                                            aria-hidden="true"
+                                        />
+                                        <svg
+                                            className="absolute inset-0 h-full w-full"
+                                            viewBox="0 0 400 260"
+                                            preserveAspectRatio="xMidYMid slice"
+                                            fill="none"
+                                            aria-hidden="true"
+                                        >
+                                            <path
+                                                d="M-20 190 C 80 150, 150 170, 220 120 S 330 60, 430 80"
+                                                stroke="#2b3038"
+                                                strokeWidth="20"
+                                            />
+                                            <path
+                                                d="M-20 190 C 80 150, 150 170, 220 120 S 330 60, 430 80"
+                                                stroke="#ff4d14"
+                                                strokeWidth="2"
+                                                strokeDasharray="8 8"
+                                                opacity="0.8"
+                                            />
+                                            <path
+                                                d="M90 -20 C 120 60, 160 110, 150 280"
+                                                stroke="#232830"
+                                                strokeWidth="12"
+                                            />
+                                            <path
+                                                d="M280 -20 C 260 70, 300 150, 360 280"
+                                                stroke="#232830"
+                                                strokeWidth="10"
+                                            />
+                                            <path
+                                                d="M-20 60 C 70 90, 140 40, 240 70 S 360 180, 430 170"
+                                                stroke="#1f242b"
+                                                strokeWidth="6"
+                                            />
+                                        </svg>
 
-                                <div className="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2">
-                                    <span
-                                        className="absolute -inset-4 animate-ping rounded-full bg-brand/30 motion-reduce:animate-none"
-                                        aria-hidden="true"
-                                    />
-                                    <span className="relative flex h-12 w-12 items-center justify-center bg-brand text-white shadow-[0_10px_30px_rgba(255,77,20,0.5)]">
-                                        <PinIcon className="h-6 w-6" />
-                                    </span>
-                                </div>
+                                        <div className="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2">
+                                            <span
+                                                className="absolute -inset-4 animate-ping rounded-full bg-brand/30 motion-reduce:animate-none"
+                                                aria-hidden="true"
+                                            />
+                                            <span className="relative flex h-12 w-12 items-center justify-center bg-brand text-white shadow-[0_10px_30px_rgba(255,77,20,0.5)]">
+                                                <PinIcon className="h-6 w-6" />
+                                            </span>
+                                        </div>
+                                    </>
+                                )}
 
                                 <div className="absolute top-4 left-4 max-w-[70%] border border-white/10 bg-ink/85 px-3.5 py-2.5 backdrop-blur-sm">
                                     <p className="text-sm font-semibold text-white">
@@ -408,20 +382,22 @@ function Contact() {
                                     </p>
                                 </div>
 
-                                <a
-                                    href="https://www.google.com/maps/search/?api=1&query=Dhanmondi+27+Dhaka"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="absolute bottom-4 left-4 inline-flex items-center gap-2 bg-white px-4 py-2.5 text-xs font-semibold tracking-[0.06em] text-ink transition-colors hover:bg-brand hover:text-white"
-                                >
-                                    {copy.contactPage.directions}
-                                    <ArrowUpRightIcon className="h-4 w-4" />
-                                </a>
+                                {contact.details.mapUrl ? (
+                                    <a
+                                        href={contact.details.mapUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="absolute bottom-4 left-4 inline-flex items-center gap-2 bg-white px-4 py-2.5 text-xs font-semibold tracking-[0.06em] text-ink transition-colors hover:bg-brand hover:text-white"
+                                    >
+                                        {copy.contactPage.directions}
+                                        <ArrowUpRightIcon className="h-4 w-4" />
+                                    </a>
+                                ) : null}
                             </div>
                         </div>
                     </div>
 
-                    {/* Booking form */}
+                    {/* Contact form */}
                     <div className="lg:col-span-7">
                         <div
                             className="relative border border-t-4 border-line border-t-brand bg-white p-6 shadow-[0_30px_70px_-45px_rgba(14,16,19,0.45)] sm:p-8 lg:p-10"
@@ -451,17 +427,6 @@ function Contact() {
                                         </div>
                                         <div>
                                             <dt className="text-muted overline">
-                                                {
-                                                    copy.contactPage
-                                                        .successService
-                                                }
-                                            </dt>
-                                            <dd className="mt-1 text-[15px] font-semibold text-ink">
-                                                {submittedService}
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt className="text-muted overline">
                                                 {copy.contactPage.successName}
                                             </dt>
                                             <dd className="mt-1 text-[15px] font-semibold text-ink">
@@ -470,17 +435,32 @@ function Contact() {
                                         </div>
                                         <div>
                                             <dt className="text-muted overline">
-                                                {
-                                                    copy.contactPage
-                                                        .successSchedule
-                                                }
+                                                {copy.contactPage.successPhone}
                                             </dt>
                                             <dd className="mt-1 text-[15px] font-semibold text-ink">
-                                                {formatDate(submitted.date)} ·{' '}
-                                                {submitted.slot}
+                                                {submitted.phone}
                                             </dd>
                                         </div>
+                                        {submitted.email ? (
+                                            <div>
+                                                <dt className="text-muted overline">
+                                                    {
+                                                        copy.contactPage
+                                                            .successEmail
+                                                    }
+                                                </dt>
+                                                <dd className="mt-1 text-[15px] font-semibold break-words text-ink">
+                                                    {submitted.email}
+                                                </dd>
+                                            </div>
+                                        ) : null}
                                     </dl>
+
+                                    {submitted.message ? (
+                                        <p className="mt-5 border-b border-line pb-5 text-[15px] leading-relaxed whitespace-pre-line text-muted">
+                                            {submitted.message}
+                                        </p>
+                                    ) : null}
 
                                     <button
                                         type="button"
@@ -575,10 +555,50 @@ function Contact() {
 
                                         <div>
                                             <label
+                                                htmlFor="email"
+                                                className="field-label"
+                                            >
+                                                {fields.email.label}{' '}
+                                                <span className="font-normal text-muted/70">
+                                                    ({fields.email.optional})
+                                                </span>
+                                            </label>
+                                            <input
+                                                id="email"
+                                                name="email"
+                                                type="email"
+                                                autoComplete="email"
+                                                dir="ltr"
+                                                value={values.email}
+                                                onChange={update('email')}
+                                                placeholder={
+                                                    fields.email.placeholder
+                                                }
+                                                aria-invalid={Boolean(
+                                                    errors.email,
+                                                )}
+                                                aria-describedby={
+                                                    errors.email
+                                                        ? 'email-error'
+                                                        : undefined
+                                                }
+                                                className="field"
+                                            />
+                                            <FieldError
+                                                id="email"
+                                                message={errors.email}
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label
                                                 htmlFor="car"
                                                 className="field-label"
                                             >
-                                                {fields.car.label}
+                                                {fields.car.label}{' '}
+                                                <span className="font-normal text-muted/70">
+                                                    ({fields.car.optional})
+                                                </span>
                                             </label>
                                             <input
                                                 id="car"
@@ -605,171 +625,35 @@ function Contact() {
                                             />
                                         </div>
 
-                                        <div>
-                                            <label
-                                                htmlFor="service"
-                                                className="field-label"
-                                            >
-                                                {fields.service.label}
-                                            </label>
-                                            <div className="relative">
-                                                <select
-                                                    id="service"
-                                                    name="service"
-                                                    value={values.service}
-                                                    onChange={update('service')}
-                                                    aria-invalid={Boolean(
-                                                        errors.service,
-                                                    )}
-                                                    aria-describedby={
-                                                        errors.service
-                                                            ? 'service-error'
-                                                            : undefined
-                                                    }
-                                                    className={`field appearance-none pr-10 ${
-                                                        values.service
-                                                            ? ''
-                                                            : 'text-muted/70'
-                                                    }`}
-                                                >
-                                                    <option value="" disabled>
-                                                        {
-                                                            fields.service
-                                                                .placeholder
-                                                        }
-                                                    </option>
-                                                    {copy.services.map(
-                                                        (service) => (
-                                                            <option
-                                                                key={service.id}
-                                                                value={
-                                                                    service.id
-                                                                }
-                                                            >
-                                                                {service.title}
-                                                            </option>
-                                                        ),
-                                                    )}
-                                                    <option value="other">
-                                                        {fields.service.other}
-                                                    </option>
-                                                </select>
-                                                <ChevronDownIcon
-                                                    className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-muted"
-                                                    aria-hidden="true"
-                                                />
-                                            </div>
-                                            <FieldError
-                                                id="service"
-                                                message={errors.service}
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label
-                                                htmlFor="date"
-                                                className="field-label"
-                                            >
-                                                {fields.date.label}
-                                            </label>
-                                            <input
-                                                id="date"
-                                                name="date"
-                                                type="date"
-                                                min={today}
-                                                value={values.date}
-                                                onChange={update('date')}
-                                                aria-invalid={Boolean(
-                                                    errors.date,
-                                                )}
-                                                aria-describedby={
-                                                    errors.date
-                                                        ? 'date-error'
-                                                        : undefined
-                                                }
-                                                className="field"
-                                            />
-                                            <FieldError
-                                                id="date"
-                                                message={errors.date}
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label
-                                                htmlFor="slot"
-                                                className="field-label"
-                                            >
-                                                {fields.slot.label}
-                                            </label>
-                                            <div className="relative">
-                                                <select
-                                                    id="slot"
-                                                    name="slot"
-                                                    value={values.slot}
-                                                    onChange={update('slot')}
-                                                    aria-invalid={Boolean(
-                                                        errors.slot,
-                                                    )}
-                                                    aria-describedby={
-                                                        errors.slot
-                                                            ? 'slot-error'
-                                                            : undefined
-                                                    }
-                                                    className={`field appearance-none pr-10 ${
-                                                        values.slot
-                                                            ? ''
-                                                            : 'text-muted/70'
-                                                    }`}
-                                                >
-                                                    <option value="" disabled>
-                                                        {
-                                                            fields.slot
-                                                                .placeholder
-                                                        }
-                                                    </option>
-                                                    {fields.slot.options.map(
-                                                        (option) => (
-                                                            <option
-                                                                key={option}
-                                                                value={option}
-                                                            >
-                                                                {option}
-                                                            </option>
-                                                        ),
-                                                    )}
-                                                </select>
-                                                <ChevronDownIcon
-                                                    className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-muted"
-                                                    aria-hidden="true"
-                                                />
-                                            </div>
-                                            <FieldError
-                                                id="slot"
-                                                message={errors.slot}
-                                            />
-                                        </div>
-
                                         <div className="sm:col-span-2">
                                             <label
-                                                htmlFor="notes"
+                                                htmlFor="message"
                                                 className="field-label"
                                             >
-                                                {fields.notes.label}{' '}
-                                                <span className="font-normal text-muted/70">
-                                                    ({fields.notes.optional})
-                                                </span>
+                                                {fields.message.label}
                                             </label>
                                             <textarea
-                                                id="notes"
-                                                name="notes"
-                                                rows={4}
-                                                value={values.notes}
-                                                onChange={update('notes')}
+                                                id="message"
+                                                name="message"
+                                                rows={5}
+                                                value={values.message}
+                                                onChange={update('message')}
                                                 placeholder={
-                                                    fields.notes.placeholder
+                                                    fields.message.placeholder
                                                 }
-                                                className="field min-h-28 resize-y"
+                                                aria-invalid={Boolean(
+                                                    errors.message,
+                                                )}
+                                                aria-describedby={
+                                                    errors.message
+                                                        ? 'message-error'
+                                                        : undefined
+                                                }
+                                                className="field min-h-32 resize-y"
+                                            />
+                                            <FieldError
+                                                id="message"
+                                                message={errors.message}
                                             />
                                         </div>
 

@@ -25,23 +25,21 @@ class ContactController extends Controller
                     $fail('Enter a valid Bangladeshi mobile number.');
                 }
             }],
-            'car' => ['required', 'string', 'min:2', 'max:150'],
-            'service' => ['required', 'string', 'max:120'],
-            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'slot' => ['required', 'string', 'max:80'],
-            'notes' => ['nullable', 'string', 'max:2000'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'car' => ['nullable', 'string', 'max:150'],
+            'message' => ['required', 'string', 'min:5', 'max:2000'],
         ]);
 
         $message = ContactMessage::query()->create([
             'reference' => ContactMessage::nextReference(),
             'name' => trim($validated['name']),
             'phone' => BdPhone::normalize($validated['phone']),
-            'email' => null,
-            'car' => trim($validated['car']),
-            'service' => $validated['service'],
-            'preferred_date' => $validated['date'],
-            'slot' => $validated['slot'],
-            'message' => $validated['notes'] ?? null,
+            'email' => $validated['email'] ?? null,
+            'car' => isset($validated['car']) ? trim($validated['car']) : null,
+            'service' => null,
+            'preferred_date' => null,
+            'slot' => null,
+            'message' => trim($validated['message']),
             'status' => 'new',
         ]);
 

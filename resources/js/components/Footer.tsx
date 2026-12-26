@@ -11,9 +11,11 @@ import {
     PinIcon,
     YoutubeIcon,
 } from '@/components/icons';
+import { contactWhatsAppHref } from '@/lib/contactSettings';
 import { useLanguage } from '@/lib/i18n';
 import {
     about,
+    booking,
     contact,
     home,
     login,
@@ -25,13 +27,14 @@ import {
 import { index as shopIndex } from '@/routes/shop';
 
 export function Footer() {
-    const { copy } = useLanguage();
+    const { copy, contact } = useLanguage();
     const { props } = usePage<{ branding?: unknown }>();
     const brandName = resolveBranding(props.branding).name;
 
     const quickLinks = [
         { href: home(), label: copy.nav.home },
         { href: services(), label: copy.nav.services },
+        { href: booking(), label: copy.nav.book },
         { href: shopIndex(), label: copy.nav.shop },
         { href: about(), label: copy.nav.about },
         { href: contact(), label: copy.nav.contact },
@@ -41,28 +44,38 @@ export function Footer() {
         { href: terms(), label: copy.footer.terms },
     ];
 
+    const whatsappHref = contactWhatsAppHref(contact.details.phone);
     const socials = [
-        {
-            href: 'https://www.facebook.com/',
-            label: 'Facebook',
-            Icon: FacebookIcon,
-        },
-        {
-            href: 'https://www.instagram.com/',
-            label: 'Instagram',
-            Icon: InstagramIcon,
-        },
-        {
-            href: 'https://www.youtube.com/',
-            label: 'YouTube',
-            Icon: YoutubeIcon,
-        },
-        {
-            href: 'https://wa.me/8801712345678',
-            label: 'WhatsApp',
-            Icon: ChatIcon,
-        },
-    ];
+        contact.details.facebook
+            ? {
+                  href: contact.details.facebook,
+                  label: 'Facebook',
+                  Icon: FacebookIcon,
+              }
+            : null,
+        contact.details.instagram
+            ? {
+                  href: contact.details.instagram,
+                  label: 'Instagram',
+                  Icon: InstagramIcon,
+              }
+            : null,
+        contact.details.youtube
+            ? {
+                  href: contact.details.youtube,
+                  label: 'YouTube',
+                  Icon: YoutubeIcon,
+              }
+            : null,
+        whatsappHref
+            ? { href: whatsappHref, label: 'WhatsApp', Icon: ChatIcon }
+            : null,
+    ].filter(
+        (
+            social,
+        ): social is { href: string; label: string; Icon: typeof ChatIcon } =>
+            social !== null,
+    );
 
     return (
         <footer className="bg-ink text-white/60">

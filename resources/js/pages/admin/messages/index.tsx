@@ -25,8 +25,8 @@ type MessageRow = {
     name: string;
     phone: string;
     email: string | null;
-    car: string;
-    service: string;
+    car: string | null;
+    service: string | null;
     preferredDate: string | null;
     slot: string | null;
     message: string | null;
@@ -168,13 +168,20 @@ function MessagesIndex({ messages, filters, statuses }: Props) {
                                         >
                                             {message.phone}
                                         </p>
-                                        <p className="text-sm text-muted">
-                                            {message.car}
-                                        </p>
+                                        {message.email ? (
+                                            <p className="text-sm break-all text-muted">
+                                                {message.email}
+                                            </p>
+                                        ) : null}
+                                        {message.car ? (
+                                            <p className="text-sm text-muted">
+                                                {message.car}
+                                            </p>
+                                        ) : null}
                                     </td>
                                     <td className="px-4 py-3 text-sm text-muted">
                                         <p className="text-ink">
-                                            {message.service}
+                                            {message.service || '—'}
                                         </p>
                                         {message.preferredDate ? (
                                             <p className="mt-0.5">
@@ -271,14 +278,21 @@ function MessagesIndex({ messages, filters, statuses }: Props) {
                                     <dd className="text-muted" dir="ltr">
                                         {message.phone}
                                     </dd>
-                                    <dd className="text-muted">
-                                        {message.car}
-                                    </dd>
+                                    {message.email ? (
+                                        <dd className="break-all text-muted">
+                                            {message.email}
+                                        </dd>
+                                    ) : null}
+                                    {message.car ? (
+                                        <dd className="text-muted">
+                                            {message.car}
+                                        </dd>
+                                    ) : null}
                                 </div>
                                 <div>
                                     <dt className="text-muted">Request</dt>
                                     <dd className="text-ink">
-                                        {message.service}
+                                        {message.service || '—'}
                                     </dd>
                                     {message.preferredDate ? (
                                         <dd className="text-muted">

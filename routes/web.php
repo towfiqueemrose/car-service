@@ -118,6 +118,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('settings/branding', [AdminSettingsController::class, 'updateBranding'])->middleware('permission:settings.update')->name('settings.branding');
 
         // Page settings
+        Route::get('page-settings/contact', [AdminPageSettingsController::class, 'editContact'])->middleware('permission:settings.view')->name('page-settings.contact.edit');
+        Route::put('page-settings/contact', [AdminPageSettingsController::class, 'updateContact'])->middleware('permission:settings.update')->name('page-settings.contact.update');
         Route::get('page-settings/service-detail', [AdminPageSettingsController::class, 'editServiceDetail'])->middleware('permission:settings.view')->name('page-settings.service-detail.edit');
         Route::put('page-settings/service-detail', [AdminPageSettingsController::class, 'updateServiceDetail'])->middleware('permission:settings.update')->name('page-settings.service-detail.update');
         Route::get('page-settings/product-detail', [AdminPageSettingsController::class, 'editProductDetail'])->middleware('permission:settings.view')->name('page-settings.product-detail.edit');

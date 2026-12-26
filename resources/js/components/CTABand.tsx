@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { ArrowRightIcon, PhoneIcon } from '@/components/icons';
 import { useLanguage } from '@/lib/i18n';
-import { contact } from '@/routes';
+import { booking } from '@/routes';
 
 export function CTABand() {
     const { copy } = useLanguage();
@@ -42,7 +42,7 @@ export function CTABand() {
                     </p>
                     <div className="mt-8 flex flex-wrap gap-3">
                         <Link
-                            href={contact()}
+                            href={booking()}
                             className="btn btn-primary group"
                         >
                             {copy.cta.primary}

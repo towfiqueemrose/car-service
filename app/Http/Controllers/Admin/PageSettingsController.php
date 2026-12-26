@@ -39,6 +39,27 @@ class PageSettingsController extends Controller
         'rotate-ccw',
     ];
 
+    public function editContact(): Response
+    {
+        return Inertia::render('admin/page-settings/contact', [
+            'settings' => Setting::contactPage(),
+        ]);
+    }
+
+    public function updateContact(Request $request): RedirectResponse
+    {
+        $data = $request->validate($this->contactRules());
+
+        Setting::setJson(
+            Setting::CONTACT_PAGE_KEY,
+            $this->normalizeContactSettings($data),
+        );
+
+        return redirect()
+            ->route('admin.page-settings.contact.edit')
+            ->with('success', 'Contact page settings saved.');
+    }
+
     public function editServiceDetail(): Response
     {
         return Inertia::render('admin/page-settings/service-detail', [
@@ -98,6 +119,113 @@ class PageSettingsController extends Controller
         return redirect()
             ->route('admin.page-settings.product-detail.edit')
             ->with('success', 'Product detail page settings saved.');
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function contactLocalizedFields(): array
+    {
+        return [
+            'details.location' => 150,
+            'details.address' => 300,
+            'details.hours' => 250,
+            'details.hoursFull' => 600,
+            'content.metaTitle' => 150,
+            'content.metaDescription' => 600,
+            'content.heroEyebrow' => 120,
+            'content.heroTitle' => 200,
+            'content.heroText' => 1000,
+            'content.callTitle' => 100,
+            'content.emailTitle' => 100,
+            'content.addressTitle' => 100,
+            'content.hoursTitle' => 100,
+            'content.mapPin' => 150,
+            'content.mapNote' => 300,
+            'content.directions' => 100,
+            'content.formTitle' => 150,
+            'content.formText' => 800,
+            'content.fields.name.label' => 120,
+            'content.fields.name.placeholder' => 200,
+            'content.fields.phone.label' => 120,
+            'content.fields.phone.placeholder' => 200,
+            'content.fields.email.label' => 120,
+            'content.fields.email.placeholder' => 200,
+            'content.fields.email.optional' => 80,
+            'content.fields.car.label' => 120,
+            'content.fields.car.placeholder' => 200,
+            'content.fields.car.optional' => 80,
+            'content.fields.message.label' => 120,
+            'content.fields.message.placeholder' => 300,
+            'content.submit' => 120,
+            'content.privacy' => 400,
+            'content.errors.name' => 300,
+            'content.errors.phone' => 300,
+            'content.errors.email' => 300,
+            'content.errors.message' => 300,
+            'content.successTitle' => 150,
+            'content.successText' => 500,
+            'content.successRef' => 100,
+            'content.successName' => 80,
+            'content.successPhone' => 80,
+            'content.successEmail' => 80,
+            'content.another' => 120,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function contactRules(): array
+    {
+        $rules = [
+            'details' => ['required', 'array'],
+            'details.phone' => ['required', 'string', 'max:40'],
+            'details.email' => ['required', 'email', 'max:190'],
+            'details.mapUrl' => ['nullable', 'url', 'max:500'],
+            'details.mapEmbedUrl' => ['nullable', 'url', 'max:1000'],
+            'details.facebook' => ['nullable', 'url', 'max:500'],
+            'details.instagram' => ['nullable', 'url', 'max:500'],
+            'details.youtube' => ['nullable', 'url', 'max:500'],
+            'content' => ['required', 'array'],
+        ];
+
+        foreach ($this->contactLocalizedFields() as $path => $max) {
+            $label = str_replace('.', ' ', $path);
+
+            $rules[$path] = [
+                'required',
+                'array',
+                Localized::atLeastOne("Enter the {$label} in Bangla or English."),
+            ];
+            $rules[$path.'.bn'] = ['nullable', 'string', 'max:'.$max];
+            $rules[$path.'.en'] = ['nullable', 'string', 'max:'.$max];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalizeContactSettings(array $data): array
+    {
+        $stored = [];
+
+        foreach (array_keys($this->contactLocalizedFields()) as $path) {
+            data_set($stored, $path, Localized::raw(data_get($data, $path)));
+        }
+
+        $stored['details']['phone'] = trim($data['details']['phone']);
+        $stored['details']['email'] = trim($data['details']['email']);
+        $stored['details']['mapUrl'] = trim((string) ($data['details']['mapUrl'] ?? ''));
+        $stored['details']['mapEmbedUrl'] = trim((string) ($data['details']['mapEmbedUrl'] ?? ''));
+        $stored['details']['facebook'] = trim((string) ($data['details']['facebook'] ?? ''));
+        $stored['details']['instagram'] = trim((string) ($data['details']['instagram'] ?? ''));
+        $stored['details']['youtube'] = trim((string) ($data['details']['youtube'] ?? ''));
+
+        return $stored;
     }
 
     /**

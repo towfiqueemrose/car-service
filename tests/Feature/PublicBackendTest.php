@@ -61,11 +61,9 @@ test('public contact form stores a message', function () {
     $payload = [
         'name' => 'Nabila Karim',
         'phone' => '01812345678',
+        'email' => 'nabila@example.com',
         'car' => 'Honda Civic 2019',
-        'service' => 'brakes-suspension',
-        'date' => now()->addDay()->format('Y-m-d'),
-        'slot' => '02:00 PM – 04:00 PM',
-        'notes' => 'Brake noise when turning.',
+        'message' => 'Brake noise when turning.',
     ];
 
     $this->from('/contact')
@@ -77,7 +75,9 @@ test('public contact form stores a message', function () {
 
     expect($message->name)->toBe('Nabila Karim')
         ->and($message->phone)->toBe('01812345678')
-        ->and($message->service)->toBe('brakes-suspension')
+        ->and($message->email)->toBe('nabila@example.com')
+        ->and($message->car)->toBe('Honda Civic 2019')
+        ->and($message->service)->toBeNull()
         ->and($message->message)->toBe('Brake noise when turning.')
         ->and($message->status)->toBe('new')
         ->and($message->reference)->toStartWith('CV-');
@@ -85,10 +85,25 @@ test('public contact form stores a message', function () {
 
 test('contact validation rejects malformed input', function () {
     $this->from('/contact')
-        ->post('/contact', ['name' => 'A'])
-        ->assertSessionHasErrors(['name', 'phone', 'car', 'service', 'date', 'slot']);
+        ->post('/contact', [
+            'name' => 'A',
+            'phone' => '12345',
+            'email' => 'not-an-email',
+            'message' => '',
+        ])
+        ->assertSessionHasErrors(['name', 'phone', 'email', 'message']);
 
     expect(ContactMessage::query()->count())->toBe(0);
+});
+
+test('contact and booking pages render as separate pages', function () {
+    $this->get('/contact')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('contact'));
+
+    $this->get('/book-appointment')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('booking'));
 });
 
 test('tracking lookup returns sanitized job data for valid verification', function () {

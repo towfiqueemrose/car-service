@@ -27,6 +27,7 @@ class ContactMessageController extends Controller
                     $inner->where('reference', 'like', $term)
                         ->orWhere('name', 'like', $term)
                         ->orWhere('phone', 'like', $term)
+                        ->orWhere('email', 'like', $term)
                         ->orWhere('car', 'like', $term)
                         ->orWhere('message', 'like', $term);
                 });
@@ -66,8 +67,8 @@ class ContactMessageController extends Controller
                 }
             }],
             'email' => ['nullable', 'email', 'max:190'],
-            'car' => ['required', 'string', 'max:150'],
-            'service' => ['required', 'string', 'max:120'],
+            'car' => ['nullable', 'string', 'max:150'],
+            'service' => ['nullable', 'string', 'max:120'],
             'preferredDate' => ['nullable', 'date_format:Y-m-d'],
             'slot' => ['nullable', 'string', 'max:80'],
             'message' => ['nullable', 'string', 'max:3000'],
@@ -79,8 +80,8 @@ class ContactMessageController extends Controller
             'name' => trim($data['name']),
             'phone' => BdPhone::normalize($data['phone']),
             'email' => $data['email'] ?? null,
-            'car' => trim($data['car']),
-            'service' => $data['service'],
+            'car' => isset($data['car']) ? trim($data['car']) : null,
+            'service' => $data['service'] ?? null,
             'preferred_date' => $data['preferredDate'] ?? null,
             'slot' => $data['slot'] ?? null,
             'message' => $data['message'] ?? null,

@@ -22,8 +22,8 @@ type MessageRecord = {
     name: string;
     phone: string;
     email: string | null;
-    car: string;
-    service: string;
+    car: string | null;
+    service: string | null;
     preferredDate: string | null;
     slot: string | null;
     message: string | null;
@@ -42,8 +42,8 @@ function MessageEdit({ message, statuses }: Props) {
         name: message.name,
         phone: message.phone,
         email: message.email ?? '',
-        car: message.car,
-        service: message.service,
+        car: message.car ?? '',
+        service: message.service ?? '',
         preferredDate: message.preferredDate ?? '',
         slot: message.slot ?? '',
         message: message.message ?? '',
@@ -123,7 +123,7 @@ function MessageEdit({ message, statuses }: Props) {
                                 className={inputClass}
                             />
                         </Field>
-                        <Field label="Vehicle" required error={form.errors.car}>
+                        <Field label="Vehicle" error={form.errors.car}>
                             <input
                                 type="text"
                                 value={data.car}
@@ -131,11 +131,7 @@ function MessageEdit({ message, statuses }: Props) {
                                 className={inputClass}
                             />
                         </Field>
-                        <Field
-                            label="Service"
-                            required
-                            error={form.errors.service}
-                        >
+                        <Field label="Service" error={form.errors.service}>
                             <input
                                 type="text"
                                 value={data.service}

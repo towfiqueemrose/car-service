@@ -89,8 +89,8 @@ function Booking({
     const scopeRef = useReveal<HTMLDivElement>();
     const t = bookingCopy[lang];
     const detail = serviceDetailCopy[lang];
-    const cp = copy.contactPage;
-    const fields = cp.fields;
+    const emailText = copy.contactPage.emailText;
+    const fields = t.fields;
 
     const initialService = services.some(
         (service) => service.slug === selectedService,
@@ -170,27 +170,27 @@ function Booking({
         const next: FormErrors = {};
 
         if (data.name.trim().length < 2) {
-            next.name = cp.errors.name;
+            next.name = t.errors.name;
         }
 
         if (!isValidBdMobile(data.phone)) {
-            next.phone = cp.errors.phone;
+            next.phone = t.errors.phone;
         }
 
         if (data.car.trim().length < 2) {
-            next.car = cp.errors.car;
+            next.car = t.errors.car;
         }
 
         if (!data.service) {
-            next.service = cp.errors.service;
+            next.service = t.errors.service;
         }
 
         if (!data.date) {
-            next.date = cp.errors.date;
+            next.date = t.errors.date;
         }
 
         if (!data.slot) {
-            next.slot = cp.errors.slot;
+            next.slot = t.errors.slot;
         }
 
         return next;
@@ -358,7 +358,7 @@ function Booking({
         : '';
 
     const successText = submitted
-        ? cp.successText
+        ? t.successText
               .replace('{name}', submitted.name.split(' ')[0] ?? submitted.name)
               .replace('{phone}', submitted.phone)
         : '';
@@ -473,14 +473,14 @@ function Booking({
                                     <span dir="ltr">{copy.topbar.phone}</span>
                                 </a>
                                 <a
-                                    href={`mailto:${cp.emailText}`}
+                                    href={`mailto:${emailText}`}
                                     className="flex items-center gap-2.5 text-muted transition-colors hover:text-brand"
                                 >
                                     <MailIcon
                                         className="h-4 w-4 text-brand"
                                         aria-hidden="true"
                                     />
-                                    <span dir="ltr">{cp.emailText}</span>
+                                    <span dir="ltr">{emailText}</span>
                                 </a>
                                 <Link
                                     href={servicesRoute()}
@@ -512,7 +512,7 @@ function Booking({
                                         />
                                     </span>
                                     <h2 className="headline mt-6 text-2xl text-ink sm:text-3xl">
-                                        {cp.successTitle}
+                                        {t.successTitle}
                                     </h2>
                                     <p className="mt-3 text-[15px] leading-relaxed text-muted">
                                         {successText}
@@ -521,7 +521,7 @@ function Booking({
                                     <dl className="mt-7 grid gap-5 border-y border-line py-6 sm:grid-cols-2">
                                         <div>
                                             <dt className="text-muted overline">
-                                                {cp.successRef}
+                                                {t.successRef}
                                             </dt>
                                             <dd className="mt-1 font-en text-lg text-brand">
                                                 {submitted.ref}
@@ -529,7 +529,7 @@ function Booking({
                                         </div>
                                         <div>
                                             <dt className="text-muted overline">
-                                                {cp.successService}
+                                                {t.successService}
                                             </dt>
                                             <dd className="mt-1 text-[15px] font-semibold text-ink">
                                                 {submittedService
@@ -549,7 +549,7 @@ function Booking({
                                         </div>
                                         <div>
                                             <dt className="text-muted overline">
-                                                {cp.successName}
+                                                {t.successName}
                                             </dt>
                                             <dd className="mt-1 text-[15px] font-semibold text-ink">
                                                 {submitted.name}
@@ -557,7 +557,7 @@ function Booking({
                                         </div>
                                         <div>
                                             <dt className="text-muted overline">
-                                                {cp.successSchedule}
+                                                {t.successSchedule}
                                             </dt>
                                             <dd className="mt-1 text-[15px] font-semibold text-ink">
                                                 {formatDate(submitted.date)} ·{' '}
@@ -571,7 +571,7 @@ function Booking({
                                         onClick={resetForm}
                                         className="btn btn-dark group mt-8 w-full sm:w-auto"
                                     >
-                                        {cp.another}
+                                        {t.another}
                                         <ArrowRightIcon
                                             className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                                             aria-hidden="true"
@@ -581,10 +581,10 @@ function Booking({
                             ) : (
                                 <>
                                     <h2 className="headline text-2xl text-ink sm:text-3xl">
-                                        {cp.formTitle}
+                                        {t.formTitle}
                                     </h2>
                                     <p className="mt-2 text-[15px] leading-relaxed text-muted">
-                                        {cp.formText}
+                                        {t.formText}
                                     </p>
 
                                     <form
@@ -903,7 +903,7 @@ function Booking({
                                                 aria-busy={processing}
                                                 className="btn btn-primary group w-full sm:w-auto"
                                             >
-                                                {cp.submit}
+                                                {t.submit}
                                                 <ArrowRightIcon
                                                     className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                                                     aria-hidden="true"
@@ -914,7 +914,7 @@ function Booking({
                                                     className="mt-0.5 h-4 w-4 shrink-0 text-brand"
                                                     aria-hidden="true"
                                                 />
-                                                {cp.privacy}
+                                                {t.privacy}
                                             </p>
                                         </div>
                                     </form>

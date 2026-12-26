@@ -66,6 +66,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => Setting::siteName(),
             'branding' => Setting::branding(),
+            'contactPage' => fn () => Setting::contactPage(),
             'locale' => $locale,
             'defaultLocale' => $defaultLocale,
             'auth' => [
