@@ -29,7 +29,6 @@ class ProductFactory extends Factory
             'discount_price' => null,
             'vat_note' => $loc('Price includes VAT'),
             'stock_status' => 'in_stock',
-            'stock_count' => 10,
             'short_description' => $loc('Short product description'),
             'images' => [['src' => '/images/products/placeholder/1.svg', 'alt' => $loc($name)]],
             'highlights' => [$loc('Highlight one'), $loc('Highlight two')],

@@ -7,10 +7,13 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\JobCardController as AdminJobCardController;
+use App\Http\Controllers\Admin\PageSettingsController as AdminPageSettingsController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\RoleController as AdminRoleController;
 use App\Http\Controllers\Admin\ServiceController as AdminServiceController;
+use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\TaxonomyController as AdminTaxonomyController;
+use App\Http\Controllers\Admin\UploadController as AdminUploadController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ClientEstimateController;
@@ -18,6 +21,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\StockNotificationController;
 use App\Http\Controllers\TrackServiceController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +30,7 @@ Route::get('/services', [ServiceController::class, 'index'])->name('services');
 Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('services.show');
 Route::get('/shop', [ProductController::class, 'index'])->name('shop.index');
 Route::get('/shop/{slug}', [ProductController::class, 'show'])->name('shop.show');
+Route::post('/shop/{slug}/notify', [StockNotificationController::class, 'store'])->name('shop.notify');
 Route::inertia('/about', 'about')->name('about');
 Route::get('/contact', [ContactController::class, 'create'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
@@ -49,6 +54,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('admin')->group(function () {
         Route::post('logout', [AdminAuthController::class, 'logout'])->name('logout');
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::post('uploads/image', [AdminUploadController::class, 'image'])->name('uploads.image');
+        Route::post('uploads/branding', [AdminUploadController::class, 'branding'])->middleware('permission:settings.update')->name('uploads.branding');
 
         // Products
         Route::get('products', [AdminProductController::class, 'index'])->middleware('permission:products.view')->name('products.index');
@@ -104,6 +111,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('users/{user}/edit', [AdminUserController::class, 'edit'])->middleware('permission:users.update')->name('users.edit');
         Route::put('users/{user}', [AdminUserController::class, 'update'])->middleware('permission:users.update')->name('users.update');
         Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->middleware('permission:users.delete')->name('users.destroy');
+
+        // Site settings
+        Route::get('settings', [AdminSettingsController::class, 'edit'])->middleware('permission:settings.view')->name('settings.edit');
+        Route::put('settings', [AdminSettingsController::class, 'update'])->middleware('permission:settings.update')->name('settings.update');
+        Route::put('settings/branding', [AdminSettingsController::class, 'updateBranding'])->middleware('permission:settings.update')->name('settings.branding');
+
+        // Page settings
+        Route::get('page-settings/service-detail', [AdminPageSettingsController::class, 'editServiceDetail'])->middleware('permission:settings.view')->name('page-settings.service-detail.edit');
+        Route::put('page-settings/service-detail', [AdminPageSettingsController::class, 'updateServiceDetail'])->middleware('permission:settings.update')->name('page-settings.service-detail.update');
+        Route::get('page-settings/product-detail', [AdminPageSettingsController::class, 'editProductDetail'])->middleware('permission:settings.view')->name('page-settings.product-detail.edit');
+        Route::put('page-settings/product-detail', [AdminPageSettingsController::class, 'updateProductDetail'])->middleware('permission:settings.update')->name('page-settings.product-detail.update');
 
         // Roles & permissions
         Route::get('roles', [AdminRoleController::class, 'index'])->middleware('permission:roles.view')->name('roles.index');

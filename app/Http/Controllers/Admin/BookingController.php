@@ -55,7 +55,7 @@ class BookingController extends Controller
             'booking' => null,
             'services' => $this->serviceOptions(),
             'statuses' => Booking::STATUSES,
-            'vehicleTypes' => Booking::VEHICLE_TYPES,
+            'vehicleTypes' => $this->vehicleTypeOptions(),
         ]);
     }
 
@@ -77,7 +77,7 @@ class BookingController extends Controller
             'booking' => $booking->toAdminArray(),
             'services' => $this->serviceOptions(),
             'statuses' => Booking::STATUSES,
-            'vehicleTypes' => Booking::VEHICLE_TYPES,
+            'vehicleTypes' => $this->vehicleTypeOptions(),
         ]);
     }
 
@@ -111,6 +111,31 @@ class BookingController extends Controller
     }
 
     /**
+     * @return list<array<string, mixed>>
+     */
+    private function vehicleTypeOptions(): array
+    {
+        $options = [];
+
+        foreach (Service::query()->orderBy('sort_order')->orderBy('id')->get() as $service) {
+            foreach ($service->pricing_by_vehicle ?? [] as $row) {
+                $id = $row['id'] ?? null;
+
+                if (! is_string($id) || $id === '' || isset($options[$id])) {
+                    continue;
+                }
+
+                $options[$id] = [
+                    'id' => $id,
+                    'label' => $row['label'] ?? ['bn' => $id, 'en' => $id],
+                ];
+            }
+        }
+
+        return array_values($options);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function rules(): array
@@ -124,7 +149,7 @@ class BookingController extends Controller
             }],
             'email' => ['nullable', 'email', 'max:190'],
             'car' => ['required', 'string', 'max:150'],
-            'vehicleType' => ['required', Rule::in(Booking::VEHICLE_TYPES)],
+            'vehicleType' => ['required', 'string', 'max:60'],
             'serviceSlug' => ['nullable', 'string', Rule::exists('services', 'slug')],
             'preferredDate' => ['required', 'date_format:Y-m-d'],
             'slot' => ['required', 'string', 'max:80'],

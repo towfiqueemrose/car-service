@@ -35,7 +35,6 @@ type ProductRow = {
     price: number;
     discountPrice: number | null;
     stockStatus: string;
-    stockCount: number;
     fitmentAvailable: boolean;
     isActive: boolean;
     soldCount: number;
@@ -178,7 +177,7 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                     >
                         Reset
                     </button>
-                    <span className="ml-auto text-xs text-muted">
+                    <span className="ml-auto text-sm text-muted">
                         {products.total} product
                         {products.total === 1 ? '' : 's'}
                     </span>
@@ -186,9 +185,9 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
             </form>
 
             <div className={cardClass}>
-                <div className="overflow-x-auto">
+                <div className="admin-no-scrollbar hidden overflow-x-auto xl:block">
                     <table className="w-full min-w-[860px] text-left">
-                        <thead className="bg-mist/60 text-[11px] tracking-[0.08em] text-muted uppercase">
+                        <thead className="bg-mist/60 text-xs tracking-[0.08em] text-muted uppercase">
                             <tr>
                                 <th className="px-4 py-3 font-semibold">
                                     Product
@@ -232,7 +231,7 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                                     className="h-12 w-12 shrink-0 border border-line bg-mist object-cover"
                                                 />
                                             ) : (
-                                                <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-line bg-mist text-[10px] text-muted">
+                                                <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-line bg-mist text-sm text-muted">
                                                     No img
                                                 </span>
                                             )}
@@ -240,7 +239,7 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                                 <p className="max-w-[260px] truncate text-sm font-semibold text-ink">
                                                     {product.name.en}
                                                 </p>
-                                                <p className="mt-0.5 font-mono text-[11px] text-muted">
+                                                <p className="mt-0.5 font-mono text-sm text-muted">
                                                     {product.sku} · /
                                                     {product.slug}
                                                 </p>
@@ -251,7 +250,7 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                         <p className="text-ink">
                                             {product.category.en}
                                         </p>
-                                        <p className="text-xs text-muted">
+                                        <p className="text-sm text-muted">
                                             {product.brand}
                                         </p>
                                     </td>
@@ -260,7 +259,7 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                             ৳{product.price.toLocaleString()}
                                         </p>
                                         {product.discountPrice !== null ? (
-                                            <p className="text-xs text-emerald-700">
+                                            <p className="text-sm text-emerald-700">
                                                 Sale ৳
                                                 {product.discountPrice.toLocaleString()}
                                             </p>
@@ -276,11 +275,10 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                         >
                                             {humanize(product.stockStatus)}
                                         </Badge>
-                                        <p className="mt-1 text-xs text-muted">
-                                            {product.stockCount} in stock
+                                        <p className="mt-1 text-sm text-muted">
                                             {product.fitmentAvailable
-                                                ? ' · Fitment'
-                                                : ''}
+                                                ? 'Workshop fitment available'
+                                                : 'No workshop fitment'}
                                         </p>
                                     </td>
                                     <td className="px-4 py-3">
@@ -295,7 +293,7 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                                 ? 'Active'
                                                 : 'Inactive'}
                                         </Badge>
-                                        <p className="mt-1 text-xs text-muted">
+                                        <p className="mt-1 text-sm text-muted">
                                             {product.soldCount} sold
                                         </p>
                                     </td>
@@ -307,7 +305,7 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                                         productsEdit(product.id)
                                                             .url
                                                     }
-                                                    className="text-xs font-semibold text-brand hover:text-ink"
+                                                    className="text-sm font-semibold text-brand hover:text-ink"
                                                 >
                                                     Edit
                                                 </Link>
@@ -325,7 +323,7 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                             ) : null}
                                             {!can('products.update') &&
                                             !can('products.delete') ? (
-                                                <span className="text-xs text-muted/60">
+                                                <span className="text-sm text-muted/60">
                                                     —
                                                 </span>
                                             ) : null}
@@ -336,6 +334,127 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                         </tbody>
                     </table>
                 </div>
+
+                <div className="divide-y divide-line xl:hidden">
+                    {products.data.length === 0 ? (
+                        <p className="px-4 py-10 text-center text-sm text-muted">
+                            No products match these filters.
+                        </p>
+                    ) : null}
+                    {products.data.map((product) => (
+                        <div key={product.id} className="p-4">
+                            <div className="flex items-start gap-3">
+                                {product.image ? (
+                                    <img
+                                        src={product.image}
+                                        alt=""
+                                        className="h-12 w-12 shrink-0 border border-line bg-mist object-cover"
+                                    />
+                                ) : (
+                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-line bg-mist text-sm text-muted">
+                                        No img
+                                    </span>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-semibold break-words text-ink">
+                                        {product.name.en}
+                                    </p>
+                                    <p className="mt-0.5 font-mono text-sm break-all text-muted">
+                                        {product.sku} · /{product.slug}
+                                    </p>
+                                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                        <Badge
+                                            tone={
+                                                (stockTones[
+                                                    product.stockStatus
+                                                ] ?? 'slate') as never
+                                            }
+                                        >
+                                            {humanize(product.stockStatus)}
+                                        </Badge>
+                                        <Badge
+                                            tone={
+                                                product.isActive
+                                                    ? 'green'
+                                                    : 'slate'
+                                            }
+                                        >
+                                            {product.isActive
+                                                ? 'Active'
+                                                : 'Inactive'}
+                                        </Badge>
+                                    </div>
+                                </div>
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+                                <div>
+                                    <dt className="text-muted">Category</dt>
+                                    <dd className="text-ink">
+                                        {product.category.en}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted">Brand</dt>
+                                    <dd className="text-ink">
+                                        {product.brand}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted">Price</dt>
+                                    <dd className="font-semibold text-ink">
+                                        ৳{product.price.toLocaleString()}
+                                        {product.discountPrice !== null ? (
+                                            <span className="block text-sm text-emerald-700">
+                                                Sale ৳
+                                                {product.discountPrice.toLocaleString()}
+                                            </span>
+                                        ) : null}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted">
+                                        Workshop fitment
+                                    </dt>
+                                    <dd className="text-ink">
+                                        {product.fitmentAvailable
+                                            ? 'Available'
+                                            : 'Not available'}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted">Sold</dt>
+                                    <dd className="text-ink">
+                                        {product.soldCount}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
+                                {can('products.update') ? (
+                                    <Link
+                                        href={productsEdit(product.id).url}
+                                        className="text-sm font-semibold text-brand hover:text-ink"
+                                    >
+                                        Edit
+                                    </Link>
+                                ) : null}
+                                {can('products.delete') ? (
+                                    <DeleteButton
+                                        url={productsDestroy(product.id).url}
+                                        title="Delete this product?"
+                                        description={`“${product.name.en}” will be permanently removed from the shop.`}
+                                    />
+                                ) : null}
+                                {!can('products.update') &&
+                                !can('products.delete') ? (
+                                    <span className="text-sm text-muted/60">
+                                        —
+                                    </span>
+                                ) : null}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
                 <Pagination paginator={products} />
             </div>
         </>

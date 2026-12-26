@@ -3,14 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ProductBackInStock;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\StockNotification;
+use App\Support\Localized;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class ProductController extends Controller
 {
@@ -60,6 +65,7 @@ class ProductController extends Controller
             'categories' => $this->categoryOptions(),
             'brands' => $this->brandOptions(),
             'productOptions' => $this->productOptions(),
+            'pendingStockNotifications' => 0,
         ]);
     }
 
@@ -79,14 +85,25 @@ class ProductController extends Controller
             'categories' => $this->categoryOptions(),
             'brands' => $this->brandOptions(),
             'productOptions' => $this->productOptions($product->slug),
+            'pendingStockNotifications' => $product->stockNotifications()
+                ->whereNull('notified_at')
+                ->count(),
         ]);
     }
 
     public function update(Request $request, Product $product): RedirectResponse
     {
         $data = $request->validate($this->rules($product));
+        $previousStockStatus = $product->stock_status;
 
         $product->update($this->attributes($data));
+
+        if (
+            $previousStockStatus === 'out_of_stock'
+            && $product->stock_status !== 'out_of_stock'
+        ) {
+            $this->notifyStockSubscribers($product);
+        }
 
         return redirect()->route('admin.products.index')->with('success', 'Product updated successfully.');
     }
@@ -152,78 +169,95 @@ class ProductController extends Controller
             'sku' => ['required', 'string', 'max:80', Rule::unique('products', 'sku')->ignore($id)],
             'categoryId' => ['required', 'integer', Rule::exists('categories', 'id')->where('type', 'product')],
             'brandId' => ['required', 'integer', Rule::exists('brands', 'id')],
-            'name' => ['required', 'array'],
-            'name.bn' => ['required', 'string', 'max:255'],
-            'name.en' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'array', Localized::atLeastOne('Enter the product name in Bangla or English.')],
+            'name.bn' => ['nullable', 'string', 'max:255'],
+            'name.en' => ['nullable', 'string', 'max:255'],
             'price' => ['required', 'integer', 'min:0', 'max:10000000'],
             'discountPrice' => ['nullable', 'integer', 'min:0', 'lt:price'],
-            'vatNote' => ['required', 'array'],
-            'vatNote.bn' => ['required', 'string', 'max:255'],
-            'vatNote.en' => ['required', 'string', 'max:255'],
+            'vatNote' => ['required', 'array', Localized::atLeastOne('Enter the VAT note in Bangla or English.')],
+            'vatNote.bn' => ['nullable', 'string', 'max:255'],
+            'vatNote.en' => ['nullable', 'string', 'max:255'],
             'stockStatus' => ['required', Rule::in(Product::STOCK_STATUSES)],
-            'stockCount' => ['required', 'integer', 'min:0'],
-            'shortDescription' => ['required', 'array'],
-            'shortDescription.bn' => ['required', 'string', 'max:1000'],
-            'shortDescription.en' => ['required', 'string', 'max:1000'],
+            'shortDescription' => ['required', 'array', Localized::atLeastOne('Enter the short description in Bangla or English.')],
+            'shortDescription.bn' => ['nullable', 'string', 'max:1000'],
+            'shortDescription.en' => ['nullable', 'string', 'max:1000'],
             'images' => ['required', 'array', 'min:1'],
             'images.*.src' => ['required', 'string', 'max:500'],
-            'images.*.alt.bn' => ['required', 'string', 'max:255'],
-            'images.*.alt.en' => ['required', 'string', 'max:255'],
+            'images.*.alt' => ['required', 'array', Localized::atLeastOne('Enter each image alt text in Bangla or English.')],
+            'images.*.alt.bn' => ['nullable', 'string', 'max:255'],
+            'images.*.alt.en' => ['nullable', 'string', 'max:255'],
             'highlights' => ['required', 'array', 'min:1'],
-            'highlights.*.bn' => ['required', 'string', 'max:500'],
-            'highlights.*.en' => ['required', 'string', 'max:500'],
+            'highlights.*' => ['required', 'array', Localized::atLeastOne('Enter each highlight in Bangla or English.')],
+            'highlights.*.bn' => ['nullable', 'string', 'max:500'],
+            'highlights.*.en' => ['nullable', 'string', 'max:500'],
             'description' => ['required', 'array', 'min:1'],
-            'description.*.bn' => ['required', 'string', 'max:5000'],
-            'description.*.en' => ['required', 'string', 'max:5000'],
+            'description.*' => ['required', 'array', Localized::atLeastOne('Enter each description paragraph in Bangla or English.')],
+            'description.*.bn' => ['nullable', 'string', 'max:5000'],
+            'description.*.en' => ['nullable', 'string', 'max:5000'],
             'specs' => ['required', 'array', 'min:1'],
-            'specs.*.label.bn' => ['required', 'string', 'max:255'],
-            'specs.*.label.en' => ['required', 'string', 'max:255'],
-            'specs.*.value.bn' => ['required', 'string', 'max:500'],
-            'specs.*.value.en' => ['required', 'string', 'max:500'],
+            'specs.*.label' => ['required', 'array', Localized::atLeastOne('Enter each specification label in Bangla or English.')],
+            'specs.*.label.bn' => ['nullable', 'string', 'max:255'],
+            'specs.*.label.en' => ['nullable', 'string', 'max:255'],
+            'specs.*.value' => ['required', 'array', Localized::atLeastOne('Enter each specification value in Bangla or English.')],
+            'specs.*.value.bn' => ['nullable', 'string', 'max:500'],
+            'specs.*.value.en' => ['nullable', 'string', 'max:500'],
             'warranty' => ['required', 'array'],
-            'warranty.title.bn' => ['required', 'string', 'max:255'],
-            'warranty.title.en' => ['required', 'string', 'max:255'],
+            'warranty.title' => ['required', 'array', Localized::atLeastOne('Enter the warranty title in Bangla or English.')],
+            'warranty.title.bn' => ['nullable', 'string', 'max:255'],
+            'warranty.title.en' => ['nullable', 'string', 'max:255'],
             'warranty.points' => ['required', 'array', 'min:1'],
-            'warranty.points.*.bn' => ['required', 'string', 'max:500'],
-            'warranty.points.*.en' => ['required', 'string', 'max:500'],
+            'warranty.points.*' => ['required', 'array', Localized::atLeastOne('Enter each warranty point in Bangla or English.')],
+            'warranty.points.*.bn' => ['nullable', 'string', 'max:500'],
+            'warranty.points.*.en' => ['nullable', 'string', 'max:500'],
             'returns' => ['required', 'array'],
-            'returns.title.bn' => ['required', 'string', 'max:255'],
-            'returns.title.en' => ['required', 'string', 'max:255'],
+            'returns.title' => ['required', 'array', Localized::atLeastOne('Enter the return policy title in Bangla or English.')],
+            'returns.title.bn' => ['nullable', 'string', 'max:255'],
+            'returns.title.en' => ['nullable', 'string', 'max:255'],
             'returns.points' => ['required', 'array', 'min:1'],
-            'returns.points.*.bn' => ['required', 'string', 'max:500'],
-            'returns.points.*.en' => ['required', 'string', 'max:500'],
+            'returns.points.*' => ['required', 'array', Localized::atLeastOne('Enter each return policy point in Bangla or English.')],
+            'returns.points.*.bn' => ['nullable', 'string', 'max:500'],
+            'returns.points.*.en' => ['nullable', 'string', 'max:500'],
             'fulfillment' => ['required', 'array'],
+            'fulfillment.delivery' => ['required', 'array'],
             'fulfillment.delivery.charge' => ['required', 'integer', 'min:0'],
-            'fulfillment.delivery.eta.bn' => ['required', 'string', 'max:255'],
-            'fulfillment.delivery.eta.en' => ['required', 'string', 'max:255'],
-            'fulfillment.delivery.note.bn' => ['required', 'string', 'max:255'],
-            'fulfillment.delivery.note.en' => ['required', 'string', 'max:255'],
+            'fulfillment.delivery.eta' => ['required', 'array', Localized::atLeastOne('Enter the delivery ETA in Bangla or English.')],
+            'fulfillment.delivery.eta.bn' => ['nullable', 'string', 'max:255'],
+            'fulfillment.delivery.eta.en' => ['nullable', 'string', 'max:255'],
+            'fulfillment.delivery.note' => ['required', 'array', Localized::atLeastOne('Enter the delivery note in Bangla or English.')],
+            'fulfillment.delivery.note.bn' => ['nullable', 'string', 'max:255'],
+            'fulfillment.delivery.note.en' => ['nullable', 'string', 'max:255'],
+            'fulfillment.fitting' => ['required', 'array'],
             'fulfillment.fitting.charge' => ['required', 'integer', 'min:0'],
-            'fulfillment.fitting.time.bn' => ['required', 'string', 'max:255'],
-            'fulfillment.fitting.time.en' => ['required', 'string', 'max:255'],
-            'fulfillment.fitting.note.bn' => ['required', 'string', 'max:255'],
-            'fulfillment.fitting.note.en' => ['required', 'string', 'max:255'],
+            'fulfillment.fitting.time' => ['required', 'array', Localized::atLeastOne('Enter the fitting time in Bangla or English.')],
+            'fulfillment.fitting.time.bn' => ['nullable', 'string', 'max:255'],
+            'fulfillment.fitting.time.en' => ['nullable', 'string', 'max:255'],
+            'fulfillment.fitting.note' => ['required', 'array', Localized::atLeastOne('Enter the fitting note in Bangla or English.')],
+            'fulfillment.fitting.note.bn' => ['nullable', 'string', 'max:255'],
+            'fulfillment.fitting.note.en' => ['nullable', 'string', 'max:255'],
             'ratingAverage' => ['nullable', 'numeric', 'min:0', 'max:5'],
             'ratingCount' => ['nullable', 'integer', 'min:0'],
             'reviews' => ['nullable', 'array'],
-            'reviews.*.name.bn' => ['required', 'string', 'max:255'],
-            'reviews.*.name.en' => ['required', 'string', 'max:255'],
-            'reviews.*.car.bn' => ['required', 'string', 'max:255'],
-            'reviews.*.car.en' => ['required', 'string', 'max:255'],
+            'reviews.*.name' => ['required', 'array', Localized::atLeastOne('Enter each reviewer name in Bangla or English.')],
+            'reviews.*.name.bn' => ['nullable', 'string', 'max:255'],
+            'reviews.*.name.en' => ['nullable', 'string', 'max:255'],
+            'reviews.*.car' => ['required', 'array', Localized::atLeastOne('Enter each reviewer car in Bangla or English.')],
+            'reviews.*.car.bn' => ['nullable', 'string', 'max:255'],
+            'reviews.*.car.en' => ['nullable', 'string', 'max:255'],
             'reviews.*.rating' => ['required', 'integer', 'min:1', 'max:5'],
             'reviews.*.date' => ['required', 'date_format:Y-m-d'],
-            'reviews.*.comment.bn' => ['required', 'string', 'max:2000'],
-            'reviews.*.comment.en' => ['required', 'string', 'max:2000'],
+            'reviews.*.comment' => ['required', 'array', Localized::atLeastOne('Enter each review comment in Bangla or English.')],
+            'reviews.*.comment.bn' => ['nullable', 'string', 'max:2000'],
+            'reviews.*.comment.en' => ['nullable', 'string', 'max:2000'],
             'relatedSlugs' => ['nullable', 'array'],
             'relatedSlugs.*' => ['string', Rule::exists('products', 'slug')],
             'frequentlyBought' => ['nullable', 'array'],
             'frequentlyBought.*' => ['string', Rule::exists('products', 'slug')],
-            'metaTitle' => ['required', 'array'],
-            'metaTitle.bn' => ['required', 'string', 'max:255'],
-            'metaTitle.en' => ['required', 'string', 'max:255'],
-            'metaDescription' => ['required', 'array'],
-            'metaDescription.bn' => ['required', 'string', 'max:500'],
-            'metaDescription.en' => ['required', 'string', 'max:500'],
+            'metaTitle' => ['required', 'array', Localized::atLeastOne('Enter the meta title in Bangla or English.')],
+            'metaTitle.bn' => ['nullable', 'string', 'max:255'],
+            'metaTitle.en' => ['nullable', 'string', 'max:255'],
+            'metaDescription' => ['required', 'array', Localized::atLeastOne('Enter the meta description in Bangla or English.')],
+            'metaDescription.bn' => ['nullable', 'string', 'max:500'],
+            'metaDescription.en' => ['nullable', 'string', 'max:500'],
             'fitmentAvailable' => ['boolean'],
             'soldCount' => ['nullable', 'integer', 'min:0'],
             'isActive' => ['boolean'],
@@ -236,35 +270,83 @@ class ProductController extends Controller
      */
     private function attributes(array $data): array
     {
+        $policy = fn (array $policy): array => [
+            'title' => Localized::raw($policy['title'] ?? ''),
+            'points' => Localized::raws($policy['points'] ?? []),
+        ];
+
+        $fulfillment = $data['fulfillment'];
+
         return [
             'category_id' => $data['categoryId'],
             'brand_id' => $data['brandId'],
             'slug' => $data['slug'],
             'sku' => $data['sku'],
-            'name' => $data['name'],
+            'name' => Localized::raw($data['name']),
             'price' => $data['price'],
             'discount_price' => $data['discountPrice'] ?? null,
-            'vat_note' => $data['vatNote'],
+            'vat_note' => Localized::raw($data['vatNote']),
             'stock_status' => $data['stockStatus'],
-            'stock_count' => $data['stockCount'],
-            'short_description' => $data['shortDescription'],
-            'images' => $data['images'],
-            'highlights' => $data['highlights'],
-            'description' => $data['description'],
-            'specs' => $data['specs'],
-            'warranty' => $data['warranty'],
-            'returns' => $data['returns'],
-            'fulfillment' => $data['fulfillment'],
+            'short_description' => Localized::raw($data['shortDescription']),
+            'images' => array_map(fn (array $image): array => [
+                'src' => (string) $image['src'],
+                'alt' => Localized::raw($image['alt'] ?? ''),
+            ], $data['images']),
+            'highlights' => Localized::raws($data['highlights']),
+            'description' => Localized::raws($data['description']),
+            'specs' => array_map(fn (array $spec): array => [
+                'label' => Localized::raw($spec['label'] ?? ''),
+                'value' => Localized::raw($spec['value'] ?? ''),
+            ], $data['specs']),
+            'warranty' => $policy($data['warranty']),
+            'returns' => $policy($data['returns']),
+            'fulfillment' => [
+                'delivery' => [
+                    'charge' => (int) $fulfillment['delivery']['charge'],
+                    'eta' => Localized::raw($fulfillment['delivery']['eta'] ?? ''),
+                    'note' => Localized::raw($fulfillment['delivery']['note'] ?? ''),
+                ],
+                'fitting' => [
+                    'charge' => (int) $fulfillment['fitting']['charge'],
+                    'time' => Localized::raw($fulfillment['fitting']['time'] ?? ''),
+                    'note' => Localized::raw($fulfillment['fitting']['note'] ?? ''),
+                ],
+            ],
             'rating_average' => $data['ratingAverage'] ?? 0,
             'rating_count' => $data['ratingCount'] ?? 0,
-            'reviews' => array_values($data['reviews'] ?? []),
+            'reviews' => array_map(fn (array $review): array => [
+                'name' => Localized::raw($review['name'] ?? ''),
+                'car' => Localized::raw($review['car'] ?? ''),
+                'rating' => (int) $review['rating'],
+                'date' => (string) $review['date'],
+                'comment' => Localized::raw($review['comment'] ?? ''),
+            ], array_values($data['reviews'] ?? [])),
             'related_slugs' => array_values($data['relatedSlugs'] ?? []),
             'frequently_bought' => array_values($data['frequentlyBought'] ?? []),
-            'meta_title' => $data['metaTitle'],
-            'meta_description' => $data['metaDescription'],
+            'meta_title' => Localized::raw($data['metaTitle']),
+            'meta_description' => Localized::raw($data['metaDescription']),
             'fitment_available' => (bool) ($data['fitmentAvailable'] ?? false),
             'sold_count' => $data['soldCount'] ?? 0,
             'is_active' => (bool) ($data['isActive'] ?? true),
         ];
+    }
+
+    private function notifyStockSubscribers(Product $product): void
+    {
+        $subscriptions = StockNotification::query()
+            ->where('product_id', $product->id)
+            ->whereNull('notified_at')
+            ->get();
+
+        foreach ($subscriptions as $subscription) {
+            try {
+                Mail::to($subscription->email)->send(
+                    new ProductBackInStock($product),
+                );
+                $subscription->forceFill(['notified_at' => now()])->save();
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
     }
 }

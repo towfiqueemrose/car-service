@@ -110,7 +110,7 @@ export function RoleForm({
         <form onSubmit={submit} className="space-y-6">
             <section className={cardClass}>
                 <div className="border-b border-line px-5 py-4">
-                    <h2 className="headline text-lg text-ink">Role details</h2>
+                    <h2 className="headline text-xl text-ink">Role details</h2>
                 </div>
                 <div className="grid gap-4 p-5 md:grid-cols-2">
                     <Field
@@ -171,10 +171,10 @@ export function RoleForm({
             <section className={cardClass}>
                 <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h2 className="headline text-lg text-ink">
+                        <h2 className="headline text-xl text-ink">
                             Permissions
                         </h2>
-                        <p className="mt-1 text-xs text-muted">
+                        <p className="mt-1 text-sm text-muted">
                             {isSystem
                                 ? 'Super Admin always has every permission and cannot be restricted.'
                                 : `${data.permissions.length} of ${allPermissionIds.length} permissions selected.`}
@@ -199,10 +199,10 @@ export function RoleForm({
                                     {group.module}
                                 </legend>
                                 <label className="flex cursor-pointer items-center justify-between gap-3 border-b border-line bg-mist/50 px-4 py-2.5">
-                                    <span className="text-xs font-semibold tracking-[0.08em] text-ink uppercase">
+                                    <span className="text-sm font-semibold tracking-[0.08em] text-ink uppercase">
                                         {group.module}
                                     </span>
-                                    <span className="flex items-center gap-2 text-[11px] text-muted">
+                                    <span className="flex items-center gap-2 text-sm text-muted">
                                         {allSelected
                                             ? 'All selected'
                                             : 'Select all'}
@@ -244,12 +244,12 @@ export function RoleForm({
                                             <span className="min-w-0">
                                                 <span className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-ink">
                                                     {permission.name}
-                                                    <code className="text-[10px] text-muted">
+                                                    <code className="text-sm text-muted">
                                                         {permission.slug}
                                                     </code>
                                                 </span>
                                                 {permission.description ? (
-                                                    <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                                                    <span className="mt-0.5 block text-sm leading-relaxed text-muted">
                                                         {permission.description}
                                                     </span>
                                                 ) : null}
@@ -263,7 +263,7 @@ export function RoleForm({
                 </div>
 
                 {form.errors.permissions ? (
-                    <p className="px-5 pb-4 text-xs text-red-600">
+                    <p className="px-5 pb-4 text-sm text-red-600">
                         {form.errors.permissions}
                     </p>
                 ) : null}
@@ -271,7 +271,7 @@ export function RoleForm({
 
             <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-end gap-3 border border-line bg-white/95 px-5 py-3 backdrop-blur">
                 {form.hasErrors ? (
-                    <p className="mr-auto text-xs font-semibold text-red-600">
+                    <p className="mr-auto text-sm font-semibold text-red-600">
                         Please fix the highlighted fields before saving.
                     </p>
                 ) : null}

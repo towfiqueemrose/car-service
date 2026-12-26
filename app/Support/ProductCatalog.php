@@ -101,7 +101,6 @@ final class ProductCatalog
             'price' => $product['price'],
             'discountPrice' => $product['discountPrice'],
             'stockStatus' => $product['stockStatus'],
-            'stockCount' => $product['stockCount'],
             'image' => $product['images'][0]['src'],
             'imageAlt' => $product['images'][0]['alt'],
             'rating' => $product['rating'],
@@ -232,7 +231,6 @@ final class ProductCatalog
             'discountPrice' => 4750,
             'vatNote' => self::loc('মূল্য VAT অন্তর্ভুক্ত', 'Price includes VAT'),
             'stockStatus' => 'in_stock',
-            'stockCount' => 18,
             'shortDescription' => self::loc(
                 'API SP অনুমোদিত ফুল সিন্থেটিক ফর্মুলা—সহজ কোল্ড স্টার্ট, পরিষ্কার ইঞ্জিন ও দীর্ঘ ড্রেন ইন্টারভাল।',
                 'API SP approved full synthetic formula for easier cold starts, a cleaner engine and longer drain intervals.',
@@ -316,7 +314,6 @@ final class ProductCatalog
             'discountPrice' => 3400,
             'vatNote' => self::loc('মূল্য VAT অন্তর্ভুক্ত', 'Price includes VAT'),
             'stockStatus' => 'low_stock',
-            'stockCount' => 3,
             'shortDescription' => self::loc(
                 'লো-ডাস্ট সিরামিক ফর্মুলা—শান্ত ব্রেকিং, কম চিৎকার আর চাকা পরিষ্কার থাকে বেশি দিন।',
                 'Low-dust ceramic formula for quiet braking, less squeal and cleaner wheels for longer.',
@@ -398,7 +395,6 @@ final class ProductCatalog
             'discountPrice' => null,
             'vatNote' => self::loc('মূল্য VAT অন্তর্ভুক্ত', 'Price includes VAT'),
             'stockStatus' => 'in_stock',
-            'stockCount' => 9,
             'shortDescription' => self::loc(
                 'স্টার্ট-স্টপ গাড়ির জন্য ৭০এএইচ এজিএম ব্যাটারি—৭৬০ সিসিএ, দীর্ঘ লাইফ ও কম রক্ষণাবেক্ষণ।',
                 '70Ah AGM battery built for start-stop cars — 760 CCA, longer life and virtually no maintenance.',
@@ -480,7 +476,6 @@ final class ProductCatalog
             'discountPrice' => 1090,
             'vatNote' => self::loc('মূল্য VAT অন্তর্ভুক্ত', 'Price includes VAT'),
             'stockStatus' => 'in_stock',
-            'stockCount' => 24,
             'shortDescription' => self::loc(
                 'ধুলা, ধোঁয়া ও দুর্গন্ধ আটকায়—প্রতি ১০,০০০ কিমি বা বছরে একবার বদলালে কেবিনের বাতাস থাকে পরিষ্কার।',
                 'Traps dust, smoke and odour — replace every 10,000 km or yearly for cleaner cabin air.',
@@ -562,7 +557,6 @@ final class ProductCatalog
             'discountPrice' => null,
             'vatNote' => self::loc('মূল্য VAT অন্তর্ভুক্ত', 'Price includes VAT'),
             'stockStatus' => 'out_of_stock',
-            'stockCount' => 0,
             'shortDescription' => self::loc(
                 'সরু ইরিডিয়াম সেন্টার ইলেকট্রোড—দ্রুত ইগনিশন, ভালো মাইলেজ ও দীর্ঘ পরিবর্তনের ব্যবধান।',
                 'Fine iridium centre electrode for quicker ignition, better mileage and longer change intervals.',
@@ -644,7 +638,6 @@ final class ProductCatalog
             'discountPrice' => 1450,
             'vatNote' => self::loc('মূল্য VAT অন্তর্ভুক্ত', 'Price includes VAT'),
             'stockStatus' => 'in_stock',
-            'stockCount' => 12,
             'shortDescription' => self::loc(
                 'বৃষ্টিতে ঝকঝকে পরিষ্কার ভিশন—ফ্রেমলেস ডিজাইন, সমান চাপ ও কম শব্দে ওয়াইপিং।',
                 'Clear vision in the rain — frameless design for even pressure and quiet wiping.',

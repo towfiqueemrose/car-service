@@ -1,14 +1,14 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { CheckIcon } from '@/components/icons';
 import { useLanguage } from '@/lib/i18n';
-import { productDetailCopy } from '@/lib/productDetailCopy';
 import type { ProductDetail } from '@/lib/productTypes';
+import { useProductPageCopy } from './ProductPageContent';
 
 type TabKey = 'description' | 'specs' | 'warranty';
 
 export function ProductTabs({ product }: { product: ProductDetail }) {
     const { lang } = useLanguage();
-    const copy = productDetailCopy[lang];
+    const copy = useProductPageCopy();
     const t = copy.tabs;
     const baseId = useId();
     const [active, setActive] = useState<TabKey>('description');

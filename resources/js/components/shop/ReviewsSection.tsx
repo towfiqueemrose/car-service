@@ -1,10 +1,10 @@
 import { CheckIcon, StarIcon } from '@/components/icons';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
-import { productDetailCopy } from '@/lib/productDetailCopy';
 import type { ProductDetail, ProductReview } from '@/lib/productTypes';
 import { EmptyState } from '@/components/service-detail/EmptyState';
 import { DetailHeading } from '@/components/service-detail/DetailHeading';
+import { useProductPageCopy } from './ProductPageContent';
 
 type ReviewsSectionProps = {
     product: ProductDetail;
@@ -22,7 +22,7 @@ function initialsOf(name: string): string {
 
 export function ReviewsSection({ product, reviews }: ReviewsSectionProps) {
     const { lang } = useLanguage();
-    const t = productDetailCopy[lang].reviews;
+    const t = useProductPageCopy().reviews;
 
     const average = new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-US', {
         minimumFractionDigits: 1,

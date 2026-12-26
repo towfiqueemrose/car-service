@@ -1,10 +1,13 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CloseIcon } from '@/components/icons';
 import type { Localized, Paginator } from '@/lib/adminTypes';
 
 export const inputClass =
     'block w-full border border-line bg-white px-3 py-2 text-sm text-ink transition-colors placeholder:text-muted/50 focus:border-brand focus:outline-none';
+
+export const compactInputClass =
+    'block w-full border border-line bg-white px-2.5 py-1.5 text-sm text-ink transition-colors placeholder:text-muted/45 focus:border-brand focus:outline-none';
 
 export const btnPrimary =
     'inline-flex h-10 cursor-pointer items-center justify-center gap-2 bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-60';
@@ -32,7 +35,7 @@ export function AdminPageHeader({
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 {eyebrow ? (
-                    <p className="text-[11px] font-semibold tracking-[0.16em] text-brand uppercase">
+                    <p className="text-xs font-semibold tracking-[0.16em] text-brand uppercase">
                         {eyebrow}
                     </p>
                 ) : null}
@@ -72,7 +75,7 @@ export function Badge({
 }) {
     return (
         <span
-            className={`inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${badgeTones[tone] ?? badgeTones.slate}`}
+            className={`inline-flex items-center border px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${badgeTones[tone] ?? badgeTones.slate}`}
         >
             {children}
         </span>
@@ -108,12 +111,12 @@ export function Field({
             ) : null}
             {children}
             {hint ? (
-                <p className="mt-1 text-xs leading-relaxed text-muted">
+                <p className="mt-1 text-sm leading-relaxed text-muted">
                     {hint}
                 </p>
             ) : null}
             {error ? (
-                <p className="mt-1 text-xs text-red-600">{error}</p>
+                <p className="mt-1 text-sm text-red-600">{error}</p>
             ) : null}
         </div>
     );
@@ -126,6 +129,7 @@ export function LocalizedPair({
     errors = [],
     multiline,
     rows = 3,
+    compact = false,
 }: {
     label: string;
     value: Localized;
@@ -133,8 +137,77 @@ export function LocalizedPair({
     errors?: (string | undefined)[];
     multiline?: boolean;
     rows?: number;
+    compact?: boolean;
 }) {
-    const visibleErrors = errors.filter(Boolean) as string[];
+    const { props: pageProps } = usePage<{ defaultLocale?: string }>();
+    const defaultLocale = pageProps.defaultLocale === 'en' ? 'en' : 'bn';
+    const visibleErrors = Array.from(
+        new Set(errors.filter((error): error is string => Boolean(error))),
+    );
+
+    const renderCaption = (langKey: 'bn' | 'en') => (
+        <>
+            {langKey === 'bn' ? 'বাংলা' : 'English'}
+            {defaultLocale === langKey ? (
+                <span className="ml-1.5 bg-brand-soft px-1 py-0.5 text-xs font-semibold tracking-wide text-brand uppercase">
+                    Default
+                </span>
+            ) : null}
+        </>
+    );
+
+    if (compact) {
+        return (
+            <div>
+                <p className="mb-1 text-sm font-semibold text-muted">{label}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                    {(['bn', 'en'] as const).map((langKey) => (
+                        <label key={langKey} className="block">
+                            <span className="mb-0.5 flex items-center text-xs font-medium text-muted">
+                                {renderCaption(langKey)}
+                            </span>
+                            {multiline ? (
+                                <textarea
+                                    rows={rows}
+                                    placeholder={
+                                        langKey === 'bn' ? 'Bangla' : 'English'
+                                    }
+                                    value={value[langKey]}
+                                    onChange={(event) =>
+                                        onChange({
+                                            ...value,
+                                            [langKey]: event.target.value,
+                                        })
+                                    }
+                                    className={`${compactInputClass} block`}
+                                />
+                            ) : (
+                                <input
+                                    type="text"
+                                    placeholder={
+                                        langKey === 'bn' ? 'Bangla' : 'English'
+                                    }
+                                    value={value[langKey]}
+                                    onChange={(event) =>
+                                        onChange({
+                                            ...value,
+                                            [langKey]: event.target.value,
+                                        })
+                                    }
+                                    className={compactInputClass}
+                                />
+                            )}
+                        </label>
+                    ))}
+                </div>
+                {visibleErrors.length > 0 ? (
+                    <p className="mt-1 text-sm text-red-600">
+                        {visibleErrors.join(' ')}
+                    </p>
+                ) : null}
+            </div>
+        );
+    }
 
     return (
         <div>
@@ -142,8 +215,8 @@ export function LocalizedPair({
             <div className="grid gap-3 sm:grid-cols-2">
                 {(['bn', 'en'] as const).map((langKey) => (
                     <div key={langKey}>
-                        <span className="mb-1 block text-[10px] font-semibold tracking-[0.1em] text-muted uppercase">
-                            {langKey === 'bn' ? 'Bangla' : 'English'}
+                        <span className="mb-1 flex items-center text-sm font-semibold tracking-[0.08em] text-muted uppercase">
+                            {renderCaption(langKey)}
                         </span>
                         {multiline ? (
                             <textarea
@@ -174,7 +247,7 @@ export function LocalizedPair({
                 ))}
             </div>
             {visibleErrors.length > 0 ? (
-                <p className="mt-1 text-xs text-red-600">
+                <p className="mt-1 text-sm text-red-600">
                     {visibleErrors.join(' ')}
                 </p>
             ) : null}
@@ -208,14 +281,14 @@ export function LocalizedListField({
                 <button
                     type="button"
                     onClick={() => onChange([...items, { bn: '', en: '' }])}
-                    className="cursor-pointer text-xs font-semibold text-brand transition-colors hover:text-ink"
+                    className="cursor-pointer text-sm font-semibold text-brand transition-colors hover:text-ink"
                 >
                     + {addLabel}
                 </button>
             </div>
             <div className="mt-2 space-y-3">
                 {items.length === 0 ? (
-                    <p className="border border-dashed border-line px-3 py-2 text-xs text-muted">
+                    <p className="border border-dashed border-line px-3 py-2 text-sm text-muted">
                         No entries yet.
                     </p>
                 ) : null}
@@ -264,7 +337,7 @@ export function LocalizedListField({
                             onClick={() =>
                                 onChange(items.filter((_, i) => i !== index))
                             }
-                            className="flex h-9 cursor-pointer items-center justify-center border border-line px-3 text-xs font-semibold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50"
+                            className="flex h-9 cursor-pointer items-center justify-center border border-line px-3 text-sm font-semibold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50"
                         >
                             Remove
                         </button>
@@ -272,7 +345,7 @@ export function LocalizedListField({
                 ))}
             </div>
             {error ? (
-                <p className="mt-1 text-xs text-red-600">{error}</p>
+                <p className="mt-1 text-sm text-red-600">{error}</p>
             ) : null}
         </div>
     );
@@ -304,7 +377,7 @@ export function Pagination<T>({ paginator }: { paginator: Paginator<T> }) {
     const next = relativeUrl(paginator.next_page_url);
 
     return (
-        <div className="flex flex-col gap-3 border-t border-line px-4 py-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-line px-4 py-3 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
             <p>
                 Showing {paginator.from ?? 0}–{paginator.to ?? 0} of{' '}
                 {paginator.total}
@@ -412,7 +485,7 @@ export function DeleteButton({
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="cursor-pointer text-xs font-semibold text-red-600 transition-colors hover:text-red-800"
+                className="cursor-pointer text-sm font-semibold text-red-600 transition-colors hover:text-red-800"
             >
                 {label}
             </button>
@@ -430,7 +503,7 @@ export function DeleteButton({
                 >
                     <div className="w-full max-w-md border border-line bg-white p-6 shadow-2xl">
                         <div className="flex items-start justify-between gap-4">
-                            <h2 className="headline text-lg text-ink">
+                            <h2 className="headline text-xl text-ink">
                                 {title}
                             </h2>
                             <button

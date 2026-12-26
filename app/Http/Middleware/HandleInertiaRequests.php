@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,9 +38,10 @@ class HandleInertiaRequests extends Middleware
     {
         // Read the plain cookie set by the front-end; Laravel's cookie bag would try to decrypt it.
         $rawCookie = (string) $request->header('Cookie', '');
+        $defaultLocale = Setting::defaultLocale();
         $locale = preg_match('/(?:^|;\s*)carvice_lang=(bn|en)(?:;|$)/', $rawCookie, $matches) === 1
             ? $matches[1]
-            : 'bn';
+            : $defaultLocale;
 
         $user = $request->user();
 
@@ -62,8 +64,10 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => Setting::siteName(),
+            'branding' => Setting::branding(),
             'locale' => $locale,
+            'defaultLocale' => $defaultLocale,
             'auth' => [
                 'user' => $authUser,
             ],

@@ -15,9 +15,16 @@ type Props = {
     categories: { id: number; name: Localized }[];
     brands: { id: number; name: string }[];
     productOptions: { slug: string; name: Localized; isCurrent: boolean }[];
+    pendingStockNotifications?: number;
 };
 
-function ProductEdit({ product, categories, brands, productOptions }: Props) {
+function ProductEdit({
+    product,
+    categories,
+    brands,
+    productOptions,
+    pendingStockNotifications = 0,
+}: Props) {
     return (
         <>
             <Head title={`Edit ${product.name.en} — Admin`} />
@@ -31,6 +38,7 @@ function ProductEdit({ product, categories, brands, productOptions }: Props) {
                 categories={categories}
                 brands={brands}
                 productOptions={productOptions}
+                pendingStockNotifications={pendingStockNotifications}
                 storeUrl={productsStore().url}
                 updateUrl={productsUpdate(product.id).url}
                 cancelUrl={productsIndex().url}

@@ -119,9 +119,9 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
             </form>
 
             <div className={cardClass}>
-                <div className="overflow-x-auto">
+                <div className="admin-no-scrollbar hidden overflow-x-auto xl:block">
                     <table className="w-full min-w-[820px] text-left">
-                        <thead className="bg-mist/60 text-[11px] tracking-[0.08em] text-muted uppercase">
+                        <thead className="bg-mist/60 text-xs tracking-[0.08em] text-muted uppercase">
                             <tr>
                                 <th className="px-4 py-3 font-semibold">
                                     User
@@ -157,12 +157,12 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                                         <p className="text-sm font-semibold text-ink">
                                             {user.name}
                                             {user.id === currentUserId ? (
-                                                <span className="ml-2 text-[11px] font-normal text-muted">
+                                                <span className="ml-2 text-sm font-normal text-muted">
                                                     (you)
                                                 </span>
                                             ) : null}
                                         </p>
-                                        <p className="text-xs text-muted">
+                                        <p className="text-sm text-muted">
                                             {user.email}
                                         </p>
                                     </td>
@@ -194,7 +194,7 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                                             ) : null}
                                         </div>
                                     </td>
-                                    <td className="px-4 py-3 text-xs text-muted">
+                                    <td className="px-4 py-3 text-sm text-muted">
                                         {user.createdAt}
                                     </td>
                                     <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -204,14 +204,14 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                                                     href={
                                                         usersEdit(user.id).url
                                                     }
-                                                    className="text-xs font-semibold text-brand hover:text-ink"
+                                                    className="text-sm font-semibold text-brand hover:text-ink"
                                                 >
                                                     Edit
                                                 </Link>
                                             ) : null}
                                             {can('users.delete') ? (
                                                 user.id === currentUserId ? (
-                                                    <span className="text-xs text-muted/50">
+                                                    <span className="text-sm text-muted/50">
                                                         Delete
                                                     </span>
                                                 ) : (
@@ -228,7 +228,7 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                                             ) : null}
                                             {!can('users.update') &&
                                             !can('users.delete') ? (
-                                                <span className="text-xs text-muted/60">
+                                                <span className="text-sm text-muted/60">
                                                     —
                                                 </span>
                                             ) : null}
@@ -239,6 +239,97 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                         </tbody>
                     </table>
                 </div>
+
+                <div className="divide-y divide-line xl:hidden">
+                    {users.data.length === 0 ? (
+                        <p className="px-4 py-10 text-center text-sm text-muted">
+                            No users match these filters.
+                        </p>
+                    ) : null}
+                    {users.data.map((user) => (
+                        <div key={user.id} className="p-4">
+                            <div className="min-w-0">
+                                <p className="text-sm font-semibold break-words text-ink">
+                                    {user.name}
+                                    {user.id === currentUserId ? (
+                                        <span className="ml-2 text-sm font-normal text-muted">
+                                            (you)
+                                        </span>
+                                    ) : null}
+                                </p>
+                                <p className="text-sm break-all text-muted">
+                                    {user.email}
+                                </p>
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+                                <div>
+                                    <dt className="text-muted">Phone</dt>
+                                    <dd className="text-ink" dir="ltr">
+                                        {user.phone ?? '—'}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted">Added</dt>
+                                    <dd className="text-ink">
+                                        {user.createdAt}
+                                    </dd>
+                                </div>
+                                <div className="col-span-2">
+                                    <dt className="text-muted">Roles</dt>
+                                    <dd className="mt-1 flex flex-wrap gap-1.5">
+                                        {user.roles.map((role) => (
+                                            <Badge
+                                                key={role.id}
+                                                tone={
+                                                    role.slug === 'super-admin'
+                                                        ? 'brand'
+                                                        : 'blue'
+                                                }
+                                            >
+                                                {role.name}
+                                            </Badge>
+                                        ))}
+                                        {user.roles.length === 0 ? (
+                                            <Badge tone="slate">
+                                                No role (customer)
+                                            </Badge>
+                                        ) : null}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
+                                {can('users.update') ? (
+                                    <Link
+                                        href={usersEdit(user.id).url}
+                                        className="text-sm font-semibold text-brand hover:text-ink"
+                                    >
+                                        Edit
+                                    </Link>
+                                ) : null}
+                                {can('users.delete') ? (
+                                    user.id === currentUserId ? (
+                                        <span className="text-sm text-muted/50">
+                                            Delete
+                                        </span>
+                                    ) : (
+                                        <DeleteButton
+                                            url={usersDestroy(user.id).url}
+                                            title="Delete this user?"
+                                            description={`${user.name} (${user.email}) will be permanently removed.`}
+                                        />
+                                    )
+                                ) : null}
+                                {!can('users.update') &&
+                                !can('users.delete') ? (
+                                    <span className="text-sm text-muted/60">
+                                        —
+                                    </span>
+                                ) : null}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
                 <Pagination paginator={users} />
             </div>
         </>

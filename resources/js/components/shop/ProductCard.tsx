@@ -2,13 +2,13 @@ import { Link } from '@inertiajs/react';
 import { ArrowUpRightIcon } from '@/components/icons';
 import { formatNumber, formatTaka } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
-import { productDetailCopy } from '@/lib/productDetailCopy';
 import {
     effectivePrice,
     type ProductSummary,
     type StockStatus,
 } from '@/lib/productTypes';
 import { show as shopShow } from '@/routes/shop';
+import { useProductPageCopy } from './ProductPageContent';
 
 const stockBadgeClass: Record<StockStatus, string> = {
     in_stock: 'border-emerald-200 bg-emerald-50 text-emerald-700',
@@ -24,7 +24,7 @@ const stockDotClass: Record<StockStatus, string> = {
 
 export function ProductCard({ product }: { product: ProductSummary }) {
     const { lang } = useLanguage();
-    const copy = productDetailCopy[lang];
+    const copy = useProductPageCopy();
     const price = effectivePrice(product);
 
     return (

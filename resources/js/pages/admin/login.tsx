@@ -36,7 +36,7 @@ function AdminLogin() {
                 <meta name="robots" content="noindex, nofollow" />
             </Head>
 
-            <div className="grid min-h-screen bg-mist lg:grid-cols-12">
+            <div className="admin-no-scrollbar grid h-dvh overflow-y-auto bg-mist lg:grid-cols-12">
                 <aside className="relative hidden overflow-hidden bg-ink p-10 text-white lg:col-span-5 lg:flex lg:flex-col xl:p-14">
                     <div
                         className="grid-lines absolute inset-0 opacity-60"
@@ -61,7 +61,7 @@ function AdminLogin() {
                         </Link>
 
                         <div className="mt-16">
-                            <p className="text-[11px] font-semibold tracking-[0.18em] text-brand uppercase">
+                            <p className="text-xs font-semibold tracking-[0.18em] text-brand uppercase">
                                 Staff Access
                             </p>
                             <p className="headline mt-5 text-4xl text-balance text-white xl:text-[2.75rem]">
@@ -116,14 +116,14 @@ function AdminLogin() {
                         <Link href={home().url} aria-label="Carvice — Home">
                             <Logo />
                         </Link>
-                        <span className="text-[10px] font-semibold tracking-[0.16em] text-brand uppercase">
+                        <span className="text-xs font-semibold tracking-[0.16em] text-brand uppercase">
                             Admin
                         </span>
                     </div>
 
                     <div className="flex flex-1 items-center justify-center px-5 py-12 sm:px-10">
                         <div className="w-full max-w-md">
-                            <p className="text-[11px] font-semibold tracking-[0.16em] text-brand uppercase">
+                            <p className="text-xs font-semibold tracking-[0.16em] text-brand uppercase">
                                 Admin Console
                             </p>
                             <h1 className="headline mt-2 text-3xl text-ink">
@@ -178,7 +178,7 @@ function AdminLogin() {
                                     {errors.email ? (
                                         <p
                                             id="admin-email-error"
-                                            className="mt-1.5 text-xs text-red-600"
+                                            className="mt-1.5 text-sm text-red-600"
                                         >
                                             {errors.email}
                                         </p>
@@ -251,7 +251,7 @@ function AdminLogin() {
                                     {errors.password ? (
                                         <p
                                             id="admin-password-error"
-                                            className="mt-1.5 text-xs text-red-600"
+                                            className="mt-1.5 text-sm text-red-600"
                                         >
                                             {errors.password}
                                         </p>
@@ -298,7 +298,7 @@ function AdminLogin() {
                                 </button>
                             </form>
 
-                            <p className="mt-6 border-t border-line pt-5 text-xs leading-relaxed text-muted">
+                            <p className="mt-6 border-t border-line pt-5 text-sm leading-relaxed text-muted">
                                 Authorised staff only. Customers can track a
                                 service or reach the team from the public
                                 website.

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\Setting;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,7 +38,8 @@ class ProductController extends Controller
 
         return Inertia::render('shop/show', [
             'product' => $detail,
-            'reviews' => Inertia::defer(fn (): array => $product->reviews ?? []),
+            'pageSettings' => Setting::json(Setting::PRODUCT_PAGE_KEY),
+            'reviews' => Inertia::defer(fn (): array => $product->toPublicReviews()),
             'relatedProducts' => Inertia::defer(fn (): array => $this->resolveProducts($product->related_slugs ?? [], 4)),
             'frequentlyBought' => Inertia::defer(fn (): array => $this->resolveProducts($product->frequently_bought ?? [], 3)),
         ]);

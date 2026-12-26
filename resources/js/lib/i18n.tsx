@@ -1,9 +1,11 @@
-import { usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
+import { resolveBranding } from '@/lib/branding';
 import {
     createContext,
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
     type ReactNode,
 } from 'react';
@@ -1219,28 +1221,103 @@ const COOKIE_NAME = 'carvice_lang';
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-    // The server reads the same cookie, so SSR and the first client render agree.
-    const { props } = usePage<{ locale?: string }>();
-    const [lang, setLang] = useState<Lang>(props.locale === 'en' ? 'en' : 'bn');
+    // The server reads the same cookie, so the initial render always matches it.
+    const { props } = usePage<{
+        locale?: string;
+        branding?: { favicon?: string | null };
+    }>();
+    const serverLocale: Lang = props.locale === 'en' ? 'en' : 'bn';
+    const [lang, setLangState] = useState<Lang>(serverLocale);
+    const branding = resolveBranding(props.branding);
+    const { favicon } = branding;
+    const previousBrandName = useRef(branding.name);
+
+    useEffect(() => {
+        const previousName = previousBrandName.current;
+
+        if (previousName !== branding.name) {
+            const suffix = ` — ${previousName}`;
+
+            if (document.title.endsWith(suffix)) {
+                document.title =
+                    document.title.slice(0, -suffix.length) +
+                    ` — ${branding.name}`;
+            } else if (document.title === previousName) {
+                document.title = branding.name;
+            }
+
+            previousBrandName.current = branding.name;
+        }
+    }, [branding.name]);
+
+    // Follow the site default when it changes, but never override a visitor's
+    // manually saved language choice (the cookie is only written on toggle).
+    useEffect(() => {
+        const hasSavedChoice = document.cookie
+            .split(';')
+            .some((entry) => entry.trim().startsWith(`${COOKIE_NAME}=`));
+
+        if (!hasSavedChoice) {
+            setLangState(serverLocale);
+        }
+    }, [serverLocale]);
 
     useEffect(() => {
         document.documentElement.lang = lang;
-        document.cookie = `${COOKIE_NAME}=${lang}; path=/; max-age=31536000; samesite=lax`;
     }, [lang]);
 
-    const value = useMemo<LanguageContextValue>(
-        () => ({
+    const value = useMemo<LanguageContextValue>(() => {
+        const persist = (next: Lang) => {
+            document.cookie = `${COOKIE_NAME}=${next}; path=/; max-age=31536000; samesite=lax`;
+            setLangState(next);
+        };
+
+        return {
             lang,
             copy: dictionaries[lang],
-            setLang,
-            toggleLang: () =>
-                setLang((current) => (current === 'bn' ? 'en' : 'bn')),
-        }),
-        [lang],
-    );
+            setLang: persist,
+            toggleLang: () => persist(lang === 'bn' ? 'en' : 'bn'),
+        };
+    }, [lang]);
 
     return (
         <LanguageContext.Provider value={value}>
+            <Head>
+                {favicon ? (
+                    <>
+                        <link
+                            rel="icon"
+                            href={favicon}
+                            {...{ 'head-key': 'site-favicon' }}
+                        />
+                        <link
+                            rel="apple-touch-icon"
+                            href={favicon}
+                            {...{ 'head-key': 'site-apple-touch-icon' }}
+                        />
+                    </>
+                ) : (
+                    <>
+                        <link
+                            rel="icon"
+                            href="/favicon.ico"
+                            sizes="any"
+                            {...{ 'head-key': 'site-favicon' }}
+                        />
+                        <link
+                            rel="icon"
+                            href="/favicon.svg"
+                            type="image/svg+xml"
+                            {...{ 'head-key': 'site-favicon-svg' }}
+                        />
+                        <link
+                            rel="apple-touch-icon"
+                            href="/apple-touch-icon.png"
+                            {...{ 'head-key': 'site-apple-touch-icon' }}
+                        />
+                    </>
+                )}
+            </Head>
             {children}
         </LanguageContext.Provider>
     );

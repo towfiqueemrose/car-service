@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\JobCard;
 use App\Support\BdPhone;
+use App\Support\Localized;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -110,18 +111,19 @@ class JobCardController extends Controller
             'status' => ['required', Rule::in(JobCard::STAGES)],
             'checkInAt' => ['required', 'date'],
             'eta' => ['required', 'date', 'after:checkInAt'],
-            'advisorName' => ['required', 'array'],
-            'advisorName.bn' => ['required', 'string', 'max:120'],
-            'advisorName.en' => ['required', 'string', 'max:120'],
-            'advisorRole' => ['required', 'array'],
-            'advisorRole.bn' => ['required', 'string', 'max:120'],
-            'advisorRole.en' => ['required', 'string', 'max:120'],
+            'advisorName' => ['required', 'array', Localized::atLeastOne('Enter the advisor name in Bangla or English.')],
+            'advisorName.bn' => ['nullable', 'string', 'max:120'],
+            'advisorName.en' => ['nullable', 'string', 'max:120'],
+            'advisorRole' => ['required', 'array', Localized::atLeastOne('Enter the advisor role in Bangla or English.')],
+            'advisorRole.bn' => ['nullable', 'string', 'max:120'],
+            'advisorRole.en' => ['nullable', 'string', 'max:120'],
             'advisorPhone' => ['nullable', 'string', 'max:30'],
             'estimateId' => ['nullable', 'string', 'max:60', Rule::unique('job_cards', 'estimate_id')->ignore($id)],
             'tasks' => ['nullable', 'array'],
             'tasks.*.id' => ['nullable', 'string', 'max:60'],
-            'tasks.*.name.bn' => ['required', 'string', 'max:255'],
-            'tasks.*.name.en' => ['required', 'string', 'max:255'],
+            'tasks.*.name' => ['required', 'array', Localized::atLeastOne('Enter each task name in Bangla or English.')],
+            'tasks.*.name.bn' => ['nullable', 'string', 'max:255'],
+            'tasks.*.name.en' => ['nullable', 'string', 'max:255'],
             'tasks.*.status' => ['required', Rule::in(JobCard::TASK_STATUSES)],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
@@ -141,7 +143,7 @@ class JobCardController extends Controller
             ->values()
             ->map(fn (array $task, int $index): array => [
                 'id' => filled($task['id'] ?? null) ? $task['id'] : 'task-'.($index + 1),
-                'name' => $task['name'],
+                'name' => Localized::raw($task['name'] ?? ''),
                 'status' => $task['status'],
             ])
             ->all();
@@ -158,8 +160,8 @@ class JobCardController extends Controller
             'check_in_at' => $checkIn,
             'eta' => $eta,
             'status_updated_at' => $statusChanged ? now() : $jobCard->status_updated_at,
-            'advisor_name' => $data['advisorName'],
-            'advisor_role' => $data['advisorRole'],
+            'advisor_name' => Localized::raw($data['advisorName']),
+            'advisor_role' => Localized::raw($data['advisorRole']),
             'advisor_phone' => $data['advisorPhone'] ?? null,
             'estimate_id' => $data['estimateId'] ?? null,
             'tasks' => $tasks,

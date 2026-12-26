@@ -1,8 +1,10 @@
 import { formatTaka } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { serviceDetailCopy } from '@/lib/serviceDetailCopy';
+import { localizedText } from '@/lib/servicePageSettings';
 import type { PricingRow, VehicleId } from '@/lib/serviceTypes';
 import { DetailHeading } from './DetailHeading';
+import { useServicePageSettings } from './ServicePageContent';
 
 type PricingTableProps = {
     rows: PricingRow[];
@@ -12,7 +14,13 @@ type PricingTableProps = {
 
 export function PricingTable({ rows, selected, onSelect }: PricingTableProps) {
     const { lang } = useLanguage();
+    const settings = useServicePageSettings();
     const t = serviceDetailCopy[lang].pricing;
+    const disclaimer = localizedText(
+        settings.pricing?.disclaimer,
+        lang,
+        t.disclaimer,
+    );
 
     if (rows.length === 0) {
         return null;
@@ -127,7 +135,7 @@ export function PricingTable({ rows, selected, onSelect }: PricingTableProps) {
             </div>
 
             <p className="mt-3 text-xs leading-relaxed text-muted" data-reveal>
-                {t.disclaimer}
+                {disclaimer}
             </p>
         </section>
     );

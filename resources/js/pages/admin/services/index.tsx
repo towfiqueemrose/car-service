@@ -135,9 +135,9 @@ function ServicesIndex({ services, filters, categories }: Props) {
             </form>
 
             <div className={cardClass}>
-                <div className="overflow-x-auto">
+                <div className="admin-no-scrollbar hidden overflow-x-auto xl:block">
                     <table className="w-full min-w-[820px] text-left">
-                        <thead className="bg-mist/60 text-[11px] tracking-[0.08em] text-muted uppercase">
+                        <thead className="bg-mist/60 text-xs tracking-[0.08em] text-muted uppercase">
                             <tr>
                                 <th className="px-4 py-3 font-semibold">
                                     Service
@@ -185,7 +185,7 @@ function ServicesIndex({ services, filters, categories }: Props) {
                                                 <p className="max-w-[280px] truncate text-sm font-semibold text-ink">
                                                     {service.title.en}
                                                 </p>
-                                                <p className="mt-0.5 font-mono text-[11px] text-muted">
+                                                <p className="mt-0.5 font-mono text-sm text-muted">
                                                     /{service.slug} · sort{' '}
                                                     {service.sortOrder}
                                                 </p>
@@ -198,7 +198,7 @@ function ServicesIndex({ services, filters, categories }: Props) {
                                     <td className="px-4 py-3 text-sm font-semibold whitespace-nowrap text-ink">
                                         ৳{service.priceFrom.toLocaleString()}
                                     </td>
-                                    <td className="px-4 py-3 text-xs text-muted">
+                                    <td className="px-4 py-3 text-sm text-muted">
                                         {service.estimatedTime.en}
                                     </td>
                                     <td className="px-4 py-3">
@@ -222,7 +222,7 @@ function ServicesIndex({ services, filters, categories }: Props) {
                                                         servicesEdit(service.id)
                                                             .url
                                                     }
-                                                    className="text-xs font-semibold text-brand hover:text-ink"
+                                                    className="text-sm font-semibold text-brand hover:text-ink"
                                                 >
                                                     Edit
                                                 </Link>
@@ -240,7 +240,7 @@ function ServicesIndex({ services, filters, categories }: Props) {
                                             ) : null}
                                             {!can('services.update') &&
                                             !can('services.delete') ? (
-                                                <span className="text-xs text-muted/60">
+                                                <span className="text-sm text-muted/60">
                                                     —
                                                 </span>
                                             ) : null}
@@ -251,6 +251,95 @@ function ServicesIndex({ services, filters, categories }: Props) {
                         </tbody>
                     </table>
                 </div>
+
+                <div className="divide-y divide-line xl:hidden">
+                    {services.data.length === 0 ? (
+                        <p className="px-4 py-10 text-center text-sm text-muted">
+                            No services match these filters.
+                        </p>
+                    ) : null}
+                    {services.data.map((service) => (
+                        <div key={service.id} className="p-4">
+                            <div className="flex items-start gap-3">
+                                {service.bannerImage ? (
+                                    <img
+                                        src={service.bannerImage}
+                                        alt=""
+                                        className="h-14 w-20 shrink-0 border border-line bg-mist object-cover"
+                                    />
+                                ) : null}
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-semibold break-words text-ink">
+                                        {service.title.en}
+                                    </p>
+                                    <p className="mt-0.5 font-mono text-sm break-all text-muted">
+                                        /{service.slug} · sort{' '}
+                                        {service.sortOrder}
+                                    </p>
+                                    <div className="mt-2">
+                                        <Badge
+                                            tone={
+                                                service.isActive
+                                                    ? 'green'
+                                                    : 'slate'
+                                            }
+                                        >
+                                            {service.isActive
+                                                ? 'Active'
+                                                : 'Inactive'}
+                                        </Badge>
+                                    </div>
+                                </div>
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+                                <div>
+                                    <dt className="text-muted">Category</dt>
+                                    <dd className="text-ink">
+                                        {service.category.en}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted">
+                                        Starting price
+                                    </dt>
+                                    <dd className="font-semibold text-ink">
+                                        ৳{service.priceFrom.toLocaleString()}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted">Duration</dt>
+                                    <dd className="text-ink">
+                                        {service.estimatedTime.en}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
+                                {can('services.update') ? (
+                                    <Link
+                                        href={servicesEdit(service.id).url}
+                                        className="text-sm font-semibold text-brand hover:text-ink"
+                                    >
+                                        Edit
+                                    </Link>
+                                ) : null}
+                                {can('services.delete') ? (
+                                    <DeleteButton
+                                        url={servicesDestroy(service.id).url}
+                                        title="Delete this service?"
+                                        description={`“${service.title.en}” will be removed from the website.`}
+                                    />
+                                ) : null}
+                                {!can('services.update') &&
+                                !can('services.delete') ? (
+                                    <span className="text-sm text-muted/60">
+                                        —
+                                    </span>
+                                ) : null}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
                 <Pagination paginator={services} />
             </div>
         </>

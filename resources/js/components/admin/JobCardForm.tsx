@@ -119,9 +119,9 @@ function Section({
     return (
         <section className={cardClass}>
             <div className="border-b border-line px-5 py-4">
-                <h2 className="headline text-lg text-ink">{title}</h2>
+                <h2 className="headline text-xl text-ink">{title}</h2>
                 {description ? (
-                    <p className="mt-1 text-xs text-muted">{description}</p>
+                    <p className="mt-1 text-sm text-muted">{description}</p>
                 ) : null}
             </div>
             <div className="space-y-5 p-5">{children}</div>
@@ -148,8 +148,20 @@ export function JobCardForm({
         card ? fromJobCard(card) : blankData(stages),
     );
     const { data, setData } = form;
-    const errorOf = (key: string): string | undefined =>
-        (form.errors as Record<string, string | undefined>)[key];
+    const jobCardErrors = form.errors as Record<string, string | undefined>;
+    const errorOf = (key: string): string | undefined => {
+        const direct = jobCardErrors[key];
+
+        if (direct) {
+            return direct;
+        }
+
+        if (key.endsWith('.bn') || key.endsWith('.en')) {
+            return jobCardErrors[key.slice(0, -3)];
+        }
+
+        return undefined;
+    };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -412,7 +424,7 @@ export function JobCardForm({
                             className="space-y-3 border border-line bg-mist/30 p-4"
                         >
                             <div className="flex items-center justify-between gap-3">
-                                <h3 className="text-sm font-semibold text-ink">
+                                <h3 className="text-base font-semibold text-ink">
                                     Task {index + 1}
                                 </h3>
                                 <button
@@ -425,7 +437,7 @@ export function JobCardForm({
                                             ),
                                         )
                                     }
-                                    className="cursor-pointer text-xs font-semibold text-red-600 hover:text-red-800"
+                                    className="cursor-pointer text-sm font-semibold text-red-600 hover:text-red-800"
                                 >
                                     Remove
                                 </button>
@@ -491,7 +503,7 @@ export function JobCardForm({
                                 { id: '', name: empty(), status: 'pending' },
                             ])
                         }
-                        className="cursor-pointer text-xs font-semibold text-brand hover:text-ink"
+                        className="cursor-pointer text-sm font-semibold text-brand hover:text-ink"
                     >
                         + Add task
                     </button>
@@ -516,7 +528,7 @@ export function JobCardForm({
 
             <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-end gap-3 border border-line bg-white/95 px-5 py-3 backdrop-blur">
                 {form.hasErrors ? (
-                    <p className="mr-auto text-xs font-semibold text-red-600">
+                    <p className="mr-auto text-sm font-semibold text-red-600">
                         Please fix the highlighted fields before saving.
                     </p>
                 ) : null}

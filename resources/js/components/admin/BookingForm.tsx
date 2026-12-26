@@ -25,6 +25,11 @@ export type AdminBooking = {
     adminNotes: string | null;
 };
 
+export type VehicleTypeOption = {
+    id: string;
+    label: Localized;
+};
+
 type BookingFormData = {
     name: string;
     phone: string;
@@ -59,7 +64,7 @@ export function BookingForm({
     booking: AdminBooking | null;
     services: { slug: string; title: Localized }[];
     statuses: string[];
-    vehicleTypes: string[];
+    vehicleTypes: VehicleTypeOption[];
     storeUrl: string;
     updateUrl?: string;
     cancelUrl: string;
@@ -69,7 +74,7 @@ export function BookingForm({
         phone: booking?.phone ?? '',
         email: booking?.email ?? '',
         car: booking?.car ?? '',
-        vehicleType: booking?.vehicleType ?? 'sedan',
+        vehicleType: booking?.vehicleType ?? vehicleTypes[0]?.id ?? 'sedan',
         serviceSlug: booking?.serviceSlug ?? '',
         preferredDate: booking?.preferredDate ?? '',
         slot: booking?.slot ?? '',
@@ -78,6 +83,20 @@ export function BookingForm({
         adminNotes: booking?.adminNotes ?? '',
     });
     const { data, setData } = form;
+    const vehicleOptions: VehicleTypeOption[] =
+        data.vehicleType &&
+        !vehicleTypes.some((option) => option.id === data.vehicleType)
+            ? [
+                  ...vehicleTypes,
+                  {
+                      id: data.vehicleType,
+                      label: {
+                          bn: data.vehicleType,
+                          en: data.vehicleType,
+                      },
+                  },
+              ]
+            : vehicleTypes;
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -93,7 +112,7 @@ export function BookingForm({
         <form onSubmit={submit} className="space-y-6">
             <section className={cardClass}>
                 <div className="border-b border-line px-5 py-4">
-                    <h2 className="headline text-lg text-ink">
+                    <h2 className="headline text-xl text-ink">
                         Customer & vehicle
                     </h2>
                 </div>
@@ -170,13 +189,9 @@ export function BookingForm({
                             }
                             className={inputClass}
                         >
-                            {vehicleTypes.map((type) => (
-                                <option key={type} value={type}>
-                                    {type === 'sedan'
-                                        ? 'Sedan / Hatchback'
-                                        : type === 'suv'
-                                          ? 'SUV / Crossover'
-                                          : 'Microbus / Commercial'}
+                            {vehicleOptions.map((option) => (
+                                <option key={option.id} value={option.id}>
+                                    {option.label.en}
                                 </option>
                             ))}
                         </select>
@@ -186,7 +201,7 @@ export function BookingForm({
 
             <section className={cardClass}>
                 <div className="border-b border-line px-5 py-4">
-                    <h2 className="headline text-lg text-ink">
+                    <h2 className="headline text-xl text-ink">
                         Schedule & service
                     </h2>
                 </div>
@@ -302,7 +317,7 @@ export function BookingForm({
 
             <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-end gap-3 border border-line bg-white/95 px-5 py-3 backdrop-blur">
                 {form.hasErrors ? (
-                    <p className="mr-auto text-xs font-semibold text-red-600">
+                    <p className="mr-auto text-sm font-semibold text-red-600">
                         Please fix the highlighted fields before saving.
                     </p>
                 ) : null}

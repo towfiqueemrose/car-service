@@ -1,9 +1,19 @@
 import { createInertiaApp } from '@inertiajs/react';
-
-const appName = import.meta.env.VITE_APP_NAME || 'Carvice';
+import { resolveBranding } from '@/lib/branding';
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} — ${appName}` : appName),
+    title: (title, page) => {
+        const props = page.props as {
+            branding?: unknown;
+            name?: string;
+        };
+        const appName =
+            resolveBranding(props.branding).name ||
+            (typeof props.name === 'string' && props.name.trim()) ||
+            'Carvice';
+
+        return title ? `${title} — ${appName}` : appName;
+    },
     progress: {
         color: '#ff4d14',
     },

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Support\Localized;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
@@ -24,7 +26,6 @@ class Product extends Model
         'discount_price',
         'vat_note',
         'stock_status',
-        'stock_count',
         'short_description',
         'images',
         'highlights',
@@ -55,7 +56,7 @@ class Product extends Model
             'price' => 'integer',
             'discount_price' => 'integer',
             'vat_note' => 'array',
-            'stock_count' => 'integer',
+            'stock_status' => 'string',
             'short_description' => 'array',
             'images' => 'array',
             'highlights' => 'array',
@@ -94,14 +95,119 @@ class Product extends Model
     }
 
     /**
+     * @return HasMany<StockNotification, $this>
+     */
+    public function stockNotifications(): HasMany
+    {
+        return $this->hasMany(StockNotification::class);
+    }
+
+    /**
      * @return array{bn: string, en: string}
      */
     public function localizedCategory(): array
     {
-        return [
+        return Localized::pair([
             'bn' => $this->category?->name_bn ?? '',
             'en' => $this->category?->name_en ?? '',
+        ]);
+    }
+
+    /**
+     * @return array{bn: string, en: string}
+     */
+    public function rawCategory(): array
+    {
+        return Localized::raw([
+            'bn' => $this->category?->name_bn ?? '',
+            'en' => $this->category?->name_en ?? '',
+        ]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function resolveImages(array $rows, bool $fallback): array
+    {
+        $resolver = $fallback ? 'pair' : 'raw';
+
+        return array_map(fn (array $image): array => [
+            'src' => (string) ($image['src'] ?? ''),
+            'alt' => Localized::$resolver($image['alt'] ?? ''),
+        ], $rows);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function resolveSpecs(array $rows, bool $fallback): array
+    {
+        $resolver = $fallback ? 'pair' : 'raw';
+
+        return array_map(fn (array $spec): array => [
+            'label' => Localized::$resolver($spec['label'] ?? ''),
+            'value' => Localized::$resolver($spec['value'] ?? ''),
+        ], $rows);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolvePolicy(mixed $policy, bool $fallback): array
+    {
+        $policy = is_array($policy) ? $policy : [];
+        $points = is_array($policy['points'] ?? null) ? $policy['points'] : [];
+
+        $method = $fallback ? 'pair' : 'raw';
+
+        return [
+            'title' => Localized::$method($policy['title'] ?? ''),
+            'points' => $fallback ? Localized::pairs($points) : Localized::raws($points),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolveFulfillment(mixed $fulfillment, bool $fallback): array
+    {
+        $fulfillment = is_array($fulfillment) ? $fulfillment : [];
+        $method = $fallback ? 'pair' : 'raw';
+        $delivery = is_array($fulfillment['delivery'] ?? null) ? $fulfillment['delivery'] : [];
+        $fitting = is_array($fulfillment['fitting'] ?? null) ? $fulfillment['fitting'] : [];
+
+        $resolved = [
+            'delivery' => [
+                'charge' => (int) ($delivery['charge'] ?? 0),
+                'eta' => Localized::$method($delivery['eta'] ?? ''),
+                'note' => Localized::$method($delivery['note'] ?? ''),
+            ],
+            'fitting' => [
+                'charge' => (int) ($fitting['charge'] ?? 0),
+                'time' => Localized::$method($fitting['time'] ?? ''),
+                'note' => Localized::$method($fitting['note'] ?? ''),
+            ],
+        ];
+
+        return $resolved;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function resolveReviews(bool $fallback): array
+    {
+        $method = $fallback ? 'pair' : 'raw';
+
+        return array_map(fn (array $review): array => [
+            'name' => Localized::$method($review['name'] ?? ''),
+            'car' => Localized::$method($review['car'] ?? ''),
+            'rating' => (int) ($review['rating'] ?? 0),
+            'date' => (string) ($review['date'] ?? ''),
+            'comment' => Localized::$method($review['comment'] ?? ''),
+        ], $this->reviews ?? []);
     }
 
     /**
@@ -114,16 +220,15 @@ class Product extends Model
 
         return [
             'slug' => $this->slug,
-            'name' => $this->name,
+            'name' => Localized::pair($this->name),
             'brand' => $this->brand?->name ?? '',
             'sku' => $this->sku,
             'category' => $this->localizedCategory(),
             'price' => $this->price,
             'discountPrice' => $this->discount_price,
             'stockStatus' => $this->stock_status,
-            'stockCount' => $this->stock_count,
             'image' => $first['src'] ?? '',
-            'imageAlt' => $first['alt'] ?? $this->name,
+            'imageAlt' => Localized::pair($first['alt'] ?? $this->name),
             'rating' => [
                 'average' => $this->rating_average,
                 'count' => $this->rating_count,
@@ -132,38 +237,47 @@ class Product extends Model
     }
 
     /**
+     * @return list<array<string, mixed>>
+     */
+    public function toPublicReviews(): array
+    {
+        return $this->resolveReviews(true);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toDetail(): array
     {
+        $rating = [
+            'average' => $this->rating_average,
+            'count' => $this->rating_count,
+        ];
+
         return [
             'slug' => $this->slug,
-            'name' => $this->name,
+            'name' => Localized::pair($this->name),
             'brand' => $this->brand?->name ?? '',
             'sku' => $this->sku,
             'category' => $this->localizedCategory(),
             'price' => $this->price,
             'discountPrice' => $this->discount_price,
-            'vatNote' => $this->vat_note ?? ['bn' => '', 'en' => ''],
+            'vatNote' => Localized::pair($this->vat_note),
             'stockStatus' => $this->stock_status,
-            'stockCount' => $this->stock_count,
-            'shortDescription' => $this->short_description ?? ['bn' => '', 'en' => ''],
-            'images' => $this->images ?? [],
-            'highlights' => $this->highlights ?? [],
-            'description' => $this->description ?? [],
-            'specs' => $this->specs ?? [],
-            'warranty' => $this->warranty ?? ['title' => ['bn' => '', 'en' => ''], 'points' => []],
-            'returns' => $this->returns ?? ['title' => ['bn' => '', 'en' => ''], 'points' => []],
-            'fulfillment' => $this->fulfillment ?? [],
-            'rating' => [
-                'average' => $this->rating_average,
-                'count' => $this->rating_count,
-            ],
-            'reviews' => $this->reviews ?? [],
+            'shortDescription' => Localized::pair($this->short_description),
+            'images' => $this->resolveImages($this->images ?? [], true),
+            'highlights' => Localized::pairs($this->highlights ?? []),
+            'description' => Localized::pairs($this->description ?? []),
+            'specs' => $this->resolveSpecs($this->specs ?? [], true),
+            'warranty' => $this->resolvePolicy($this->warranty, true),
+            'returns' => $this->resolvePolicy($this->returns, true),
+            'fulfillment' => $this->resolveFulfillment($this->fulfillment, true),
+            'rating' => $rating,
+            'reviews' => $this->resolveReviews(true),
             'relatedSlugs' => $this->related_slugs ?? [],
             'frequentlyBought' => $this->frequently_bought ?? [],
-            'metaTitle' => $this->meta_title ?? ['bn' => '', 'en' => ''],
-            'metaDescription' => $this->meta_description ?? ['bn' => '', 'en' => ''],
+            'metaTitle' => Localized::pair($this->meta_title),
+            'metaDescription' => Localized::pair($this->meta_description),
         ];
     }
 
@@ -178,27 +292,26 @@ class Product extends Model
             'sku' => $this->sku,
             'categoryId' => $this->category_id,
             'brandId' => $this->brand_id,
-            'name' => $this->name,
+            'name' => Localized::raw($this->name),
             'price' => $this->price,
             'discountPrice' => $this->discount_price,
-            'vatNote' => $this->vat_note ?? ['bn' => '', 'en' => ''],
+            'vatNote' => Localized::raw($this->vat_note),
             'stockStatus' => $this->stock_status,
-            'stockCount' => $this->stock_count,
-            'shortDescription' => $this->short_description ?? ['bn' => '', 'en' => ''],
-            'images' => $this->images ?? [],
-            'highlights' => $this->highlights ?? [],
-            'description' => $this->description ?? [],
-            'specs' => $this->specs ?? [],
-            'warranty' => $this->warranty ?? ['title' => ['bn' => '', 'en' => ''], 'points' => []],
-            'returns' => $this->returns ?? ['title' => ['bn' => '', 'en' => ''], 'points' => []],
-            'fulfillment' => $this->fulfillment ?? [],
+            'shortDescription' => Localized::raw($this->short_description),
+            'images' => $this->resolveImages($this->images ?? [], false),
+            'highlights' => Localized::raws($this->highlights ?? []),
+            'description' => Localized::raws($this->description ?? []),
+            'specs' => $this->resolveSpecs($this->specs ?? [], false),
+            'warranty' => $this->resolvePolicy($this->warranty, false),
+            'returns' => $this->resolvePolicy($this->returns, false),
+            'fulfillment' => $this->resolveFulfillment($this->fulfillment, false),
             'ratingAverage' => $this->rating_average,
             'ratingCount' => $this->rating_count,
-            'reviews' => $this->reviews ?? [],
+            'reviews' => $this->resolveReviews(false),
             'relatedSlugs' => $this->related_slugs ?? [],
             'frequentlyBought' => $this->frequently_bought ?? [],
-            'metaTitle' => $this->meta_title ?? ['bn' => '', 'en' => ''],
-            'metaDescription' => $this->meta_description ?? ['bn' => '', 'en' => ''],
+            'metaTitle' => Localized::raw($this->meta_title),
+            'metaDescription' => Localized::raw($this->meta_description),
             'fitmentAvailable' => $this->fitment_available,
             'soldCount' => $this->sold_count,
             'isActive' => $this->is_active,
@@ -217,13 +330,12 @@ class Product extends Model
             'id' => $this->id,
             'slug' => $this->slug,
             'sku' => $this->sku,
-            'name' => $this->name,
+            'name' => Localized::pair($this->name),
             'brand' => $this->brand?->name ?? '',
             'category' => $this->localizedCategory(),
             'price' => $this->price,
             'discountPrice' => $this->discount_price,
             'stockStatus' => $this->stock_status,
-            'stockCount' => $this->stock_count,
             'fitmentAvailable' => $this->fitment_available,
             'isActive' => $this->is_active,
             'soldCount' => $this->sold_count,

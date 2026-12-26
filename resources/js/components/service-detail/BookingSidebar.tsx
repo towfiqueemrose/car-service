@@ -8,8 +8,14 @@ import {
 import { formatTaka } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { serviceDetailCopy } from '@/lib/serviceDetailCopy';
+import {
+    DEFAULT_TRUST_ICONS,
+    localizedText,
+    SERVICE_PAGE_ICON_COMPONENTS,
+} from '@/lib/servicePageSettings';
 import type { PricingRow, ServiceDetail, VehicleId } from '@/lib/serviceTypes';
 import { booking } from '@/routes';
+import { useServicePageSettings } from './ServicePageContent';
 
 type BookingSidebarProps = {
     service: ServiceDetail;
@@ -18,8 +24,6 @@ type BookingSidebarProps = {
     onSelect: (id: VehicleId) => void;
 };
 
-const trustIcons = [ShieldIcon, CheckIcon, ClockIcon] as const;
-
 export function BookingSidebar({
     service,
     rows,
@@ -27,9 +31,38 @@ export function BookingSidebar({
     onSelect,
 }: BookingSidebarProps) {
     const { lang } = useLanguage();
+    const settings = useServicePageSettings();
     const copy = serviceDetailCopy[lang];
-    const t = copy.sidebar;
-    const vehicleLabels = copy.vehicleShort;
+    const base = copy.sidebar;
+    const sidebar = settings.sidebar;
+    const t = {
+        ...base,
+        eyebrow: localizedText(sidebar?.eyebrow, lang, base.eyebrow),
+        startingFrom: localizedText(
+            sidebar?.startingFrom,
+            lang,
+            base.startingFrom,
+        ),
+        warranty: localizedText(sidebar?.warranty, lang, base.warranty),
+        vehicleLabel: localizedText(
+            sidebar?.vehicleLabel,
+            lang,
+            base.vehicleLabel,
+        ),
+        cta: localizedText(sidebar?.cta, lang, base.cta),
+        note: localizedText(sidebar?.note, lang, base.note),
+    };
+    const trustItems = sidebar?.trust?.length
+        ? sidebar.trust
+              .map((item) => ({
+                  icon: item.icon,
+                  text: localizedText(item.text, lang, ''),
+              }))
+              .filter((item) => item.text !== '')
+        : base.trust.map((text, index) => ({
+              icon: DEFAULT_TRUST_ICONS[index] ?? 'check',
+              text,
+          }));
 
     const activeRow = rows.find((row) => row.id === selected) ?? rows[0];
     const price = activeRow?.price ?? service.priceFrom;
@@ -106,7 +139,7 @@ export function BookingSidebar({
                                     onChange={() => onSelect(row.id)}
                                     className="sr-only"
                                 />
-                                {vehicleLabels[row.id]}
+                                {row.label[lang]}
                             </label>
                         );
                     })}
@@ -128,12 +161,13 @@ export function BookingSidebar({
             </p>
 
             <ul className="mt-5 space-y-2.5 border-t border-line pt-5">
-                {t.trust.map((point, index) => {
-                    const Icon = trustIcons[index] ?? CheckIcon;
+                {trustItems.map((item, index) => {
+                    const Icon =
+                        SERVICE_PAGE_ICON_COMPONENTS[item.icon] ?? CheckIcon;
 
                     return (
                         <li
-                            key={point}
+                            key={`${item.icon}-${index}`}
                             className="flex items-start gap-2.5 text-sm text-ink/85"
                         >
                             <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center bg-brand-soft text-brand">
@@ -142,7 +176,7 @@ export function BookingSidebar({
                                     aria-hidden="true"
                                 />
                             </span>
-                            {point}
+                            {item.text}
                         </li>
                     );
                 })}

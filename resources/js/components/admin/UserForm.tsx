@@ -83,7 +83,7 @@ export function UserForm({
         <form onSubmit={submit} className="max-w-4xl space-y-6">
             <section className={cardClass}>
                 <div className="border-b border-line px-5 py-4">
-                    <h2 className="headline text-lg text-ink">
+                    <h2 className="headline text-xl text-ink">
                         Account details
                     </h2>
                 </div>
@@ -135,10 +135,10 @@ export function UserForm({
 
             <section className={cardClass}>
                 <div className="border-b border-line px-5 py-4">
-                    <h2 className="headline text-lg text-ink">
+                    <h2 className="headline text-xl text-ink">
                         Roles & access
                     </h2>
-                    <p className="mt-1 text-xs text-muted">
+                    <p className="mt-1 text-sm text-muted">
                         Roles decide which admin sections this user can open.
                         Leave all unchecked for a customer account with no admin
                         access. Super Admin bypasses every permission.
@@ -174,17 +174,17 @@ export function UserForm({
                                     <span className="min-w-0">
                                         <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
                                             {role.name}
-                                            <span className="font-mono text-[10px] font-normal text-muted">
+                                            <span className="font-mono text-sm font-normal text-muted">
                                                 {role.slug}
                                             </span>
                                         </span>
                                         {role.description ? (
-                                            <span className="mt-1 block text-xs leading-relaxed text-muted">
+                                            <span className="mt-1 block text-sm leading-relaxed text-muted">
                                                 {role.description}
                                             </span>
                                         ) : null}
                                         {lockedSelf ? (
-                                            <span className="mt-1 block text-[11px] font-semibold text-brand">
+                                            <span className="mt-1 block text-sm font-semibold text-brand">
                                                 Your own super admin role cannot
                                                 be removed.
                                             </span>
@@ -195,12 +195,12 @@ export function UserForm({
                         })}
                     </div>
                     {form.errors.roles ? (
-                        <p className="mt-2 text-xs text-red-600">
+                        <p className="mt-2 text-sm text-red-600">
                             {form.errors.roles}
                         </p>
                     ) : null}
                     {data.roles.length === 0 ? (
-                        <p className="mt-3 border border-dashed border-line px-3 py-2 text-xs text-muted">
+                        <p className="mt-3 border border-dashed border-line px-3 py-2 text-sm text-muted">
                             No role selected — this account will be saved as a
                             customer and cannot sign in to the admin console.
                         </p>
@@ -210,11 +210,11 @@ export function UserForm({
 
             <section className={cardClass}>
                 <div className="border-b border-line px-5 py-4">
-                    <h2 className="headline text-lg text-ink">
+                    <h2 className="headline text-xl text-ink">
                         {user ? 'Change password' : 'Password'}
                     </h2>
                     {user ? (
-                        <p className="mt-1 text-xs text-muted">
+                        <p className="mt-1 text-sm text-muted">
                             Leave these blank to keep the current password.
                         </p>
                     ) : null}
@@ -259,7 +259,7 @@ export function UserForm({
 
             <div className="flex flex-wrap items-center justify-end gap-3">
                 {form.hasErrors ? (
-                    <p className="mr-auto text-xs font-semibold text-red-600">
+                    <p className="mr-auto text-sm font-semibold text-red-600">
                         Please fix the highlighted fields before saving.
                     </p>
                 ) : null}

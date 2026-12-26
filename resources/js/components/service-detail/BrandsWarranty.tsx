@@ -1,7 +1,9 @@
 import { CheckIcon } from '@/components/icons';
 import { useLanguage } from '@/lib/i18n';
 import { serviceDetailCopy } from '@/lib/serviceDetailCopy';
+import { localizedText } from '@/lib/servicePageSettings';
 import type { WarrantyPolicy } from '@/lib/serviceTypes';
+import { useServicePageSettings } from './ServicePageContent';
 
 type BrandsWarrantyProps = {
     brands: string[];
@@ -10,7 +12,13 @@ type BrandsWarrantyProps = {
 
 export function BrandsWarranty({ brands, policy }: BrandsWarrantyProps) {
     const { lang } = useLanguage();
+    const settings = useServicePageSettings();
     const t = serviceDetailCopy[lang].brands;
+    const warrantyNote = localizedText(
+        settings.brands?.warrantyNote,
+        lang,
+        t.warrantyNote,
+    );
 
     return (
         <section aria-labelledby="brands-title">
@@ -69,7 +77,7 @@ export function BrandsWarranty({ brands, policy }: BrandsWarrantyProps) {
                         ))}
                     </ul>
                     <p className="mt-5 text-xs leading-relaxed text-muted">
-                        {t.warrantyNote}
+                        {warrantyNote}
                     </p>
                 </aside>
             </div>

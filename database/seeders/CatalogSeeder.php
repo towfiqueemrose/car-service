@@ -60,7 +60,6 @@ class CatalogSeeder extends Seeder
                     'discount_price' => $product['discountPrice'],
                     'vat_note' => $product['vatNote'],
                     'stock_status' => $product['stockStatus'],
-                    'stock_count' => $product['stockCount'],
                     'short_description' => $product['shortDescription'],
                     'images' => $product['images'],
                     'highlights' => $product['highlights'],

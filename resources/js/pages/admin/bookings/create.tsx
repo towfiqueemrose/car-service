@@ -1,7 +1,10 @@
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
-import { BookingForm } from '@/components/admin/BookingForm';
+import {
+    BookingForm,
+    type VehicleTypeOption,
+} from '@/components/admin/BookingForm';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import type { Localized } from '@/lib/adminTypes';
 import {
@@ -12,7 +15,7 @@ import {
 type Props = {
     services: { slug: string; title: Localized }[];
     statuses: string[];
-    vehicleTypes: string[];
+    vehicleTypes: VehicleTypeOption[];
 };
 
 function BookingCreate({ services, statuses, vehicleTypes }: Props) {

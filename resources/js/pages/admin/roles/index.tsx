@@ -40,9 +40,9 @@ function RolesIndex({ roles }: Props) {
             />
 
             <div className={cardClass}>
-                <div className="overflow-x-auto">
+                <div className="admin-no-scrollbar hidden overflow-x-auto xl:block">
                     <table className="w-full min-w-[820px] text-left">
-                        <thead className="bg-mist/60 text-[11px] tracking-[0.08em] text-muted uppercase">
+                        <thead className="bg-mist/60 text-xs tracking-[0.08em] text-muted uppercase">
                             <tr>
                                 <th className="px-4 py-3 font-semibold">
                                     Role
@@ -83,11 +83,11 @@ function RolesIndex({ roles }: Props) {
                                                 </Badge>
                                             ) : null}
                                         </p>
-                                        <p className="mt-0.5 font-mono text-[11px] text-muted">
+                                        <p className="mt-0.5 font-mono text-sm text-muted">
                                             {role.slug}
                                         </p>
                                     </td>
-                                    <td className="max-w-[340px] px-4 py-3 text-xs leading-relaxed text-muted">
+                                    <td className="max-w-[340px] px-4 py-3 text-sm leading-relaxed text-muted">
                                         {role.description || '—'}
                                     </td>
                                     <td className="px-4 py-3">
@@ -111,7 +111,7 @@ function RolesIndex({ roles }: Props) {
                                                     href={
                                                         rolesEdit(role.id).url
                                                     }
-                                                    className="text-xs font-semibold text-brand hover:text-ink"
+                                                    className="text-sm font-semibold text-brand hover:text-ink"
                                                 >
                                                     Edit
                                                 </Link>
@@ -120,7 +120,7 @@ function RolesIndex({ roles }: Props) {
                                                 role.isSystem ||
                                                 role.usersCount > 0 ? (
                                                     <span
-                                                        className="text-xs text-muted/50"
+                                                        className="text-sm text-muted/50"
                                                         title={
                                                             role.isSystem
                                                                 ? 'System roles cannot be deleted.'
@@ -143,7 +143,7 @@ function RolesIndex({ roles }: Props) {
                                             ) : null}
                                             {!can('roles.update') &&
                                             !can('roles.delete') ? (
-                                                <span className="text-xs text-muted/60">
+                                                <span className="text-sm text-muted/60">
                                                     —
                                                 </span>
                                             ) : null}
@@ -153,6 +153,81 @@ function RolesIndex({ roles }: Props) {
                             ))}
                         </tbody>
                     </table>
+                </div>
+
+                <div className="divide-y divide-line xl:hidden">
+                    {roles.length === 0 ? (
+                        <p className="px-4 py-10 text-center text-sm text-muted">
+                            No roles configured yet.
+                        </p>
+                    ) : null}
+                    {roles.map((role) => (
+                        <div key={role.id} className="p-4">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm font-semibold text-ink">
+                                    {role.name}
+                                </p>
+                                {role.isSystem ? (
+                                    <Badge tone="brand">System</Badge>
+                                ) : null}
+                            </div>
+                            <p className="mt-0.5 font-mono text-sm text-muted">
+                                {role.slug}
+                            </p>
+                            {role.description ? (
+                                <p className="mt-2 text-sm leading-relaxed text-muted">
+                                    {role.description}
+                                </p>
+                            ) : null}
+                            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                                <Badge tone={role.isSystem ? 'brand' : 'blue'}>
+                                    {role.isSystem
+                                        ? 'All permissions'
+                                        : `${role.permissionsCount} permissions`}
+                                </Badge>
+                                <Badge tone="slate">
+                                    {role.usersCount}{' '}
+                                    {role.usersCount === 1 ? 'user' : 'users'}
+                                </Badge>
+                            </div>
+                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
+                                {can('roles.update') ? (
+                                    <Link
+                                        href={rolesEdit(role.id).url}
+                                        className="text-sm font-semibold text-brand hover:text-ink"
+                                    >
+                                        Edit
+                                    </Link>
+                                ) : null}
+                                {can('roles.delete') ? (
+                                    role.isSystem || role.usersCount > 0 ? (
+                                        <span
+                                            className="text-sm text-muted/50"
+                                            title={
+                                                role.isSystem
+                                                    ? 'System roles cannot be deleted.'
+                                                    : 'Reassign users before deleting this role.'
+                                            }
+                                        >
+                                            Delete
+                                        </span>
+                                    ) : (
+                                        <DeleteButton
+                                            url={rolesDestroy(role.id).url}
+                                            title="Delete this role?"
+                                            description={`“${role.name}” will be removed. No users are assigned to it.`}
+                                        />
+                                    )
+                                ) : null}
+                                {!can('roles.update') &&
+                                !can('roles.delete') ? (
+                                    <span className="text-sm text-muted/60">
+                                        —
+                                    </span>
+                                ) : null}
+                            </div>
+                        </div>
+                    ))}
                 </div>
             </div>
         </>

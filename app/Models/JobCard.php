@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Localized;
 use Database\Factories\JobCardFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -153,12 +154,16 @@ class JobCard extends Model
             'checkInAt' => $checkIn,
             'eta' => $this->eta?->toIso8601String(),
             'advisor' => [
-                'name' => $this->advisor_name,
-                'role' => $this->advisor_role,
+                'name' => Localized::pair($this->advisor_name),
+                'role' => Localized::pair($this->advisor_role),
                 'phone' => $this->advisor_phone ?? '',
             ],
             'estimateId' => $this->estimate_id,
-            'tasks' => $this->tasks ?? [],
+            'tasks' => array_map(fn (array $task): array => [
+                'id' => (string) ($task['id'] ?? ''),
+                'name' => Localized::pair($task['name'] ?? ''),
+                'status' => (string) ($task['status'] ?? 'pending'),
+            ], $this->tasks ?? []),
         ];
     }
 
@@ -179,11 +184,15 @@ class JobCard extends Model
             'status' => $this->status,
             'checkInAt' => $this->check_in_at?->format('Y-m-d\TH:i'),
             'eta' => $this->eta?->format('Y-m-d\TH:i'),
-            'advisorName' => $this->advisor_name,
-            'advisorRole' => $this->advisor_role,
+            'advisorName' => Localized::raw($this->advisor_name),
+            'advisorRole' => Localized::raw($this->advisor_role),
             'advisorPhone' => $this->advisor_phone,
             'estimateId' => $this->estimate_id,
-            'tasks' => $this->tasks ?? [],
+            'tasks' => array_map(fn (array $task): array => [
+                'id' => (string) ($task['id'] ?? ''),
+                'name' => Localized::raw($task['name'] ?? ''),
+                'status' => (string) ($task['status'] ?? 'pending'),
+            ], $this->tasks ?? []),
             'notes' => $this->notes,
         ];
     }

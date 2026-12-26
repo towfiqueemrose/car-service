@@ -1,5 +1,5 @@
-import { Link } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { Link, useForm } from '@inertiajs/react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
     ArrowRightIcon,
     ArrowUpRightIcon,
@@ -13,7 +13,6 @@ import {
 } from '@/components/icons';
 import { formatNumber, formatTaka } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
-import { productDetailCopy } from '@/lib/productDetailCopy';
 import {
     discountPercent,
     effectivePrice,
@@ -23,6 +22,8 @@ import {
 } from '@/lib/productTypes';
 import { useShop, type CartProductInput } from '@/lib/shopStore';
 import { booking } from '@/routes';
+import { notify as shopNotify } from '@/routes/shop';
+import { useProductPageCopy } from './ProductPageContent';
 
 const stockBadgeClass: Record<StockStatus, string> = {
     in_stock: 'border-emerald-200 bg-emerald-50 text-emerald-700',
@@ -38,14 +39,23 @@ const stockDotClass: Record<StockStatus, string> = {
 
 export function ProductSummary({ product }: { product: ProductDetail }) {
     const { lang } = useLanguage();
-    const copy = productDetailCopy[lang];
+    const copy = useProductPageCopy();
     const t = copy.summary;
     const { addItem, openCart, toggleWishlist, isWishlisted } = useShop();
 
     const [qty, setQty] = useState(1);
     const [fulfillment, setFulfillment] = useState<FulfillmentType>('delivery');
     const [added, setAdded] = useState(false);
+    const notifyForm = useForm({ email: '' });
     const timerRef = useRef<number | null>(null);
+
+    const submitNotify = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        notifyForm.post(shopNotify(product.slug).url, {
+            preserveScroll: true,
+            onSuccess: () => notifyForm.reset('email'),
+        });
+    };
 
     useEffect(() => {
         return () => {
@@ -56,10 +66,7 @@ export function ProductSummary({ product }: { product: ProductDetail }) {
     }, []);
 
     const inStock = product.stockStatus !== 'out_of_stock';
-    const maxQty =
-        product.stockStatus === 'low_stock' && product.stockCount > 0
-            ? product.stockCount
-            : 10;
+    const maxQty = 10;
     const price = effectivePrice(product);
     const percent = discountPercent(product);
     const wishlisted = isWishlisted(product.slug);
@@ -139,15 +146,6 @@ export function ProductSummary({ product }: { product: ProductDetail }) {
                 </span>
             </div>
 
-            {product.stockStatus === 'low_stock' && product.stockCount > 0 ? (
-                <p className="mt-2 text-xs font-medium text-amber-700">
-                    {t.onlyLeft.replace(
-                        '{count}',
-                        formatNumber(product.stockCount, lang),
-                    )}
-                </p>
-            ) : null}
-
             <p className="mt-4 text-[15px] leading-relaxed text-muted">
                 {product.shortDescription[lang]}
             </p>
@@ -172,46 +170,49 @@ export function ProductSummary({ product }: { product: ProductDetail }) {
             </div>
             <p className="mt-1.5 text-xs text-muted">{product.vatNote[lang]}</p>
 
-            <div className="mt-6">
-                <label htmlFor="product-qty" className="field-label">
-                    {t.quantity}
-                </label>
-                <div className="inline-flex h-11 items-stretch border border-line bg-white">
-                    <button
-                        type="button"
-                        onClick={() =>
-                            setQty((value) => Math.max(1, value - 1))
-                        }
-                        disabled={!inStock || qty <= 1}
-                        aria-label={t.decreaseQty}
-                        className="flex w-11 cursor-pointer items-center justify-center text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                        <MinusIcon className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <input
-                        id="product-qty"
-                        name="quantity"
-                        type="text"
-                        inputMode="numeric"
-                        value={qty}
-                        disabled={!inStock}
-                        onChange={(event) => handleQtyInput(event.target.value)}
-                        aria-label={t.quantity}
-                        className="w-12 border-x border-line bg-white text-center font-en text-sm font-semibold text-ink outline-none disabled:bg-mist/50"
-                    />
-                    <button
-                        type="button"
-                        onClick={() =>
-                            setQty((value) => Math.min(maxQty, value + 1))
-                        }
-                        disabled={!inStock || qty >= maxQty}
-                        aria-label={t.increaseQty}
-                        className="flex w-11 cursor-pointer items-center justify-center text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                        <PlusIcon className="h-4 w-4" aria-hidden="true" />
-                    </button>
+            {inStock ? (
+                <div className="mt-6">
+                    <label htmlFor="product-qty" className="field-label">
+                        {t.quantity}
+                    </label>
+                    <div className="inline-flex h-11 items-stretch border border-line bg-white">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setQty((value) => Math.max(1, value - 1))
+                            }
+                            disabled={qty <= 1}
+                            aria-label={t.decreaseQty}
+                            className="flex w-11 cursor-pointer items-center justify-center text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            <MinusIcon className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <input
+                            id="product-qty"
+                            name="quantity"
+                            type="text"
+                            inputMode="numeric"
+                            value={qty}
+                            onChange={(event) =>
+                                handleQtyInput(event.target.value)
+                            }
+                            aria-label={t.quantity}
+                            className="w-12 border-x border-line bg-white text-center font-en text-sm font-semibold text-ink outline-none disabled:bg-mist/50"
+                        />
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setQty((value) => Math.min(maxQty, value + 1))
+                            }
+                            disabled={qty >= maxQty}
+                            aria-label={t.increaseQty}
+                            className="flex w-11 cursor-pointer items-center justify-center text-ink transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            <PlusIcon className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    </div>
                 </div>
-            </div>
+            ) : null}
 
             {!inStock ? (
                 <p className="mt-4 border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">
@@ -219,29 +220,81 @@ export function ProductSummary({ product }: { product: ProductDetail }) {
                 </p>
             ) : null}
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <button
-                    type="button"
-                    onClick={handleAdd}
-                    disabled={!inStock}
-                    className="btn btn-primary group w-full disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                    <CartIcon className="h-4 w-4" aria-hidden="true" />
-                    {t.addToCart}
-                </button>
-                <button
-                    type="button"
-                    onClick={handleBuyNow}
-                    disabled={!inStock}
-                    className="btn btn-dark group w-full disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                    {t.buyNow}
-                    <ArrowRightIcon
-                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
-                        aria-hidden="true"
-                    />
-                </button>
-            </div>
+            {!inStock ? (
+                <div className="mt-4 border border-line bg-mist/40 p-4">
+                    <p className="text-sm font-semibold text-ink">
+                        {t.notifyTitle}
+                    </p>
+                    {notifyForm.recentlySuccessful ? (
+                        <p
+                            role="status"
+                            className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-emerald-700"
+                        >
+                            <CheckIcon
+                                className="h-4 w-4 shrink-0"
+                                aria-hidden="true"
+                            />
+                            {t.notifySuccess}
+                        </p>
+                    ) : (
+                        <form
+                            onSubmit={submitNotify}
+                            className="mt-3 flex flex-col gap-2 sm:flex-row"
+                        >
+                            <input
+                                type="email"
+                                required
+                                value={notifyForm.data.email}
+                                onChange={(event) =>
+                                    notifyForm.setData(
+                                        'email',
+                                        event.target.value,
+                                    )
+                                }
+                                placeholder={t.notifyPlaceholder}
+                                aria-label={t.notifyPlaceholder}
+                                className="h-11 min-w-0 flex-1 border border-line bg-white px-3 text-sm text-ink transition-colors outline-none placeholder:text-muted/50 focus:border-brand"
+                            />
+                            <button
+                                type="submit"
+                                disabled={notifyForm.processing}
+                                className="btn btn-primary h-11 shrink-0 px-4"
+                            >
+                                {notifyForm.processing
+                                    ? 'Sending…'
+                                    : t.notifyButton}
+                            </button>
+                        </form>
+                    )}
+                    {notifyForm.errors.email ? (
+                        <p className="mt-2 text-sm text-red-600">
+                            {notifyForm.errors.email}
+                        </p>
+                    ) : null}
+                </div>
+            ) : (
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                    <button
+                        type="button"
+                        onClick={handleAdd}
+                        className="btn btn-primary group w-full"
+                    >
+                        <CartIcon className="h-4 w-4" aria-hidden="true" />
+                        {t.addToCart}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleBuyNow}
+                        className="btn btn-dark group w-full"
+                    >
+                        {t.buyNow}
+                        <ArrowRightIcon
+                            className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                            aria-hidden="true"
+                        />
+                    </button>
+                </div>
+            )}
 
             <button
                 type="button"

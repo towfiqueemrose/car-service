@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Support\Localized;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,11 +15,13 @@ class CategoryController extends Controller
     {
         $data = $request->validate($this->rules());
 
+        $name = Localized::raw($data['name']);
+
         Category::query()->create([
             'type' => $data['type'],
             'slug' => $data['slug'],
-            'name_bn' => $data['name']['bn'],
-            'name_en' => $data['name']['en'],
+            'name_bn' => $name['bn'],
+            'name_en' => $name['en'],
             'sort_order' => $data['sortOrder'] ?? 0,
         ]);
 
@@ -29,11 +32,13 @@ class CategoryController extends Controller
     {
         $data = $request->validate($this->rules($category));
 
+        $name = Localized::raw($data['name']);
+
         $category->update([
             'type' => $data['type'],
             'slug' => $data['slug'],
-            'name_bn' => $data['name']['bn'],
-            'name_en' => $data['name']['en'],
+            'name_bn' => $name['bn'],
+            'name_en' => $name['en'],
             'sort_order' => $data['sortOrder'] ?? 0,
         ]);
 
@@ -66,9 +71,9 @@ class CategoryController extends Controller
                 'max:120',
                 Rule::unique('categories', 'slug')->where('type', (string) request('type'))->ignore($id),
             ],
-            'name' => ['required', 'array'],
-            'name.bn' => ['required', 'string', 'max:255'],
-            'name.en' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'array', Localized::atLeastOne('Enter the category name in Bangla or English.')],
+            'name.bn' => ['nullable', 'string', 'max:255'],
+            'name.en' => ['nullable', 'string', 'max:255'],
             'sortOrder' => ['nullable', 'integer', 'min:0'],
         ];
     }

@@ -129,9 +129,9 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
             </form>
 
             <div className={cardClass}>
-                <div className="overflow-x-auto">
+                <div className="admin-no-scrollbar hidden overflow-x-auto xl:block">
                     <table className="w-full min-w-[920px] text-left">
-                        <thead className="bg-mist/60 text-[11px] tracking-[0.08em] text-muted uppercase">
+                        <thead className="bg-mist/60 text-xs tracking-[0.08em] text-muted uppercase">
                             <tr>
                                 <th className="px-4 py-3 font-semibold">
                                     Reference
@@ -167,10 +167,10 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
                             {bookings.data.map((booking) => (
                                 <tr key={booking.id} className="align-middle">
                                     <td className="px-4 py-3">
-                                        <p className="font-mono text-xs font-semibold text-ink">
+                                        <p className="font-mono text-sm font-semibold text-ink">
                                             {booking.reference}
                                         </p>
-                                        <p className="mt-1 text-[11px] text-muted">
+                                        <p className="mt-1 text-sm text-muted">
                                             {booking.createdAt}
                                         </p>
                                     </td>
@@ -179,7 +179,7 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
                                             {booking.name}
                                         </p>
                                         <p
-                                            className="text-xs text-muted"
+                                            className="text-sm text-muted"
                                             dir="ltr"
                                         >
                                             {booking.phone}
@@ -189,13 +189,13 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
                                         <p className="text-sm text-ink">
                                             {booking.car}
                                         </p>
-                                        <p className="mt-0.5 text-xs text-muted">
+                                        <p className="mt-0.5 text-sm text-muted">
                                             {booking.serviceTitle?.en ??
                                                 booking.serviceSlug ??
                                                 'No service selected'}
                                         </p>
                                     </td>
-                                    <td className="px-4 py-3 text-xs text-muted">
+                                    <td className="px-4 py-3 text-sm text-muted">
                                         <p className="font-semibold text-ink">
                                             {booking.preferredDate}
                                         </p>
@@ -219,7 +219,7 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
                                                         bookingsEdit(booking.id)
                                                             .url
                                                     }
-                                                    className="text-xs font-semibold text-brand hover:text-ink"
+                                                    className="text-sm font-semibold text-brand hover:text-ink"
                                                 >
                                                     Manage
                                                 </Link>
@@ -237,7 +237,7 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
                                             ) : null}
                                             {!can('bookings.update') &&
                                             !can('bookings.delete') ? (
-                                                <span className="text-xs text-muted/60">
+                                                <span className="text-sm text-muted/60">
                                                     —
                                                 </span>
                                             ) : null}
@@ -248,6 +248,89 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
                         </tbody>
                     </table>
                 </div>
+
+                <div className="divide-y divide-line xl:hidden">
+                    {bookings.data.length === 0 ? (
+                        <p className="px-4 py-10 text-center text-sm text-muted">
+                            No bookings match these filters.
+                        </p>
+                    ) : null}
+                    {bookings.data.map((booking) => (
+                        <div key={booking.id} className="p-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="font-mono text-sm font-semibold text-ink">
+                                        {booking.reference}
+                                    </p>
+                                    <p className="mt-0.5 text-sm text-muted">
+                                        {booking.createdAt}
+                                    </p>
+                                </div>
+                                <Badge
+                                    tone={
+                                        (bookingTones[booking.status] ??
+                                            'slate') as never
+                                    }
+                                >
+                                    {humanize(booking.status)}
+                                </Badge>
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+                                <div>
+                                    <dt className="text-muted">Customer</dt>
+                                    <dd className="font-semibold text-ink">
+                                        {booking.name}
+                                    </dd>
+                                    <dd className="text-muted" dir="ltr">
+                                        {booking.phone}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted">Vehicle</dt>
+                                    <dd className="text-ink">{booking.car}</dd>
+                                    <dd className="text-muted">
+                                        {booking.serviceTitle?.en ??
+                                            booking.serviceSlug ??
+                                            'No service selected'}
+                                    </dd>
+                                </div>
+                                <div className="col-span-2">
+                                    <dt className="text-muted">Schedule</dt>
+                                    <dd className="font-semibold text-ink">
+                                        {booking.preferredDate}
+                                    </dd>
+                                    <dd className="text-muted">
+                                        {booking.slot}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
+                                {can('bookings.update') ? (
+                                    <Link
+                                        href={bookingsEdit(booking.id).url}
+                                        className="text-sm font-semibold text-brand hover:text-ink"
+                                    >
+                                        Manage
+                                    </Link>
+                                ) : null}
+                                {can('bookings.delete') ? (
+                                    <DeleteButton
+                                        url={bookingsDestroy(booking.id).url}
+                                        title="Delete this booking?"
+                                        description={`Booking ${booking.reference} for ${booking.name} will be permanently removed.`}
+                                    />
+                                ) : null}
+                                {!can('bookings.update') &&
+                                !can('bookings.delete') ? (
+                                    <span className="text-sm text-muted/60">
+                                        —
+                                    </span>
+                                ) : null}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
                 <Pagination paginator={bookings} />
             </div>
         </>

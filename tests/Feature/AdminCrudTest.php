@@ -84,7 +84,7 @@ test('administrator can create update and delete a product', function () {
 test('product store validates required localized fields', function () {
     $this->actingAs(crudAdmin())
         ->post('/admin/products', ['slug' => 'bad'])
-        ->assertSessionHasErrors(['sku', 'categoryId', 'brandId', 'name.bn', 'price']);
+        ->assertSessionHasErrors(['sku', 'categoryId', 'brandId', 'name', 'price']);
 });
 
 test('administrator can create update and delete a service', function () {

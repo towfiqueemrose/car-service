@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Service;
+use App\Support\Localized;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -131,19 +133,19 @@ class ServiceController extends Controller
         return [
             'slug' => ['required', 'alpha_dash', 'max:190', Rule::unique('services', 'slug')->ignore($id)],
             'categoryId' => ['required', 'integer', Rule::exists('categories', 'id')->where('type', 'service')],
-            'title' => ['required', 'array'],
-            'title.bn' => ['required', 'string', 'max:255'],
-            'title.en' => ['required', 'string', 'max:255'],
-            'shortDescription' => ['required', 'array'],
-            'shortDescription.bn' => ['required', 'string', 'max:1000'],
-            'shortDescription.en' => ['required', 'string', 'max:1000'],
+            'title' => ['required', 'array', Localized::atLeastOne('Enter the service title in Bangla or English.')],
+            'title.bn' => ['nullable', 'string', 'max:255'],
+            'title.en' => ['nullable', 'string', 'max:255'],
+            'shortDescription' => ['required', 'array', Localized::atLeastOne('Enter the short description in Bangla or English.')],
+            'shortDescription.bn' => ['nullable', 'string', 'max:1000'],
+            'shortDescription.en' => ['nullable', 'string', 'max:1000'],
             'bannerImage' => ['nullable', 'string', 'max:500'],
-            'bannerAlt' => ['required', 'array'],
-            'bannerAlt.bn' => ['required', 'string', 'max:255'],
-            'bannerAlt.en' => ['required', 'string', 'max:255'],
-            'estimatedTime' => ['required', 'array'],
-            'estimatedTime.bn' => ['required', 'string', 'max:255'],
-            'estimatedTime.en' => ['required', 'string', 'max:255'],
+            'bannerAlt' => ['required', 'array', Localized::atLeastOne('Enter the banner alt text in Bangla or English.')],
+            'bannerAlt.bn' => ['nullable', 'string', 'max:255'],
+            'bannerAlt.en' => ['nullable', 'string', 'max:255'],
+            'estimatedTime' => ['required', 'array', Localized::atLeastOne('Enter the estimated time in Bangla or English.')],
+            'estimatedTime.bn' => ['nullable', 'string', 'max:255'],
+            'estimatedTime.en' => ['nullable', 'string', 'max:255'],
             'warranty' => ['nullable', 'array'],
             'warranty.bn' => ['nullable', 'string', 'max:255'],
             'warranty.en' => ['nullable', 'string', 'max:255'],
@@ -151,51 +153,64 @@ class ServiceController extends Controller
             'ratingAverage' => ['nullable', 'numeric', 'min:0', 'max:5'],
             'ratingCount' => ['nullable', 'integer', 'min:0'],
             'includedItems' => ['required', 'array', 'min:1'],
-            'includedItems.*.title.bn' => ['required', 'string', 'max:255'],
-            'includedItems.*.title.en' => ['required', 'string', 'max:255'],
-            'includedItems.*.description.bn' => ['required', 'string', 'max:1000'],
-            'includedItems.*.description.en' => ['required', 'string', 'max:1000'],
-            'pricingByVehicle' => ['required', 'array', 'size:3'],
-            'pricingByVehicle.*.id' => ['required', 'distinct', Rule::in(['sedan', 'suv', 'microbus'])],
-            'pricingByVehicle.*.label.bn' => ['required', 'string', 'max:255'],
-            'pricingByVehicle.*.label.en' => ['required', 'string', 'max:255'],
+            'includedItems.*.title' => ['required', 'array', Localized::atLeastOne('Enter each included item title in Bangla or English.')],
+            'includedItems.*.title.bn' => ['nullable', 'string', 'max:255'],
+            'includedItems.*.title.en' => ['nullable', 'string', 'max:255'],
+            'includedItems.*.description' => ['required', 'array', Localized::atLeastOne('Enter each included item description in Bangla or English.')],
+            'includedItems.*.description.bn' => ['nullable', 'string', 'max:1000'],
+            'includedItems.*.description.en' => ['nullable', 'string', 'max:1000'],
+            'pricingByVehicle' => ['required', 'array', 'min:1'],
+            'pricingByVehicle.*.id' => ['nullable', 'string', 'alpha_dash', 'max:60'],
+            'pricingByVehicle.*.label' => ['required', 'array', Localized::atLeastOne('Enter each vehicle pricing label in Bangla or English.')],
+            'pricingByVehicle.*.label.bn' => ['nullable', 'string', 'max:255'],
+            'pricingByVehicle.*.label.en' => ['nullable', 'string', 'max:255'],
+            'pricingByVehicle.*.examples' => ['nullable', 'array'],
             'pricingByVehicle.*.examples.bn' => ['nullable', 'string', 'max:255'],
             'pricingByVehicle.*.examples.en' => ['nullable', 'string', 'max:255'],
             'pricingByVehicle.*.price' => ['required', 'integer', 'min:0', 'max:10000000'],
             'processSteps' => ['nullable', 'array'],
-            'processSteps.*.title.bn' => ['required', 'string', 'max:255'],
-            'processSteps.*.title.en' => ['required', 'string', 'max:255'],
-            'processSteps.*.text.bn' => ['required', 'string', 'max:1000'],
-            'processSteps.*.text.en' => ['required', 'string', 'max:1000'],
+            'processSteps.*.title' => ['required', 'array', Localized::atLeastOne('Enter each process step title in Bangla or English.')],
+            'processSteps.*.title.bn' => ['nullable', 'string', 'max:255'],
+            'processSteps.*.title.en' => ['nullable', 'string', 'max:255'],
+            'processSteps.*.text' => ['required', 'array', Localized::atLeastOne('Enter each process step text in Bangla or English.')],
+            'processSteps.*.text.bn' => ['nullable', 'string', 'max:1000'],
+            'processSteps.*.text.en' => ['nullable', 'string', 'max:1000'],
             'brands' => ['nullable', 'array'],
             'brands.*' => ['nullable', 'string', 'max:120'],
             'warrantyPolicy' => ['required', 'array'],
-            'warrantyPolicy.title.bn' => ['required', 'string', 'max:255'],
-            'warrantyPolicy.title.en' => ['required', 'string', 'max:255'],
+            'warrantyPolicy.title' => ['required', 'array', Localized::atLeastOne('Enter the warranty policy title in Bangla or English.')],
+            'warrantyPolicy.title.bn' => ['nullable', 'string', 'max:255'],
+            'warrantyPolicy.title.en' => ['nullable', 'string', 'max:255'],
             'warrantyPolicy.points' => ['nullable', 'array'],
-            'warrantyPolicy.points.*.bn' => ['required', 'string', 'max:500'],
-            'warrantyPolicy.points.*.en' => ['required', 'string', 'max:500'],
+            'warrantyPolicy.points.*' => ['required', 'array', Localized::atLeastOne('Enter each warranty point in Bangla or English.')],
+            'warrantyPolicy.points.*.bn' => ['nullable', 'string', 'max:500'],
+            'warrantyPolicy.points.*.en' => ['nullable', 'string', 'max:500'],
             'faqs' => ['nullable', 'array'],
-            'faqs.*.q.bn' => ['required', 'string', 'max:1000'],
-            'faqs.*.q.en' => ['required', 'string', 'max:1000'],
-            'faqs.*.a.bn' => ['required', 'string', 'max:2000'],
-            'faqs.*.a.en' => ['required', 'string', 'max:2000'],
+            'faqs.*.q' => ['required', 'array', Localized::atLeastOne('Enter each FAQ question in Bangla or English.')],
+            'faqs.*.q.bn' => ['nullable', 'string', 'max:1000'],
+            'faqs.*.q.en' => ['nullable', 'string', 'max:1000'],
+            'faqs.*.a' => ['required', 'array', Localized::atLeastOne('Enter each FAQ answer in Bangla or English.')],
+            'faqs.*.a.bn' => ['nullable', 'string', 'max:2000'],
+            'faqs.*.a.en' => ['nullable', 'string', 'max:2000'],
             'reviews' => ['nullable', 'array'],
-            'reviews.*.name.bn' => ['required', 'string', 'max:255'],
-            'reviews.*.name.en' => ['required', 'string', 'max:255'],
-            'reviews.*.car.bn' => ['required', 'string', 'max:255'],
-            'reviews.*.car.en' => ['required', 'string', 'max:255'],
+            'reviews.*.name' => ['required', 'array', Localized::atLeastOne('Enter each reviewer name in Bangla or English.')],
+            'reviews.*.name.bn' => ['nullable', 'string', 'max:255'],
+            'reviews.*.name.en' => ['nullable', 'string', 'max:255'],
+            'reviews.*.car' => ['required', 'array', Localized::atLeastOne('Enter each reviewer car in Bangla or English.')],
+            'reviews.*.car.bn' => ['nullable', 'string', 'max:255'],
+            'reviews.*.car.en' => ['nullable', 'string', 'max:255'],
             'reviews.*.rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'reviews.*.comment.bn' => ['required', 'string', 'max:2000'],
-            'reviews.*.comment.en' => ['required', 'string', 'max:2000'],
+            'reviews.*.comment' => ['required', 'array', Localized::atLeastOne('Enter each review comment in Bangla or English.')],
+            'reviews.*.comment.bn' => ['nullable', 'string', 'max:2000'],
+            'reviews.*.comment.en' => ['nullable', 'string', 'max:2000'],
             'relatedSlugs' => ['nullable', 'array'],
             'relatedSlugs.*' => ['string', Rule::exists('services', 'slug')],
-            'metaTitle' => ['required', 'array'],
-            'metaTitle.bn' => ['required', 'string', 'max:255'],
-            'metaTitle.en' => ['required', 'string', 'max:255'],
-            'metaDescription' => ['required', 'array'],
-            'metaDescription.bn' => ['required', 'string', 'max:500'],
-            'metaDescription.en' => ['required', 'string', 'max:500'],
+            'metaTitle' => ['required', 'array', Localized::atLeastOne('Enter the meta title in Bangla or English.')],
+            'metaTitle.bn' => ['nullable', 'string', 'max:255'],
+            'metaTitle.en' => ['nullable', 'string', 'max:255'],
+            'metaDescription' => ['required', 'array', Localized::atLeastOne('Enter the meta description in Bangla or English.')],
+            'metaDescription.bn' => ['nullable', 'string', 'max:500'],
+            'metaDescription.en' => ['nullable', 'string', 'max:500'],
             'icon' => ['nullable', 'string', 'max:40'],
             'isActive' => ['boolean'],
             'sortOrder' => ['nullable', 'integer', 'min:0'],
@@ -211,31 +226,88 @@ class ServiceController extends Controller
         return [
             'category_id' => $data['categoryId'],
             'slug' => $data['slug'],
-            'title' => $data['title'],
-            'short_description' => $data['shortDescription'],
+            'title' => Localized::raw($data['title']),
+            'short_description' => Localized::raw($data['shortDescription']),
             'banner_image' => $data['bannerImage'] ?? null,
-            'banner_alt' => $data['bannerAlt'],
-            'estimated_time' => $data['estimatedTime'],
-            'warranty' => $data['warranty'] ?? ['bn' => '', 'en' => ''],
+            'banner_alt' => Localized::raw($data['bannerAlt']),
+            'estimated_time' => Localized::raw($data['estimatedTime']),
+            'warranty' => Localized::raw($data['warranty'] ?? ''),
             'price_from' => $data['priceFrom'],
             'rating_average' => $data['ratingAverage'] ?? 0,
             'rating_count' => $data['ratingCount'] ?? 0,
-            'included_items' => array_values($data['includedItems']),
-            'pricing_by_vehicle' => array_values($data['pricingByVehicle']),
-            'process_steps' => array_values($data['processSteps'] ?? []),
+            'included_items' => array_map(fn (array $item): array => [
+                'title' => Localized::raw($item['title'] ?? ''),
+                'description' => Localized::raw($item['description'] ?? ''),
+            ], array_values($data['includedItems'])),
+            'pricing_by_vehicle' => $this->pricingRows($data['pricingByVehicle']),
+            'process_steps' => array_map(fn (array $step): array => [
+                'title' => Localized::raw($step['title'] ?? ''),
+                'text' => Localized::raw($step['text'] ?? ''),
+            ], array_values($data['processSteps'] ?? [])),
             'brands' => array_values(array_filter($data['brands'] ?? [], fn ($brand): bool => $brand !== null && $brand !== '')),
             'warranty_policy' => [
-                'title' => $data['warrantyPolicy']['title'],
-                'points' => array_values($data['warrantyPolicy']['points'] ?? []),
+                'title' => Localized::raw($data['warrantyPolicy']['title'] ?? ''),
+                'points' => Localized::raws($data['warrantyPolicy']['points'] ?? []),
             ],
-            'faqs' => array_values($data['faqs'] ?? []),
-            'reviews' => array_values($data['reviews'] ?? []),
+            'faqs' => array_map(fn (array $faq): array => [
+                'q' => Localized::raw($faq['q'] ?? ''),
+                'a' => Localized::raw($faq['a'] ?? ''),
+            ], array_values($data['faqs'] ?? [])),
+            'reviews' => array_map(fn (array $review): array => [
+                'name' => Localized::raw($review['name'] ?? ''),
+                'car' => Localized::raw($review['car'] ?? ''),
+                'rating' => (int) $review['rating'],
+                'comment' => Localized::raw($review['comment'] ?? ''),
+            ], array_values($data['reviews'] ?? [])),
             'related_slugs' => array_values($data['relatedSlugs'] ?? []),
-            'meta_title' => $data['metaTitle'],
-            'meta_description' => $data['metaDescription'],
+            'meta_title' => Localized::raw($data['metaTitle']),
+            'meta_description' => Localized::raw($data['metaDescription']),
             'icon' => $data['icon'] ?? null,
             'is_active' => (bool) ($data['isActive'] ?? true),
             'sort_order' => $data['sortOrder'] ?? 0,
         ];
+    }
+
+    /**
+     * Normalize vehicle pricing rows and guarantee every row has a unique,
+     * URL-safe key. Rows without a key derive one from the English label.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function pricingRows(array $rows): array
+    {
+        $used = [];
+        $normalized = [];
+
+        foreach (array_values($rows) as $index => $row) {
+            $id = trim((string) ($row['id'] ?? ''));
+
+            if ($id === '') {
+                $id = Str::slug((string) Localized::pair($row['label'] ?? '')['en']);
+            }
+
+            if ($id === '') {
+                $id = 'vehicle-'.($index + 1);
+            }
+
+            $base = $id;
+            $counter = 2;
+
+            while (in_array($id, $used, true)) {
+                $id = $base.'-'.$counter++;
+            }
+
+            $used[] = $id;
+
+            $normalized[] = [
+                'id' => $id,
+                'label' => Localized::raw($row['label'] ?? ''),
+                'examples' => Localized::raw($row['examples'] ?? ''),
+                'price' => (int) $row['price'],
+            ];
+        }
+
+        return $normalized;
     }
 }

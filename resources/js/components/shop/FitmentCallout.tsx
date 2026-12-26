@@ -1,13 +1,13 @@
 import { Link } from '@inertiajs/react';
 import { ChatIcon, PhoneIcon, WrenchIcon } from '@/components/icons';
 import { useLanguage } from '@/lib/i18n';
-import { productDetailCopy } from '@/lib/productDetailCopy';
 import type { ProductDetail } from '@/lib/productTypes';
 import { contact } from '@/routes';
+import { useProductPageCopy } from './ProductPageContent';
 
 export function FitmentCallout({ product }: { product: ProductDetail }) {
-    const { lang, copy } = useLanguage();
-    const t = productDetailCopy[lang].fitment;
+    const { lang, copy: siteCopy } = useLanguage();
+    const t = useProductPageCopy().fitment;
 
     const whatsappText = t.whatsappText
         .replace('{product}', product.name[lang])
@@ -45,7 +45,7 @@ export function FitmentCallout({ product }: { product: ProductDetail }) {
                     {t.contact}
                 </Link>
                 <a
-                    href={`tel:${copy.topbar.phoneHref}`}
+                    href={`tel:${siteCopy.topbar.phoneHref}`}
                     className="inline-flex h-11 items-center justify-center gap-2 border border-ink/15 bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
                 >
                     <PhoneIcon

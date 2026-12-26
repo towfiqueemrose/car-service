@@ -2,7 +2,7 @@ import type { Lang } from '@/lib/i18n';
 
 export type Localized = Record<Lang, string>;
 
-export type VehicleId = 'sedan' | 'suv' | 'microbus';
+export type VehicleId = string;
 
 export type PricingRow = {
     id: VehicleId;

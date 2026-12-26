@@ -35,7 +35,7 @@ function rbacStaff(string $roleSlug, array $attributes = []): User
 }
 
 test('seeded roles and permissions are configured correctly', function () {
-    expect(Permission::query()->count())->toBe(31)
+    expect(Permission::query()->count())->toBe(33)
         ->and(Role::query()->pluck('slug')->all())
         ->toContain('super-admin', 'manager', 'catalog-manager', 'service-advisor', 'support');
 
@@ -44,9 +44,10 @@ test('seeded roles and permissions are configured correctly', function () {
     expect($admin->isSuperAdmin())->toBeTrue()
         ->and($admin->hasRole('super-admin'))->toBeTrue()
         ->and($admin->hasPermission('roles.delete'))->toBeTrue()
-        ->and($admin->permissionSlugs())->toHaveCount(31);
+        ->and($admin->hasPermission('settings.update'))->toBeTrue()
+        ->and($admin->permissionSlugs())->toHaveCount(33);
 
-    expect(rbacRole('manager')->permissions()->count())->toBe(27)
+    expect(rbacRole('manager')->permissions()->count())->toBe(29)
         ->and(rbacRole('catalog-manager')->permissions()->count())->toBe(12)
         ->and(rbacRole('service-advisor')->permissions()->count())->toBe(11);
 });
@@ -74,7 +75,7 @@ test('super admin can access every admin module while staff only get permitted m
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/roles/index')
             ->where('auth.user.is_super_admin', true)
-            ->has('auth.user.permissions', 31));
+            ->has('auth.user.permissions', 33));
 });
 
 test('role-bearing staff can sign in to the admin console without is_admin', function () {
@@ -269,7 +270,7 @@ test('system and super admin roles are protected', function () {
         ])->assertRedirect(route('admin.roles.index'));
 
     expect($superAdmin->fresh()->slug)->toBe('super-admin')
-        ->and($superAdmin->fresh()->permissions()->count())->toBe(31);
+        ->and($superAdmin->fresh()->permissions()->count())->toBe(33);
 
     $this->actingAs(rbacAdmin())
         ->delete("/admin/roles/{$superAdmin->id}")

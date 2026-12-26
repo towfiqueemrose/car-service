@@ -13,6 +13,7 @@ import {
     CheckIcon,
     ChevronDownIcon,
     CloseIcon,
+    FileTextIcon,
     GearIcon,
     MenuIcon,
     ShieldIcon,
@@ -26,9 +27,12 @@ import { dashboard, logout as adminLogout, taxonomy } from '@/routes/admin';
 import { index as bookingsIndex } from '@/routes/admin/bookings';
 import { index as jobCardsIndex } from '@/routes/admin/job-cards';
 import { index as messagesIndex } from '@/routes/admin/messages';
+import { edit as productDetailSettingsEdit } from '@/routes/admin/page-settings/product-detail';
+import { edit as serviceDetailSettingsEdit } from '@/routes/admin/page-settings/service-detail';
 import { index as productsIndex } from '@/routes/admin/products';
 import { index as rolesIndex } from '@/routes/admin/roles';
 import { index as servicesIndex } from '@/routes/admin/services';
+import { edit as settingsEdit } from '@/routes/admin/settings';
 import { index as usersIndex } from '@/routes/admin/users';
 import { home } from '@/routes';
 
@@ -109,6 +113,25 @@ const navGroups: NavGroup[] = [
         ],
     },
     {
+        key: 'page-settings',
+        label: 'Page Settings',
+        Icon: FileTextIcon,
+        children: [
+            {
+                label: 'Service Detail',
+                href: serviceDetailSettingsEdit().url,
+                match: '/admin/page-settings/service-detail',
+                permission: 'settings.view',
+            },
+            {
+                label: 'Product Detail',
+                href: productDetailSettingsEdit().url,
+                match: '/admin/page-settings/product-detail',
+                permission: 'settings.view',
+            },
+        ],
+    },
+    {
         key: 'administration',
         label: 'Administration',
         Icon: ShieldIcon,
@@ -124,6 +147,12 @@ const navGroups: NavGroup[] = [
                 href: rolesIndex().url,
                 match: '/admin/roles',
                 permission: 'roles.view',
+            },
+            {
+                label: 'Settings',
+                href: settingsEdit().url,
+                match: '/admin/settings',
+                permission: 'settings.view',
             },
         ],
     },
@@ -194,7 +223,7 @@ function SidebarContent({
     };
 
     return (
-        <div className="flex h-full flex-col overflow-y-auto">
+        <div className="admin-no-scrollbar flex h-full min-h-0 flex-col overflow-y-auto">
             <div className="border-b border-white/10 px-6 py-5">
                 <Link
                     href={dashboard().url}
@@ -204,7 +233,7 @@ function SidebarContent({
                 >
                     <Logo />
                 </Link>
-                <p className="mt-2 text-[10px] font-semibold tracking-[0.18em] text-brand uppercase">
+                <p className="mt-2 text-xs font-semibold tracking-[0.18em] text-brand uppercase">
                     Admin Console
                 </p>
             </div>
@@ -250,10 +279,10 @@ function SidebarContent({
                                     onClick={() => toggleGroup(group.key)}
                                     aria-expanded={open}
                                     aria-controls={`admin-nav-${group.key}`}
-                                    className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[10px] font-semibold tracking-[0.16em] uppercase transition-colors ${
+                                    className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold tracking-[0.16em] uppercase transition-colors ${
                                         groupActive
-                                            ? 'text-white/75'
-                                            : 'text-white/45 hover:text-white/75'
+                                            ? 'text-brand'
+                                            : 'text-brand/80 hover:text-brand'
                                     }`}
                                 >
                                     <span className="inline-flex items-center gap-2">
@@ -289,7 +318,7 @@ function SidebarContent({
                                                             ? 'page'
                                                             : undefined
                                                     }
-                                                    className={`flex items-center px-3 py-2 text-[13px] transition-colors ${
+                                                    className={`flex items-center px-3 py-2 text-sm transition-colors ${
                                                         active
                                                             ? 'bg-brand font-semibold text-white'
                                                             : 'text-white/60 hover:bg-white/5 hover:text-white'
@@ -309,18 +338,18 @@ function SidebarContent({
 
             <div className="border-t border-white/10 p-4">
                 <div className="flex items-center gap-3 px-2">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-white/10 text-xs font-semibold text-white uppercase">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-white/10 text-sm font-semibold text-white uppercase">
                         {(user?.name ?? 'A').slice(0, 2)}
                     </span>
                     <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-white">
                             {user?.name ?? 'Administrator'}
                         </p>
-                        <p className="truncate text-xs text-white/45">
+                        <p className="truncate text-sm text-white/45">
                             {user?.email}
                         </p>
                         {user?.roles && user.roles.length > 0 ? (
-                            <p className="mt-0.5 truncate text-[10px] font-semibold tracking-[0.08em] text-brand uppercase">
+                            <p className="mt-0.5 truncate text-xs font-semibold tracking-[0.08em] text-brand uppercase">
                                 {user.roles.map((role) => role.name).join(', ')}
                             </p>
                         ) : null}
@@ -330,7 +359,7 @@ function SidebarContent({
                     <Link
                         href={home().url}
                         onClick={onNavigate}
-                        className="inline-flex items-center gap-2 px-2 py-1.5 text-xs text-white/55 transition-colors hover:text-brand"
+                        className="inline-flex items-center gap-2 px-2 py-1.5 text-sm text-white/55 transition-colors hover:text-brand"
                     >
                         <ArrowUpRightIcon
                             className="h-3.5 w-3.5"
@@ -341,7 +370,7 @@ function SidebarContent({
                     <button
                         type="button"
                         onClick={signOut}
-                        className="flex h-9 w-full cursor-pointer items-center justify-center border border-white/15 px-3 text-xs font-semibold text-white transition-colors hover:border-brand hover:bg-brand"
+                        className="flex h-9 w-full cursor-pointer items-center justify-center border border-white/15 px-3 text-sm font-semibold text-white transition-colors hover:border-brand hover:bg-brand"
                     >
                         Sign out
                     </button>
@@ -403,13 +432,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
     return (
         <LanguageProvider>
-            <div className="min-h-screen bg-mist/50 text-ink lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
-                <aside className="sticky top-0 hidden h-screen bg-ink text-white lg:block">
+            <div className="admin-shell flex h-dvh overflow-hidden bg-mist/50 text-ink">
+                <aside className="hidden h-full w-[292px] shrink-0 bg-ink text-white lg:block">
                     <SidebarContent pathname={pathname} user={user} />
                 </aside>
 
-                <div className="flex min-h-screen min-w-0 flex-col">
-                    <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-white/10 bg-ink px-4 text-white lg:hidden">
+                <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                    <header className="z-40 flex h-14 shrink-0 items-center justify-between border-b border-white/10 bg-ink px-4 text-white lg:hidden">
                         <Link href={dashboard().url} aria-label="Carvice Admin">
                             <Logo />
                         </Link>
@@ -454,7 +483,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                         />
                     </aside>
 
-                    <main className="min-w-0 flex-1">
+                    <main className="admin-no-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto">
                         {banner ? (
                             <div className="px-4 pt-4 sm:px-6 lg:px-8">
                                 <div

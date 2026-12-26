@@ -51,7 +51,6 @@ export type ProductDetail = {
     discountPrice: number | null;
     vatNote: Localized;
     stockStatus: StockStatus;
-    stockCount: number;
     shortDescription: Localized;
     images: ProductImage[];
     highlights: Localized[];
@@ -80,7 +79,6 @@ export type ProductSummary = {
     price: number;
     discountPrice: number | null;
     stockStatus: StockStatus;
-    stockCount: number;
     image: string;
     imageAlt: Localized;
     rating: RatingSummary;

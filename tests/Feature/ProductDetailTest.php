@@ -64,7 +64,7 @@ test('out of stock product still renders with its stock state', function () {
             ->component('shop/show')
             ->where('product.slug', 'iridium-spark-plug-set-4')
             ->where('product.stockStatus', 'out_of_stock')
-            ->where('product.stockCount', 0));
+            ->missing('product.stockCount'));
 });
 
 test('unknown product slug returns a 404 response', function () {
@@ -88,7 +88,6 @@ test('product catalog entries are complete and reference valid images and slugs'
             'price',
             'discountPrice',
             'stockStatus',
-            'stockCount',
             'image',
             'imageAlt',
             'rating',
@@ -123,14 +122,6 @@ test('product catalog entries are complete and reference valid images and slugs'
 
         if ($product['discountPrice'] !== null) {
             expect($product['discountPrice'])->toBeLessThan($product['price']);
-        }
-
-        if ($product['stockStatus'] === 'low_stock') {
-            expect($product['stockCount'])->toBeGreaterThan(0);
-        }
-
-        if ($product['stockStatus'] === 'out_of_stock') {
-            expect($product['stockCount'])->toBe(0);
         }
 
         $related = ProductCatalog::related($slug, 4);

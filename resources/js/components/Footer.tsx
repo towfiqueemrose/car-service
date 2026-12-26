@@ -1,5 +1,6 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Logo } from '@/components/Logo';
+import { resolveBranding } from '@/lib/branding';
 import {
     ChatIcon,
     ClockIcon,
@@ -25,6 +26,8 @@ import { index as shopIndex } from '@/routes/shop';
 
 export function Footer() {
     const { copy } = useLanguage();
+    const { props } = usePage<{ branding?: unknown }>();
+    const brandName = resolveBranding(props.branding).name;
 
     const quickLinks = [
         { href: home(), label: copy.nav.home },
@@ -163,7 +166,12 @@ export function Footer() {
 
             <div className="border-t border-white/10">
                 <div className="shell flex flex-col gap-1.5 py-5 text-xs text-white/40 sm:flex-row sm:items-center sm:justify-between">
-                    <p>{copy.footer.rights}</p>
+                    <p>
+                        {copy.footer.rights.replace(
+                            /Carvice|কারভাইস/g,
+                            brandName,
+                        )}
+                    </p>
                     <p>{copy.footer.madeIn}</p>
                 </div>
             </div>

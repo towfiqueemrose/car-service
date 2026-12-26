@@ -27,12 +27,29 @@ class BookingController extends Controller
         $selectedService = (string) $request->query('service', '');
         $selectedVehicle = (string) $request->query('vehicle_type', 'sedan');
 
-        if (! in_array($selectedVehicle, Booking::VEHICLE_TYPES, true)) {
-            $selectedVehicle = 'sedan';
+        $allVehicleIds = collect($services)
+            ->flatMap(fn (array $service): array => array_column($service['pricingByVehicle'], 'id'))
+            ->unique()
+            ->values()
+            ->all();
+
+        if (! in_array($selectedVehicle, $allVehicleIds, true)) {
+            $selectedVehicle = in_array('sedan', $allVehicleIds, true)
+                ? 'sedan'
+                : ($allVehicleIds[0] ?? 'sedan');
         }
 
         if (! in_array($selectedService, array_column($services, 'slug'), true)) {
             $selectedService = '';
+        }
+
+        if ($selectedService !== '') {
+            $service = collect($services)->firstWhere('slug', $selectedService);
+            $serviceVehicleIds = array_column($service['pricingByVehicle'] ?? [], 'id');
+
+            if (! in_array($selectedVehicle, $serviceVehicleIds, true)) {
+                $selectedVehicle = $serviceVehicleIds[0] ?? $selectedVehicle;
+            }
         }
 
         return Inertia::render('booking', [
@@ -44,6 +61,19 @@ class BookingController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $service = Service::query()
+            ->where('slug', (string) $request->input('service'))
+            ->where('is_active', true)
+            ->first();
+
+        $vehicleIds = $service
+            ? collect($service->pricing_by_vehicle ?? [])
+                ->pluck('id')
+                ->filter()
+                ->values()
+                ->all()
+            : [];
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['required', 'string', 'max:30', function (string $attribute, mixed $value, \Closure $fail) {
@@ -53,7 +83,7 @@ class BookingController extends Controller
             }],
             'car' => ['required', 'string', 'min:2', 'max:150'],
             'service' => ['required', 'string', Rule::exists('services', 'slug')->where('is_active', true)],
-            'vehicleType' => ['required', 'string', Rule::in(Booking::VEHICLE_TYPES)],
+            'vehicleType' => ['required', 'string', Rule::in($vehicleIds)],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'slot' => ['required', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:1500'],

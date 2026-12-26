@@ -2,9 +2,11 @@ import { CheckIcon, StarIcon } from '@/components/icons';
 import { formatNumber } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { serviceDetailCopy } from '@/lib/serviceDetailCopy';
+import { localizedText } from '@/lib/servicePageSettings';
 import type { RatingSummary, ReviewItem } from '@/lib/serviceTypes';
 import { DetailHeading } from './DetailHeading';
 import { EmptyState } from './EmptyState';
+import { useServicePageSettings } from './ServicePageContent';
 
 type ReviewsSectionProps = {
     reviews: ReviewItem[];
@@ -22,7 +24,13 @@ function initialsOf(name: string): string {
 
 export function ReviewsSection({ reviews, rating }: ReviewsSectionProps) {
     const { lang } = useLanguage();
+    const settings = useServicePageSettings();
     const t = serviceDetailCopy[lang].reviews;
+    const verifiedLabel = localizedText(
+        settings.reviews?.verified,
+        lang,
+        t.verified,
+    );
 
     const average = new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-US', {
         minimumFractionDigits: 1,
@@ -112,7 +120,7 @@ export function ReviewsSection({ reviews, rating }: ReviewsSectionProps) {
                                         className="h-3.5 w-3.5"
                                         aria-hidden="true"
                                     />
-                                    {t.verified}
+                                    {verifiedLabel}
                                 </span>
                             </div>
 

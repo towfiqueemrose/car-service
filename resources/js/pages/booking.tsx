@@ -139,6 +139,33 @@ function Booking({
             });
         };
 
+    const handleServiceChange = (event: ChangeEvent<HTMLSelectElement>) => {
+        const serviceSlug = event.target.value;
+        const nextService = services.find(
+            (service) => service.slug === serviceSlug,
+        );
+        const rows = nextService?.pricingByVehicle ?? [];
+        const nextVehicle = rows.some((row) => row.id === values.vehicleType)
+            ? values.vehicleType
+            : (rows[0]?.id ?? values.vehicleType);
+
+        setValues((current) => ({
+            ...current,
+            service: serviceSlug,
+            vehicleType: nextVehicle,
+        }));
+        setErrors((current) => {
+            if (!current.service) {
+                return current;
+            }
+
+            const next = { ...current };
+            delete next.service;
+
+            return next;
+        });
+    };
+
     const validate = (data: FormValues): FormErrors => {
         const next: FormErrors = {};
 
@@ -300,15 +327,35 @@ function Booking({
 
     const activeService =
         services.find((service) => service.slug === values.service) ?? null;
+    const activeVehicleRow =
+        activeService?.pricingByVehicle.find(
+            (row) => row.id === values.vehicleType,
+        ) ?? null;
     const activePrice = activeService
-        ? (activeService.pricingByVehicle.find(
-              (row) => row.id === values.vehicleType,
-          )?.price ?? activeService.priceFrom)
+        ? (activeVehicleRow?.price ?? activeService.priceFrom)
         : null;
+    const vehicleOptions = (
+        activeService?.pricingByVehicle?.length
+            ? activeService.pricingByVehicle
+            : vehicleIds.map((id) => ({
+                  id,
+                  label: {
+                      bn: detail.vehicleTypes[id] ?? id,
+                      en: detail.vehicleTypes[id] ?? id,
+                  },
+              }))
+    ).map((row) => ({ id: row.id, label: row.label[lang] }));
 
     const submittedService = submitted
         ? services.find((service) => service.slug === submitted.service)
         : null;
+    const submittedVehicleLabel = submitted
+        ? (submittedService?.pricingByVehicle.find(
+              (row) => row.id === submitted.vehicleType,
+          )?.label[lang] ??
+          detail.vehicleTypes[submitted.vehicleType] ??
+          submitted.vehicleType)
+        : '';
 
     const successText = submitted
         ? cp.successText
@@ -389,11 +436,13 @@ function Booking({
                                                 {t.vehicleLabel}
                                             </dt>
                                             <dd className="mt-1.5 inline-flex border border-line bg-mist/60 px-3 py-1.5 text-sm font-medium text-ink">
-                                                {
+                                                {activeVehicleRow?.label[
+                                                    lang
+                                                ] ??
                                                     detail.vehicleTypes[
                                                         values.vehicleType
-                                                    ]
-                                                }
+                                                    ] ??
+                                                    values.vehicleType}
                                             </dd>
                                         </div>
                                     </dl>
@@ -495,11 +544,7 @@ function Booking({
                                                 {t.successVehicle}
                                             </dt>
                                             <dd className="mt-1 text-[15px] font-semibold text-ink">
-                                                {
-                                                    detail.vehicleTypes[
-                                                        submitted.vehicleType
-                                                    ]
-                                                }
+                                                {submittedVehicleLabel}
                                             </dd>
                                         </div>
                                         <div>
@@ -659,7 +704,9 @@ function Booking({
                                                     id="booking-service"
                                                     name="service"
                                                     value={values.service}
-                                                    onChange={update('service')}
+                                                    onChange={
+                                                        handleServiceChange
+                                                    }
                                                     aria-invalid={Boolean(
                                                         errors.service,
                                                     )}
@@ -721,19 +768,18 @@ function Booking({
                                                     )}
                                                     className="field appearance-none pr-10"
                                                 >
-                                                    {vehicleIds.map((id) => (
-                                                        <option
-                                                            key={id}
-                                                            value={id}
-                                                        >
-                                                            {
-                                                                detail
-                                                                    .vehicleTypes[
-                                                                    id
-                                                                ]
-                                                            }
-                                                        </option>
-                                                    ))}
+                                                    {vehicleOptions.map(
+                                                        (option) => (
+                                                            <option
+                                                                key={option.id}
+                                                                value={
+                                                                    option.id
+                                                                }
+                                                            >
+                                                                {option.label}
+                                                            </option>
+                                                        ),
+                                                    )}
                                                 </select>
                                                 <ChevronDownIcon
                                                     className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-muted"

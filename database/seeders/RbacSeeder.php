@@ -52,6 +52,9 @@ class RbacSeeder extends Seeder
             ['slug' => 'roles.create', 'name' => 'Create roles', 'module' => 'Roles', 'description' => 'Create custom roles with selected permissions.'],
             ['slug' => 'roles.update', 'name' => 'Edit roles', 'module' => 'Roles', 'description' => 'Change role names, descriptions and permissions.'],
             ['slug' => 'roles.delete', 'name' => 'Delete roles', 'module' => 'Roles', 'description' => 'Delete unused custom roles.'],
+
+            ['slug' => 'settings.view', 'name' => 'View site settings', 'module' => 'Settings', 'description' => 'View default language and site-wide settings.'],
+            ['slug' => 'settings.update', 'name' => 'Manage site settings', 'module' => 'Settings', 'description' => 'Change the default website language and other global settings.'],
         ];
     }
 

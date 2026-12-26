@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Service;
+use App\Models\Setting;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,7 +30,8 @@ class ServiceController extends Controller
 
         return Inertia::render('services/show', [
             'service' => $detail,
-            'reviews' => Inertia::defer(fn (): array => $service->reviews ?? []),
+            'pageSettings' => Setting::json(Setting::SERVICE_PAGE_KEY),
+            'reviews' => Inertia::defer(fn (): array => $service->toPublicReviews()),
             'relatedServices' => Inertia::defer(fn (): array => $this->resolveRelated($service->related_slugs ?? [], 4)),
         ]);
     }

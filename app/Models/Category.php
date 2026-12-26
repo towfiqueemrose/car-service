@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Localized;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -53,7 +54,21 @@ class Category extends Model
      */
     public function localizedName(): array
     {
-        return ['bn' => $this->name_bn, 'en' => $this->name_en];
+        return Localized::pair([
+            'bn' => $this->name_bn,
+            'en' => $this->name_en,
+        ]);
+    }
+
+    /**
+     * @return array{bn: string, en: string}
+     */
+    public function rawName(): array
+    {
+        return Localized::raw([
+            'bn' => $this->name_bn,
+            'en' => $this->name_en,
+        ]);
     }
 
     /**
@@ -65,7 +80,7 @@ class Category extends Model
             'id' => $this->id,
             'type' => $this->type,
             'slug' => $this->slug,
-            'name' => $this->localizedName(),
+            'name' => $this->rawName(),
             'sortOrder' => $this->sort_order,
             'usageCount' => $this->type === 'service'
                 ? ($this->services_count ?? $this->services()->count())

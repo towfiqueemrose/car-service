@@ -113,9 +113,9 @@ function MessagesIndex({ messages, filters, statuses }: Props) {
             </form>
 
             <div className={cardClass}>
-                <div className="overflow-x-auto">
+                <div className="admin-no-scrollbar hidden overflow-x-auto xl:block">
                     <table className="w-full min-w-[900px] text-left">
-                        <thead className="bg-mist/60 text-[11px] tracking-[0.08em] text-muted uppercase">
+                        <thead className="bg-mist/60 text-xs tracking-[0.08em] text-muted uppercase">
                             <tr>
                                 <th className="px-4 py-3 font-semibold">
                                     Reference
@@ -151,10 +151,10 @@ function MessagesIndex({ messages, filters, statuses }: Props) {
                             {messages.data.map((message) => (
                                 <tr key={message.id} className="align-middle">
                                     <td className="px-4 py-3">
-                                        <p className="font-mono text-xs font-semibold text-ink">
+                                        <p className="font-mono text-sm font-semibold text-ink">
                                             {message.reference}
                                         </p>
-                                        <p className="mt-1 text-[11px] text-muted">
+                                        <p className="mt-1 text-sm text-muted">
                                             {message.createdAt}
                                         </p>
                                     </td>
@@ -163,16 +163,16 @@ function MessagesIndex({ messages, filters, statuses }: Props) {
                                             {message.name}
                                         </p>
                                         <p
-                                            className="text-xs text-muted"
+                                            className="text-sm text-muted"
                                             dir="ltr"
                                         >
                                             {message.phone}
                                         </p>
-                                        <p className="text-xs text-muted">
+                                        <p className="text-sm text-muted">
                                             {message.car}
                                         </p>
                                     </td>
-                                    <td className="px-4 py-3 text-xs text-muted">
+                                    <td className="px-4 py-3 text-sm text-muted">
                                         <p className="text-ink">
                                             {message.service}
                                         </p>
@@ -183,7 +183,7 @@ function MessagesIndex({ messages, filters, statuses }: Props) {
                                             </p>
                                         ) : null}
                                     </td>
-                                    <td className="max-w-[240px] px-4 py-3 text-xs leading-relaxed text-muted">
+                                    <td className="max-w-[240px] px-4 py-3 text-sm leading-relaxed text-muted">
                                         <p className="line-clamp-2">
                                             {message.message || '—'}
                                         </p>
@@ -206,7 +206,7 @@ function MessagesIndex({ messages, filters, statuses }: Props) {
                                                         messagesEdit(message.id)
                                                             .url
                                                     }
-                                                    className="text-xs font-semibold text-brand hover:text-ink"
+                                                    className="text-sm font-semibold text-brand hover:text-ink"
                                                 >
                                                     Open
                                                 </Link>
@@ -224,7 +224,7 @@ function MessagesIndex({ messages, filters, statuses }: Props) {
                                             ) : null}
                                             {!can('messages.update') &&
                                             !can('messages.delete') ? (
-                                                <span className="text-xs text-muted/60">
+                                                <span className="text-sm text-muted/60">
                                                     —
                                                 </span>
                                             ) : null}
@@ -235,6 +235,91 @@ function MessagesIndex({ messages, filters, statuses }: Props) {
                         </tbody>
                     </table>
                 </div>
+
+                <div className="divide-y divide-line xl:hidden">
+                    {messages.data.length === 0 ? (
+                        <p className="px-4 py-10 text-center text-sm text-muted">
+                            No messages match these filters.
+                        </p>
+                    ) : null}
+                    {messages.data.map((message) => (
+                        <div key={message.id} className="p-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="font-mono text-sm font-semibold text-ink">
+                                        {message.reference}
+                                    </p>
+                                    <p className="mt-0.5 text-sm text-muted">
+                                        {message.createdAt}
+                                    </p>
+                                </div>
+                                <Badge
+                                    tone={
+                                        (messageTones[message.status] ??
+                                            'slate') as never
+                                    }
+                                >
+                                    {humanize(message.status)}
+                                </Badge>
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+                                <div>
+                                    <dt className="text-muted">From</dt>
+                                    <dd className="font-semibold text-ink">
+                                        {message.name}
+                                    </dd>
+                                    <dd className="text-muted" dir="ltr">
+                                        {message.phone}
+                                    </dd>
+                                    <dd className="text-muted">
+                                        {message.car}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted">Request</dt>
+                                    <dd className="text-ink">
+                                        {message.service}
+                                    </dd>
+                                    {message.preferredDate ? (
+                                        <dd className="text-muted">
+                                            {message.preferredDate} ·{' '}
+                                            {message.slot}
+                                        </dd>
+                                    ) : null}
+                                </div>
+                            </dl>
+                            {message.message ? (
+                                <p className="mt-3 border-t border-line pt-3 text-sm leading-relaxed text-muted">
+                                    {message.message}
+                                </p>
+                            ) : null}
+                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
+                                {can('messages.update') ? (
+                                    <Link
+                                        href={messagesEdit(message.id).url}
+                                        className="text-sm font-semibold text-brand hover:text-ink"
+                                    >
+                                        Open
+                                    </Link>
+                                ) : null}
+                                {can('messages.delete') ? (
+                                    <DeleteButton
+                                        url={messagesDestroy(message.id).url}
+                                        title="Delete this message?"
+                                        description={`Message ${message.reference} from ${message.name} will be permanently removed.`}
+                                    />
+                                ) : null}
+                                {!can('messages.update') &&
+                                !can('messages.delete') ? (
+                                    <span className="text-sm text-muted/60">
+                                        —
+                                    </span>
+                                ) : null}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
                 <Pagination paginator={messages} />
             </div>
         </>

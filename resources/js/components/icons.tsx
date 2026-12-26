@@ -358,6 +358,14 @@ export function CreditCardIcon(props: IconProps) {
     );
 }
 
+export function UploadIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <path d="M12 15V4M8 7.5 12 3.5l4 4M4.5 15v3A1.5 1.5 0 0 0 6 19.5h12a1.5 1.5 0 0 0 1.5-1.5v-3" />
+        </Base>
+    );
+}
+
 export function UserIcon(props: IconProps) {
     return (
         <Base {...props}>

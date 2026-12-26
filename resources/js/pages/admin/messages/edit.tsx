@@ -87,7 +87,7 @@ function MessageEdit({ message, statuses }: Props) {
             >
                 <section className={cardClass}>
                     <div className="border-b border-line px-5 py-4">
-                        <h2 className="headline text-lg text-ink">
+                        <h2 className="headline text-xl text-ink">
                             Enquiry details
                         </h2>
                     </div>
@@ -188,7 +188,7 @@ function MessageEdit({ message, statuses }: Props) {
                 <div className="space-y-6">
                     <section className={cardClass}>
                         <div className="border-b border-line px-5 py-4">
-                            <h2 className="headline text-lg text-ink">
+                            <h2 className="headline text-xl text-ink">
                                 Status & follow-up
                             </h2>
                         </div>

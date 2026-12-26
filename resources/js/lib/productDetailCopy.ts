@@ -18,7 +18,10 @@ export type ProductDetailUiCopy = {
     summary: {
         skuLabel: string;
         stock: Record<StockStatus, string>;
-        onlyLeft: string;
+        notifyTitle: string;
+        notifyPlaceholder: string;
+        notifyButton: string;
+        notifySuccess: string;
         saveTemplate: string;
         quantity: string;
         decreaseQty: string;
@@ -132,7 +135,10 @@ export const productDetailCopy: Record<Lang, ProductDetailUiCopy> = {
                 low_stock: 'সীমিত স্টক',
                 out_of_stock: 'স্টকে নেই',
             },
-            onlyLeft: 'মাত্র {count}টি বাকি',
+            notifyTitle: 'স্টকে এলে জানান',
+            notifyPlaceholder: 'আপনার ইমেইল ঠিকানা',
+            notifyButton: 'আমাকে জানান',
+            notifySuccess: 'প্রোডাক্টটি স্টকে এলে আমরা আপনাকে ইমেইল করব।',
             saveTemplate: '{percent}% ছাড়',
             quantity: 'পরিমাণ',
             decreaseQty: 'পরিমাণ কমান',
@@ -271,7 +277,11 @@ export const productDetailCopy: Record<Lang, ProductDetailUiCopy> = {
                 low_stock: 'Low Stock',
                 out_of_stock: 'Out of Stock',
             },
-            onlyLeft: 'Only {count} left',
+            notifyTitle: 'Back in stock alert',
+            notifyPlaceholder: 'Your email address',
+            notifyButton: 'Notify me',
+            notifySuccess:
+                'We will email you when this product is back in stock.',
             saveTemplate: '{percent}% off',
             quantity: 'Quantity',
             decreaseQty: 'Decrease quantity',

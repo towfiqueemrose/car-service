@@ -1,13 +1,11 @@
 import { DetailHeading } from '@/components/service-detail/DetailHeading';
 import { EmptyState } from '@/components/service-detail/EmptyState';
-import { useLanguage } from '@/lib/i18n';
-import { productDetailCopy } from '@/lib/productDetailCopy';
 import type { ProductSummary } from '@/lib/productTypes';
 import { ProductCard } from './ProductCard';
+import { useProductPageCopy } from './ProductPageContent';
 
 export function RelatedProducts({ products }: { products: ProductSummary[] }) {
-    const { lang } = useLanguage();
-    const t = productDetailCopy[lang].related;
+    const t = useProductPageCopy().related;
 
     return (
         <section aria-labelledby="related-products-title">

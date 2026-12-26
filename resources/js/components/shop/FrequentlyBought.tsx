@@ -4,7 +4,6 @@ import { CartIcon, CheckIcon } from '@/components/icons';
 import { DetailHeading } from '@/components/service-detail/DetailHeading';
 import { formatTaka } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
-import { productDetailCopy } from '@/lib/productDetailCopy';
 import {
     effectivePrice,
     type ProductDetail,
@@ -12,6 +11,7 @@ import {
 } from '@/lib/productTypes';
 import { useShop, type CartProductInput } from '@/lib/shopStore';
 import { show as shopShow } from '@/routes/shop';
+import { useProductPageCopy } from './ProductPageContent';
 
 type FrequentlyBoughtProps = {
     product: ProductDetail;
@@ -22,7 +22,7 @@ type BundleItem = CartProductInput & { isMain: boolean };
 
 export function FrequentlyBought({ product, items }: FrequentlyBoughtProps) {
     const { lang } = useLanguage();
-    const t = productDetailCopy[lang].fbt;
+    const t = useProductPageCopy().fbt;
     const { addBundle } = useShop();
     const [added, setAdded] = useState(false);
     const timerRef = useRef<number | null>(null);
