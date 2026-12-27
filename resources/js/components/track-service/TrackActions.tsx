@@ -7,7 +7,13 @@ import type { PublicJob } from '@/lib/trackService';
 
 type CopyState = 'idle' | 'copied' | 'error';
 
-export function TrackActions({ job }: { job: PublicJob }) {
+export function TrackActions({
+    job,
+    verification,
+}: {
+    job: PublicJob;
+    verification: string;
+}) {
     const { lang, copy, contact } = useLanguage();
     const t = trackServiceCopy[lang].actions;
     const [copyState, setCopyState] = useState<CopyState>('idle');
@@ -28,7 +34,11 @@ export function TrackActions({ job }: { job: PublicJob }) {
     );
 
     const handleCopy = async () => {
-        const url = `${window.location.origin}/track-service?job=${encodeURIComponent(job.jobCardId)}`;
+        const params = new URLSearchParams({
+            jc: job.jobCardId,
+            c: verification,
+        });
+        const url = `${window.location.origin}/track-service?${params.toString()}`;
 
         try {
             if (!navigator.clipboard?.writeText) {

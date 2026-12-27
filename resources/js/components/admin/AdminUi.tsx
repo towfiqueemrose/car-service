@@ -1,6 +1,12 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useState, type ReactNode } from 'react';
-import { CloseIcon } from '@/components/icons';
+import {
+    useEffect,
+    useRef,
+    useState,
+    type MouseEvent as ReactMouseEvent,
+    type ReactNode,
+} from 'react';
+import { CloseIcon, MoreHorizontalIcon } from '@/components/icons';
 import type { Localized, Paginator } from '@/lib/adminTypes';
 
 export const inputClass =
@@ -130,6 +136,8 @@ export function LocalizedPair({
     multiline,
     rows = 3,
     compact = false,
+    badge,
+    reference,
 }: {
     label: string;
     value: Localized;
@@ -138,6 +146,8 @@ export function LocalizedPair({
     multiline?: boolean;
     rows?: number;
     compact?: boolean;
+    badge?: ReactNode;
+    reference?: string;
 }) {
     const { props: pageProps } = usePage<{ defaultLocale?: string }>();
     const defaultLocale = pageProps.defaultLocale === 'en' ? 'en' : 'bn';
@@ -159,7 +169,15 @@ export function LocalizedPair({
     if (compact) {
         return (
             <div>
-                <p className="mb-1 text-sm font-semibold text-muted">{label}</p>
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-semibold text-muted">{label}</p>
+                    {badge}
+                </div>
+                {reference ? (
+                    <p className="mb-1.5 text-xs leading-relaxed text-muted">
+                        {reference}
+                    </p>
+                ) : null}
                 <div className="grid gap-2 sm:grid-cols-2">
                     {(['bn', 'en'] as const).map((langKey) => (
                         <label key={langKey} className="block">
@@ -211,7 +229,15 @@ export function LocalizedPair({
 
     return (
         <div>
-            <p className="field-label">{label}</p>
+            <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                <p className="text-[13px] font-semibold text-ink">{label}</p>
+                {badge}
+            </div>
+            {reference ? (
+                <p className="mb-2 text-xs leading-relaxed text-muted">
+                    {reference}
+                </p>
+            ) : null}
             <div className="grid gap-3 sm:grid-cols-2">
                 {(['bn', 'en'] as const).map((langKey) => (
                     <div key={langKey}>
@@ -435,6 +461,297 @@ export function Pagination<T>({ paginator }: { paginator: Paginator<T> }) {
                     </span>
                 )}
             </div>
+        </div>
+    );
+}
+
+export type ActionMenuItem =
+    | {
+          type?: 'link';
+          label: string;
+          href: string;
+          danger?: boolean;
+      }
+    | {
+          type: 'button';
+          label: string;
+          onClick: () => void;
+          danger?: boolean;
+          disabled?: boolean;
+      }
+    | {
+          type: 'delete';
+          label?: string;
+          url: string;
+          title?: string;
+          description?: string;
+      };
+
+type DeleteMenuItem = Extract<ActionMenuItem, { type: 'delete' }>;
+
+export function ActionMenu({
+    items,
+    label = 'Actions',
+}: {
+    items: ActionMenuItem[];
+    label?: string;
+}) {
+    const [open, setOpen] = useState(false);
+    const [position, setPosition] = useState<{
+        top: number;
+        right: number;
+    } | null>(null);
+    const [deleteItem, setDeleteItem] = useState<DeleteMenuItem | null>(null);
+    const [processing, setProcessing] = useState(false);
+    const rootRef = useRef<HTMLDivElement>(null);
+    const buttonRef = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        const onMouseDown = (event: MouseEvent) => {
+            if (!rootRef.current?.contains(event.target as Node)) {
+                setOpen(false);
+            }
+        };
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setOpen(false);
+                buttonRef.current?.focus();
+            }
+        };
+
+        const close = () => setOpen(false);
+
+        window.addEventListener('mousedown', onMouseDown);
+        document.addEventListener('keydown', onKeyDown);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+
+        return () => {
+            window.removeEventListener('mousedown', onMouseDown);
+            document.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+        };
+    }, [open]);
+
+    useEffect(() => {
+        if (!deleteItem) {
+            return;
+        }
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape' && !processing) {
+                setDeleteItem(null);
+            }
+        };
+
+        document.addEventListener('keydown', onKeyDown);
+
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [deleteItem, processing]);
+
+    const toggle = (event: ReactMouseEvent<HTMLButtonElement>) => {
+        if (open) {
+            setOpen(false);
+
+            return;
+        }
+
+        const rect = event.currentTarget.getBoundingClientRect();
+        const menuHeight = items.length * 40 + 12;
+        const openUp =
+            window.innerHeight - rect.bottom < menuHeight &&
+            rect.top > menuHeight;
+
+        setPosition({
+            top: openUp ? rect.top - menuHeight - 6 : rect.bottom + 6,
+            right: Math.max(8, window.innerWidth - rect.right),
+        });
+        setOpen(true);
+    };
+
+    const confirmDelete = () => {
+        if (!deleteItem) {
+            return;
+        }
+
+        setProcessing(true);
+        router.delete(deleteItem.url, {
+            preserveScroll: true,
+            onFinish: () => {
+                setProcessing(false);
+                setDeleteItem(null);
+            },
+        });
+    };
+
+    if (items.length === 0) {
+        return null;
+    }
+
+    return (
+        <div ref={rootRef} className="inline-flex">
+            <button
+                ref={buttonRef}
+                type="button"
+                onClick={toggle}
+                aria-label={label}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                className={`flex h-9 w-9 cursor-pointer items-center justify-center border transition-colors ${
+                    open
+                        ? 'border-brand bg-brand-soft text-brand'
+                        : 'border-line bg-white text-ink hover:border-ink/40'
+                }`}
+            >
+                <MoreHorizontalIcon className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            {open && position ? (
+                <div
+                    role="menu"
+                    aria-label={label}
+                    style={{ top: position.top, right: position.right }}
+                    className="fixed z-[80] w-48 border border-line bg-white py-1 shadow-2xl"
+                >
+                    {items.map((item, index) => {
+                        if (item.type === 'delete') {
+                            return (
+                                <button
+                                    key={`delete-${index}`}
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                        setOpen(false);
+                                        setDeleteItem(item);
+                                    }}
+                                    className="block w-full cursor-pointer px-4 py-2 text-left text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 hover:text-red-800"
+                                >
+                                    {item.label ?? 'Delete'}
+                                </button>
+                            );
+                        }
+
+                        if (item.type === 'button') {
+                            return (
+                                <button
+                                    key={`${item.label}-${index}`}
+                                    type="button"
+                                    role="menuitem"
+                                    disabled={item.disabled}
+                                    onClick={() => {
+                                        setOpen(false);
+                                        item.onClick();
+                                    }}
+                                    className={`block w-full cursor-pointer px-4 py-2 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                                        item.danger
+                                            ? 'text-red-600 hover:bg-red-50 hover:text-red-800'
+                                            : 'text-ink hover:bg-mist'
+                                    }`}
+                                >
+                                    {item.label}
+                                </button>
+                            );
+                        }
+
+                        if (!('href' in item)) {
+                            return null;
+                        }
+
+                        const className = `block w-full px-4 py-2 text-left text-sm font-medium transition-colors ${
+                            item.danger
+                                ? 'text-red-600 hover:bg-red-50 hover:text-red-800'
+                                : 'text-ink hover:bg-mist'
+                        }`;
+                        const isExternal = /^(https?:|tel:|mailto:)/.test(
+                            item.href,
+                        );
+
+                        return isExternal ? (
+                            <a
+                                key={`${item.href}-${index}`}
+                                href={item.href}
+                                role="menuitem"
+                                onClick={() => setOpen(false)}
+                                className={className}
+                            >
+                                {item.label}
+                            </a>
+                        ) : (
+                            <Link
+                                key={`${item.href}-${index}`}
+                                href={item.href}
+                                role="menuitem"
+                                onClick={() => setOpen(false)}
+                                className={className}
+                            >
+                                {item.label}
+                            </Link>
+                        );
+                    })}
+                </div>
+            ) : null}
+
+            {deleteItem ? (
+                <div
+                    className="fixed inset-0 z-[90] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={deleteItem.title ?? 'Delete this record?'}
+                    onMouseDown={(event) => {
+                        if (
+                            event.target === event.currentTarget &&
+                            !processing
+                        ) {
+                            setDeleteItem(null);
+                        }
+                    }}
+                >
+                    <div className="w-full max-w-md border border-line bg-white p-6 shadow-2xl">
+                        <div className="flex items-start justify-between gap-4">
+                            <h2 className="headline text-xl text-ink">
+                                {deleteItem.title ?? 'Delete this record?'}
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setDeleteItem(null)}
+                                disabled={processing}
+                                aria-label="Close"
+                                className="flex h-8 w-8 cursor-pointer items-center justify-center border border-line text-muted transition-colors hover:border-ink hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <CloseIcon className="h-4 w-4" />
+                            </button>
+                        </div>
+                        <p className="mt-2 text-sm leading-relaxed text-muted">
+                            {deleteItem.description ??
+                                'This action cannot be undone.'}
+                        </p>
+                        <div className="mt-6 flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setDeleteItem(null)}
+                                disabled={processing}
+                                className={btnSecondary}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={confirmDelete}
+                                disabled={processing}
+                                className={btnDanger}
+                            >
+                                {processing ? 'Deleting…' : 'Yes, delete'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
         </div>
     );
 }

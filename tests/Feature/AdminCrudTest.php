@@ -150,29 +150,71 @@ test('administrator can manage bookings', function () {
         ->assertRedirect(route('admin.bookings.index'));
 
     $booking = Booking::query()->where('name', 'Test Driver')->firstOrFail();
+    $jobCard = JobCard::query()->where('booking_id', $booking->id)->firstOrFail();
+
+    expect($jobCard->job_card_id)->toMatch('/^JC-\d{4}-\d{4}$/');
+
+    $this->actingAs(crudAdmin())
+        ->get("/admin/bookings/{$booking->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/bookings/show')
+            ->where('booking.reference', $booking->reference)
+            ->where('booking.name', 'Test Driver')
+            ->where('booking.phone', '01712345678')
+            ->where('booking.serviceSlug', 'full-synthetic-engine-oil-change')
+            ->where('booking.serviceTitle.en', 'Full Synthetic Engine Oil Change')
+            ->where('booking.servicePrice', 3900)
+            ->where('booking.vehicleLabel.en', 'Sedan / Hatchback')
+            ->where('booking.jobCardId', $jobCard->job_card_id)
+            ->where('statuses', ['pending', 'confirmed', 'in_progress', 'completed', 'cancelled']));
 
     $this->actingAs(crudAdmin())
         ->get("/admin/bookings/{$booking->id}/edit")
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/bookings/edit')
-            ->where('booking.reference', $booking->reference));
+        ->assertNotFound();
 
     $this->actingAs(crudAdmin())
-        ->put("/admin/bookings/{$booking->id}", [
-            ...$payload,
-            'status' => 'confirmed',
-            'adminNotes' => 'Confirmed by phone.',
-        ])->assertRedirect(route('admin.bookings.index'));
+        ->from("/admin/bookings/{$booking->id}")
+        ->put("/admin/bookings/{$booking->id}/status", ['status' => 'confirmed'])
+        ->assertRedirect("/admin/bookings/{$booking->id}")
+        ->assertSessionHas('success');
 
-    expect($booking->fresh()->status)->toBe('confirmed')
-        ->and($booking->fresh()->admin_notes)->toBe('Confirmed by phone.');
+    expect($booking->fresh()->status)->toBe('confirmed');
+
+    $this->actingAs(crudAdmin())
+        ->put("/admin/bookings/{$booking->id}/status", ['status' => 'invalid-status'])
+        ->assertSessionHasErrors('status');
+
+    $this->actingAs(crudAdmin())
+        ->from("/admin/bookings/{$booking->id}")
+        ->put("/admin/bookings/{$booking->id}/notes", ['adminNotes' => 'Confirmed by phone.'])
+        ->assertRedirect("/admin/bookings/{$booking->id}")
+        ->assertSessionHas('success');
+
+    expect($booking->fresh()->admin_notes)->toBe('Confirmed by phone.');
 
     $this->actingAs(crudAdmin())
         ->delete("/admin/bookings/{$booking->id}")
         ->assertRedirect();
 
     $this->assertDatabaseMissing('bookings', ['id' => $booking->id]);
+});
+
+test('booking details shows the exact vehicle-type service price', function () {
+    $booking = Booking::factory()->create([
+        'service_slug' => 'engine-diagnostics-repair',
+        'vehicle_type' => 'suv',
+    ]);
+
+    $this->actingAs(crudAdmin())
+        ->get("/admin/bookings/{$booking->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/bookings/show')
+            ->where('booking.serviceSlug', 'engine-diagnostics-repair')
+            ->where('booking.vehicleType', 'suv')
+            ->where('booking.vehicleLabel.en', 'SUV / Crossover')
+            ->where('booking.servicePrice', 1500));
 });
 
 test('administrator can manage contact messages', function () {
@@ -238,6 +280,16 @@ test('administrator can manage job cards', function () {
 
     $card = JobCard::query()->where('job_card_id', 'JC-2026-9999')->firstOrFail();
     expect($card->customer_name)->toBe('Test Owner');
+
+    $this->actingAs(crudAdmin())
+        ->get("/admin/job-cards/{$card->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/job-cards/show')
+            ->where('jobCard.jobCardId', 'JC-2026-9999')
+            ->where('jobCard.customerName', 'Test Owner')
+            ->has('jobCard.tasks')
+            ->has('stages', 7));
 
     $update = $card->fresh()->toAdminArray();
     unset($update['id']);

@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\JobCard;
 use App\Models\Service;
 use App\Support\BdPhone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -63,31 +65,77 @@ class BookingController extends Controller
     {
         $data = $request->validate($this->rules());
 
-        Booking::query()->create([
-            'reference' => Booking::nextReference(),
-            ...$this->attributes($data),
-        ]);
+        DB::transaction(function () use ($data): void {
+            $booking = Booking::query()->create([
+                'reference' => Booking::nextReference(),
+                ...$this->attributes($data),
+            ]);
+
+            JobCard::createForBooking($booking);
+        });
 
         return redirect()->route('admin.bookings.index')->with('success', 'Booking created successfully.');
     }
 
-    public function edit(Booking $booking): Response
+    public function show(Booking $booking): Response
     {
-        return Inertia::render('admin/bookings/edit', [
-            'booking' => $booking->toAdminArray(),
-            'services' => $this->serviceOptions(),
+        $service = $booking->service_slug
+            ? Service::query()->where('slug', $booking->service_slug)->first()
+            : null;
+
+        $vehicleLabel = null;
+        $vehiclePrice = null;
+
+        foreach ($service?->pricing_by_vehicle ?? [] as $row) {
+            if (($row['id'] ?? null) === $booking->vehicle_type) {
+                $vehicleLabel = $row['label'] ?? null;
+
+                if (isset($row['price']) && is_numeric($row['price'])) {
+                    $vehiclePrice = (int) $row['price'];
+                }
+
+                break;
+            }
+        }
+
+        return Inertia::render('admin/bookings/show', [
+            'booking' => [
+                ...$booking->toAdminArray(),
+                'serviceTitle' => $service?->title,
+                'serviceEstimatedTime' => $service?->estimated_time,
+                'servicePrice' => $vehiclePrice ?? $service?->price_from,
+                'serviceBannerImage' => $service?->banner_image,
+                'vehicleLabel' => $vehicleLabel,
+                'jobCardId' => $booking->jobCard?->job_card_id,
+            ],
             'statuses' => Booking::STATUSES,
-            'vehicleTypes' => $this->vehicleTypeOptions(),
         ]);
     }
 
-    public function update(Request $request, Booking $booking): RedirectResponse
+    public function updateStatus(Request $request, Booking $booking): RedirectResponse
     {
-        $data = $request->validate($this->rules());
+        $data = $request->validate([
+            'status' => ['required', Rule::in(Booking::STATUSES)],
+        ]);
 
-        $booking->update($this->attributes($data));
+        $booking->update(['status' => $data['status']]);
 
-        return redirect()->route('admin.bookings.index')->with('success', 'Booking updated successfully.');
+        return back()->with('success', 'Booking status updated.');
+    }
+
+    public function updateNotes(Request $request, Booking $booking): RedirectResponse
+    {
+        $data = $request->validate([
+            'adminNotes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $notes = trim((string) ($data['adminNotes'] ?? ''));
+
+        $booking->update([
+            'admin_notes' => $notes === '' ? null : $notes,
+        ]);
+
+        return back()->with('success', 'Internal note saved.');
     }
 
     public function destroy(Booking $booking): RedirectResponse

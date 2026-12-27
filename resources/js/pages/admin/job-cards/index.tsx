@@ -1,14 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
+    ActionMenu,
     AdminPageHeader,
     Badge,
     btnPrimary,
     btnSecondary,
     cardClass,
-    DeleteButton,
     inputClass,
     Pagination,
+    type ActionMenuItem,
 } from '@/components/admin/AdminUi';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -18,6 +19,7 @@ import {
     destroy as jobCardsDestroy,
     edit as jobCardsEdit,
     index as jobCardsIndex,
+    show as jobCardsShow,
 } from '@/routes/admin/job-cards';
 
 type JobCardRow = {
@@ -41,6 +43,35 @@ type Props = {
 function JobCardsIndex({ jobCards, filters, stages }: Props) {
     const [values, setValues] = useState(filters);
     const { can } = useAdminPermissions();
+
+    const jobCardActions = (card: JobCardRow): ActionMenuItem[] => {
+        const items: ActionMenuItem[] = [];
+
+        if (can('job-cards.view')) {
+            items.push({
+                label: 'View details',
+                href: jobCardsShow(card.id).url,
+            });
+        }
+
+        if (can('job-cards.update')) {
+            items.push({
+                label: 'Edit job card',
+                href: jobCardsEdit(card.id).url,
+            });
+        }
+
+        if (can('job-cards.delete')) {
+            items.push({
+                type: 'delete',
+                url: jobCardsDestroy(card.id).url,
+                title: 'Delete this job card?',
+                description: `Job card ${card.jobCardId} will be permanently removed, and public tracking for it will stop working.`,
+            });
+        }
+
+        return items;
+    };
 
     const applyFilters = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -154,78 +185,68 @@ function JobCardsIndex({ jobCards, filters, stages }: Props) {
                                     </td>
                                 </tr>
                             ) : null}
-                            {jobCards.data.map((card) => (
-                                <tr key={card.id} className="align-middle">
-                                    <td className="px-4 py-3">
-                                        <p className="font-mono text-sm font-semibold text-ink">
-                                            {card.jobCardId}
-                                        </p>
-                                        {card.estimateId ? (
-                                            <p className="mt-0.5 text-sm text-muted">
-                                                Estimate {card.estimateId}
+                            {jobCards.data.map((card) => {
+                                const actions = jobCardActions(card);
+
+                                return (
+                                    <tr key={card.id} className="align-middle">
+                                        <td className="px-4 py-3">
+                                            <Link
+                                                href={jobCardsShow(card.id).url}
+                                                className="font-mono text-sm font-semibold text-ink transition-colors hover:text-brand"
+                                            >
+                                                {card.jobCardId}
+                                            </Link>
+                                            {card.estimateId ? (
+                                                <p className="mt-0.5 text-sm text-muted">
+                                                    Estimate {card.estimateId}
+                                                </p>
+                                            ) : null}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <p className="text-sm font-semibold text-ink">
+                                                {card.customerName}
                                             </p>
-                                        ) : null}
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <p className="text-sm font-semibold text-ink">
-                                            {card.customerName}
-                                        </p>
-                                        <p className="text-sm text-muted">
-                                            {card.updatedAt}
-                                        </p>
-                                    </td>
-                                    <td className="px-4 py-3 text-sm text-ink">
-                                        <p>{card.vehicle}</p>
-                                        <p className="text-sm tracking-[0.04em] text-muted">
-                                            {card.registration}
-                                        </p>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <Badge
-                                            tone={
-                                                (jobTones[card.status] ??
-                                                    'slate') as never
-                                            }
-                                        >
-                                            {humanize(card.status)}
-                                        </Badge>
-                                    </td>
-                                    <td className="px-4 py-3 text-sm text-muted">
-                                        {card.eta ?? '—'}
-                                    </td>
-                                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                                        <div className="inline-flex items-center gap-3">
-                                            {can('job-cards.update') ? (
-                                                <Link
-                                                    href={
-                                                        jobCardsEdit(card.id)
-                                                            .url
-                                                    }
-                                                    className="text-sm font-semibold text-brand hover:text-ink"
-                                                >
-                                                    Edit
-                                                </Link>
-                                            ) : null}
-                                            {can('job-cards.delete') ? (
-                                                <DeleteButton
-                                                    url={
-                                                        jobCardsDestroy(card.id)
-                                                            .url
-                                                    }
-                                                    title="Delete this job card?"
-                                                    description={`Job card ${card.jobCardId} will be permanently removed, and public tracking for it will stop working.`}
-                                                />
-                                            ) : null}
-                                            {!can('job-cards.update') &&
-                                            !can('job-cards.delete') ? (
-                                                <span className="text-sm text-muted/60">
-                                                    —
-                                                </span>
-                                            ) : null}
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
+                                            <p className="text-sm text-muted">
+                                                {card.updatedAt}
+                                            </p>
+                                        </td>
+                                        <td className="px-4 py-3 text-sm text-ink">
+                                            <p>{card.vehicle}</p>
+                                            <p className="text-sm tracking-[0.04em] text-muted">
+                                                {card.registration}
+                                            </p>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <Badge
+                                                tone={
+                                                    (jobTones[card.status] ??
+                                                        'slate') as never
+                                                }
+                                            >
+                                                {humanize(card.status)}
+                                            </Badge>
+                                        </td>
+                                        <td className="px-4 py-3 text-sm text-muted">
+                                            {card.eta ?? '—'}
+                                        </td>
+                                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                                            <div className="inline-flex justify-end">
+                                                {actions.length > 0 ? (
+                                                    <ActionMenu
+                                                        items={actions}
+                                                        label={`Actions for job card ${card.jobCardId}`}
+                                                    />
+                                                ) : (
+                                                    <span className="text-sm text-muted/60">
+                                                        —
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -236,77 +257,71 @@ function JobCardsIndex({ jobCards, filters, stages }: Props) {
                             No job cards match these filters.
                         </p>
                     ) : null}
-                    {jobCards.data.map((card) => (
-                        <div key={card.id} className="p-4">
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                    <p className="font-mono text-sm font-semibold text-ink">
-                                        {card.jobCardId}
-                                    </p>
-                                    {card.estimateId ? (
-                                        <p className="mt-0.5 text-sm text-muted">
-                                            Estimate {card.estimateId}
-                                        </p>
-                                    ) : null}
+                    {jobCards.data.map((card) => {
+                        const actions = jobCardActions(card);
+
+                        return (
+                            <div key={card.id} className="p-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <Link
+                                            href={jobCardsShow(card.id).url}
+                                            className="font-mono text-sm font-semibold text-ink transition-colors hover:text-brand"
+                                        >
+                                            {card.jobCardId}
+                                        </Link>
+                                        {card.estimateId ? (
+                                            <p className="mt-0.5 text-sm text-muted">
+                                                Estimate {card.estimateId}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-2">
+                                        <Badge
+                                            tone={
+                                                (jobTones[card.status] ??
+                                                    'slate') as never
+                                            }
+                                        >
+                                            {humanize(card.status)}
+                                        </Badge>
+                                        {actions.length > 0 ? (
+                                            <ActionMenu
+                                                items={actions}
+                                                label={`Actions for job card ${card.jobCardId}`}
+                                            />
+                                        ) : null}
+                                    </div>
                                 </div>
-                                <Badge
-                                    tone={
-                                        (jobTones[card.status] ??
-                                            'slate') as never
-                                    }
-                                >
-                                    {humanize(card.status)}
-                                </Badge>
+                                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+                                    <div>
+                                        <dt className="text-muted">Customer</dt>
+                                        <dd className="font-semibold text-ink">
+                                            {card.customerName}
+                                        </dd>
+                                        <dd className="text-muted">
+                                            {card.updatedAt}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-muted">Vehicle</dt>
+                                        <dd className="text-ink">
+                                            {card.vehicle}
+                                        </dd>
+                                        <dd className="tracking-[0.04em] text-muted">
+                                            {card.registration}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-muted">ETA</dt>
+                                        <dd className="text-ink">
+                                            {card.eta ?? '—'}
+                                        </dd>
+                                    </div>
+                                </dl>
                             </div>
-                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
-                                <div>
-                                    <dt className="text-muted">Customer</dt>
-                                    <dd className="font-semibold text-ink">
-                                        {card.customerName}
-                                    </dd>
-                                    <dd className="text-muted">
-                                        {card.updatedAt}
-                                    </dd>
-                                </div>
-                                <div>
-                                    <dt className="text-muted">Vehicle</dt>
-                                    <dd className="text-ink">{card.vehicle}</dd>
-                                    <dd className="tracking-[0.04em] text-muted">
-                                        {card.registration}
-                                    </dd>
-                                </div>
-                                <div>
-                                    <dt className="text-muted">ETA</dt>
-                                    <dd className="text-ink">
-                                        {card.eta ?? '—'}
-                                    </dd>
-                                </div>
-                            </dl>
-                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
-                                {can('job-cards.update') ? (
-                                    <Link
-                                        href={jobCardsEdit(card.id).url}
-                                        className="text-sm font-semibold text-brand hover:text-ink"
-                                    >
-                                        Edit
-                                    </Link>
-                                ) : null}
-                                {can('job-cards.delete') ? (
-                                    <DeleteButton
-                                        url={jobCardsDestroy(card.id).url}
-                                        title="Delete this job card?"
-                                        description={`Job card ${card.jobCardId} will be permanently removed, and public tracking for it will stop working.`}
-                                    />
-                                ) : null}
-                                {!can('job-cards.update') &&
-                                !can('job-cards.delete') ? (
-                                    <span className="text-sm text-muted/60">
-                                        —
-                                    </span>
-                                ) : null}
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 <Pagination paginator={jobCards} />

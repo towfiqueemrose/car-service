@@ -73,8 +73,10 @@ export function LegalPage({ page }: { page: LegalPageKey }) {
     const other = legal[otherKey];
     const otherHref = otherKey === 'privacy' ? privacy() : terms();
     const scopeRef = useReveal<HTMLDivElement>();
-    const withPhone = (value: string) =>
-        value.replaceAll('{phone}', copy.topbar.phone);
+    const withContact = (value: string) =>
+        value
+            .replaceAll('{phone}', copy.topbar.phone)
+            .replaceAll('{address}', copy.contactPage.addressText);
 
     const [activeId, setActiveId] = useState<string>(
         content.sections[0]?.id ?? '',
@@ -286,7 +288,7 @@ export function LegalPage({ page }: { page: LegalPageKey }) {
                                                 aria-hidden="true"
                                             />
                                         </span>
-                                        <span>{withPhone(point)}</span>
+                                        <span>{withContact(point)}</span>
                                     </li>
                                 ))}
                             </ul>
@@ -323,7 +325,7 @@ export function LegalPage({ page }: { page: LegalPageKey }) {
                                                     key={paragraph}
                                                     className="text-[15px] leading-relaxed text-muted"
                                                 >
-                                                    {withPhone(paragraph)}
+                                                    {withContact(paragraph)}
                                                 </p>
                                             ),
                                         )}
@@ -340,7 +342,7 @@ export function LegalPage({ page }: { page: LegalPageKey }) {
                                                             aria-hidden="true"
                                                         />
                                                         <span>
-                                                            {withPhone(item)}
+                                                            {withContact(item)}
                                                         </span>
                                                     </li>
                                                 ))}
@@ -353,7 +355,7 @@ export function LegalPage({ page }: { page: LegalPageKey }) {
                                                     {section.note.title}
                                                 </p>
                                                 <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                                                    {withPhone(
+                                                    {withContact(
                                                         section.note.text,
                                                     )}
                                                 </p>

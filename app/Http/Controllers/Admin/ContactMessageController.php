@@ -38,10 +38,24 @@ class ContactMessageController extends Controller
             ->withQueryString()
             ->through(fn (ContactMessage $message): array => $message->toAdminArray());
 
+        $counts = ContactMessage::query()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $stats = [
+            'total' => (int) $counts->sum(),
+        ];
+
+        foreach (ContactMessage::STATUSES as $status) {
+            $stats[$status] = (int) ($counts[$status] ?? 0);
+        }
+
         return Inertia::render('admin/messages/index', [
             'messages' => $messages,
             'filters' => $filters,
             'statuses' => ContactMessage::STATUSES,
+            'stats' => $stats,
         ]);
     }
 

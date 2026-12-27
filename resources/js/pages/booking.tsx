@@ -47,11 +47,34 @@ type FormValues = {
     notes: string;
 };
 
-type FormErrors = Partial<
-    Record<'name' | 'phone' | 'car' | 'service' | 'date' | 'slot', string>
->;
+type BookingField =
+    | 'name'
+    | 'phone'
+    | 'car'
+    | 'service'
+    | 'vehicleType'
+    | 'date'
+    | 'slot'
+    | 'notes';
 
-type Submitted = FormValues & { ref: string };
+type FormErrors = Partial<Record<BookingField, string>>;
+
+const BOOKING_FIELD_ORDER: BookingField[] = [
+    'name',
+    'phone',
+    'car',
+    'service',
+    'vehicleType',
+    'date',
+    'slot',
+    'notes',
+];
+
+function bookingFieldId(field: BookingField): string {
+    return field === 'vehicleType' ? 'booking-vehicle' : `booking-${field}`;
+}
+
+type Submitted = FormValues & { ref: string; jobCardId: string };
 
 const banglaDigits = '০১২৩৪৫৬৭৮৯';
 
@@ -185,6 +208,10 @@ function Booking({
             next.service = t.errors.service;
         }
 
+        if (!data.vehicleType) {
+            next.vehicleType = t.errors.vehicleType;
+        }
+
         if (!data.date) {
             next.date = t.errors.date;
         }
@@ -193,7 +220,30 @@ function Booking({
             next.slot = t.errors.slot;
         }
 
+        if (data.notes.length > 1500) {
+            next.notes = t.errors.notes;
+        }
+
         return next;
+    };
+
+    const focusFirstInvalid = (fieldErrors: FormErrors) => {
+        const firstInvalid = BOOKING_FIELD_ORDER.find((field) =>
+            Boolean(fieldErrors[field]),
+        );
+
+        if (!firstInvalid) {
+            return;
+        }
+
+        window.requestAnimationFrame(() => {
+            const element = document.getElementById(
+                bookingFieldId(firstInvalid),
+            );
+
+            element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            element?.focus({ preventScroll: true });
+        });
     };
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -202,15 +252,7 @@ function Booking({
 
         if (Object.keys(nextErrors).length > 0) {
             setErrors(nextErrors);
-            const firstInvalid = (
-                ['name', 'phone', 'car', 'service', 'date', 'slot'] as const
-            ).find((field) => nextErrors[field]);
-
-            if (firstInvalid) {
-                window.requestAnimationFrame(() =>
-                    document.getElementById(`booking-${firstInvalid}`)?.focus(),
-                );
-            }
+            focusFirstInvalid(nextErrors);
 
             return;
         }
@@ -242,6 +284,7 @@ function Booking({
                             flash?: {
                                 booking?: {
                                     reference?: string;
+                                    jobCardId?: string | null;
                                     name?: string;
                                     phone?: string;
                                     car?: string;
@@ -267,29 +310,15 @@ function Booking({
                             slot: flash.slot ?? values.slot,
                             notes: flash.notes ?? values.notes,
                             ref: flash.reference,
+                            jobCardId: flash.jobCardId ?? '',
                         });
                     }
                 },
                 onError: (serverErrors) => {
-                    setErrors(serverErrors as FormErrors);
-                    const firstInvalid = (
-                        [
-                            'name',
-                            'phone',
-                            'car',
-                            'service',
-                            'date',
-                            'slot',
-                        ] as const
-                    ).find((field) => Boolean(serverErrors[field]));
+                    const fieldErrors = serverErrors as FormErrors;
 
-                    if (firstInvalid) {
-                        window.requestAnimationFrame(() =>
-                            document
-                                .getElementById(`booking-${firstInvalid}`)
-                                ?.focus(),
-                        );
-                    }
+                    setErrors(fieldErrors);
+                    focusFirstInvalid(fieldErrors);
                 },
                 onFinish: () => setProcessing(false),
             },
@@ -529,6 +558,25 @@ function Booking({
                                         </div>
                                         <div>
                                             <dt className="text-muted overline">
+                                                {t.successJobCard}
+                                            </dt>
+                                            <dd className="mt-1 font-en text-lg font-semibold text-ink">
+                                                {submitted.jobCardId || '—'}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-muted overline">
+                                                {t.successPhone}
+                                            </dt>
+                                            <dd
+                                                className="mt-1 text-[15px] font-semibold text-ink"
+                                                dir="ltr"
+                                            >
+                                                {submitted.phone}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-muted overline">
                                                 {t.successService}
                                             </dt>
                                             <dd className="mt-1 text-[15px] font-semibold text-ink">
@@ -566,17 +614,31 @@ function Booking({
                                         </div>
                                     </dl>
 
-                                    <button
-                                        type="button"
-                                        onClick={resetForm}
-                                        className="btn btn-dark group mt-8 w-full sm:w-auto"
-                                    >
-                                        {t.another}
-                                        <ArrowRightIcon
-                                            className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
-                                            aria-hidden="true"
-                                        />
-                                    </button>
+                                    <div className="mt-8 flex flex-wrap gap-3">
+                                        {submitted.jobCardId ? (
+                                            <Link
+                                                href={`/track-service?jc=${encodeURIComponent(submitted.jobCardId)}&c=${encodeURIComponent(submitted.phone)}`}
+                                                className="btn btn-primary group w-full sm:w-auto"
+                                            >
+                                                {t.successTrack}
+                                                <ArrowRightIcon
+                                                    className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                                                    aria-hidden="true"
+                                                />
+                                            </Link>
+                                        ) : null}
+                                        <button
+                                            type="button"
+                                            onClick={resetForm}
+                                            className="btn btn-dark group w-full sm:w-auto"
+                                        >
+                                            {t.another}
+                                            <ArrowRightIcon
+                                                className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+                                    </div>
                                 </div>
                             ) : (
                                 <>
@@ -766,6 +828,14 @@ function Booking({
                                                     onChange={update(
                                                         'vehicleType',
                                                     )}
+                                                    aria-invalid={Boolean(
+                                                        errors.vehicleType,
+                                                    )}
+                                                    aria-describedby={
+                                                        errors.vehicleType
+                                                            ? 'booking-vehicle-error'
+                                                            : undefined
+                                                    }
                                                     className="field appearance-none pr-10"
                                                 >
                                                     {vehicleOptions.map(
@@ -786,6 +856,10 @@ function Booking({
                                                     aria-hidden="true"
                                                 />
                                             </div>
+                                            <FieldError
+                                                id="booking-vehicle"
+                                                message={errors.vehicleType}
+                                            />
                                         </div>
 
                                         <div>
@@ -892,11 +966,31 @@ function Booking({
                                                 placeholder={
                                                     fields.notes.placeholder
                                                 }
+                                                aria-invalid={Boolean(
+                                                    errors.notes,
+                                                )}
+                                                aria-describedby={
+                                                    errors.notes
+                                                        ? 'booking-notes-error'
+                                                        : undefined
+                                                }
                                                 className="field min-h-28 resize-y"
+                                            />
+                                            <FieldError
+                                                id="booking-notes"
+                                                message={errors.notes}
                                             />
                                         </div>
 
                                         <div className="sm:col-span-2">
+                                            {Object.keys(errors).length > 0 ? (
+                                                <p
+                                                    role="alert"
+                                                    className="mb-4 border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700"
+                                                >
+                                                    {t.fixErrors}
+                                                </p>
+                                            ) : null}
                                             <button
                                                 type="submit"
                                                 disabled={processing}

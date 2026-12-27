@@ -131,6 +131,7 @@ test('service advisor can work bookings messages and job cards but cannot delete
     $message = ContactMessage::factory()->create();
 
     $this->actingAs($staff)->get('/admin/bookings')->assertOk();
+    $this->actingAs($staff)->get("/admin/bookings/{$booking->id}")->assertOk();
     $this->actingAs($staff)->get('/admin/bookings/create')->assertOk();
     $this->actingAs($staff)->get('/admin/job-cards')->assertOk();
     $this->actingAs($staff)->get('/admin/messages')->assertOk();

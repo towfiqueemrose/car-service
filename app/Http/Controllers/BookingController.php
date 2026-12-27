@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\JobCard;
 use App\Models\Service;
 use App\Support\BdPhone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -89,18 +91,24 @@ class BookingController extends Controller
             'notes' => ['nullable', 'string', 'max:1500'],
         ]);
 
-        $booking = Booking::query()->create([
-            'reference' => Booking::nextReference(),
-            'name' => trim($validated['name']),
-            'phone' => BdPhone::normalize($validated['phone']),
-            'car' => trim($validated['car']),
-            'vehicle_type' => $validated['vehicleType'],
-            'service_slug' => $validated['service'],
-            'preferred_date' => $validated['date'],
-            'slot' => $validated['slot'],
-            'notes' => $validated['notes'] ?? null,
-            'status' => 'pending',
-        ]);
+        $booking = DB::transaction(function () use ($validated): Booking {
+            $booking = Booking::query()->create([
+                'reference' => Booking::nextReference(),
+                'name' => trim($validated['name']),
+                'phone' => BdPhone::normalize($validated['phone']),
+                'car' => trim($validated['car']),
+                'vehicle_type' => $validated['vehicleType'],
+                'service_slug' => $validated['service'],
+                'preferred_date' => $validated['date'],
+                'slot' => $validated['slot'],
+                'notes' => $validated['notes'] ?? null,
+                'status' => 'pending',
+            ]);
+
+            JobCard::createForBooking($booking);
+
+            return $booking->load('jobCard');
+        });
 
         return back()
             ->with('booking', $booking->toPublicArray())

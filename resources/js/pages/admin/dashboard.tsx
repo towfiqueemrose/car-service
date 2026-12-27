@@ -12,8 +12,8 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { bookingTones, humanize, messageTones } from '@/lib/adminTypes';
 import {
     create as bookingCreate,
-    edit as bookingEdit,
     index as bookingsIndex,
+    show as bookingShow,
 } from '@/routes/admin/bookings';
 import {
     edit as messageEdit,
@@ -321,18 +321,19 @@ function Dashboard({ stats, recentBookings, recentMessages }: DashboardProps) {
                                                             </td>
                                                             <td className="px-5 py-3 text-right">
                                                                 {can(
-                                                                    'bookings.update',
+                                                                    'bookings.view',
                                                                 ) ? (
                                                                     <Link
                                                                         href={
-                                                                            bookingEdit(
+                                                                            bookingShow(
                                                                                 booking.id,
                                                                             )
                                                                                 .url
                                                                         }
                                                                         className="text-sm font-semibold text-brand hover:text-ink"
                                                                     >
-                                                                        Manage
+                                                                        View
+                                                                        details
                                                                     </Link>
                                                                 ) : null}
                                                             </td>
@@ -378,16 +379,16 @@ function Dashboard({ stats, recentBookings, recentMessages }: DashboardProps) {
                                                         {booking.preferredDate}{' '}
                                                         · {booking.slot}
                                                     </span>
-                                                    {can('bookings.update') ? (
+                                                    {can('bookings.view') ? (
                                                         <Link
                                                             href={
-                                                                bookingEdit(
+                                                                bookingShow(
                                                                     booking.id,
                                                                 ).url
                                                             }
                                                             className="font-semibold text-brand hover:text-ink"
                                                         >
-                                                            Manage
+                                                            View details
                                                         </Link>
                                                     ) : null}
                                                 </div>

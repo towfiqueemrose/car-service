@@ -5,6 +5,11 @@ export type TrackServiceUiCopy = {
     metaTitle: string;
     metaDescription: string;
     hero: { eyebrow: string; title: string; subtitle: string };
+    jobPage: {
+        eyebrow: string;
+        title: string;
+        trackDifferent: string;
+    };
     search: {
         title: string;
         jobLabel: string;
@@ -100,6 +105,11 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             eyebrow: 'লাইভ জব ট্র্যাকিং',
             title: 'আপনার গাড়ির অবস্থা ট্র্যাক করুন',
             subtitle: 'জব কার্ড আইডি ও যাচাইয়ের তথ্য দিন—লাইভ সার্ভিসের অগ্রগতি দেখুন।',
+        },
+        jobPage: {
+            eyebrow: 'লাইভ জব ট্র্যাকিং',
+            title: 'আপনার জব কার্ডের অবস্থা দেখুন',
+            trackDifferent: 'অন্য জব কার্ড ট্র্যাক করুন',
         },
         search: {
             title: 'জব কার্ড খুঁজুন',
@@ -222,6 +232,11 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             title: 'Track Your Vehicle',
             subtitle:
                 'Enter your Job Card ID and verification detail to check live service progress.',
+        },
+        jobPage: {
+            eyebrow: 'Live job tracking',
+            title: 'Track your job card',
+            trackDifferent: 'Track a different job card',
         },
         search: {
             title: 'Find your job card',

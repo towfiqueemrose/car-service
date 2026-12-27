@@ -68,7 +68,7 @@ export const legalCopy: Record<Lang, LegalCopy> = {
                     id: 'scope',
                     title: 'এই নীতির পরিধি',
                     paragraphs: [
-                        'Carvice Auto Care Studio (“Carvice”, “আমরা”) এই ওয়েবসাইট পরিচালনা করে—যার মধ্যে রয়েছে অনলাইন সার্ভিস বুকিং, স্পেয়ার পার্টস শপ, লাইভ সার্ভিস ট্র্যাকিং ও ক্লায়েন্ট পোর্টাল। আপনি এই সেবাগুলো ব্যবহার করলে বা ধানমন্ডি, ঢাকা ১২০৯-এর হাউস ২৭, রোড ১১-তে অবস্থিত আমাদের ওয়ার্কশপে এলে আপনার ব্যক্তিগত তথ্য কীভাবে হাতে আসে ও ব্যবহৃত হয়, এই নীতি তাতে ব্যাখ্যা করে।',
+                        'Carvice Auto Care Studio (“Carvice”, “আমরা”) এই ওয়েবসাইট পরিচালনা করে—যার মধ্যে রয়েছে অনলাইন সার্ভিস বুকিং, স্পেয়ার পার্টস শপ, লাইভ সার্ভিস ট্র্যাকিং ও ক্লায়েন্ট পোর্টাল। আপনি এই সেবাগুলো ব্যবহার করলে বা {address}-এ অবস্থিত আমাদের ওয়ার্কশপে এলে আপনার ব্যক্তিগত তথ্য কীভাবে হাতে আসে ও ব্যবহৃত হয়, এই নীতি তাতে ব্যাখ্যা করে।',
                         'আমাদের ওয়েবসাইট ব্যবহার করে বা আমাদের কোনো তথ্য দিয়ে আপনি এখানে বর্ণিত নীতিতে সম্মত হচ্ছেন। সম্মত না হলে অনুগ্রহ করে সাইটটি ব্যবহার করবেন না বা ব্যক্তিগত তথ্য দেবেন না।',
                     ],
                 },
@@ -371,7 +371,7 @@ export const legalCopy: Record<Lang, LegalCopy> = {
                     id: 'scope',
                     title: 'Scope of this policy',
                     paragraphs: [
-                        'Carvice Auto Care Studio (“Carvice”, “we”, “us”) operates this website, including online service booking, the spare parts shop, live service tracking and the client portal. This Privacy Policy explains how we handle personal information when you use these services or visit our workshop at House 27, Road 11, Dhanmondi, Dhaka 1209.',
+                        'Carvice Auto Care Studio (“Carvice”, “we”, “us”) operates this website, including online service booking, the spare parts shop, live service tracking and the client portal. This Privacy Policy explains how we handle personal information when you use these services or visit our workshop at {address}.',
                         'By using our website or sharing information with us, you agree to the practices described here. If you do not agree, please do not use the site or share personal information with us.',
                     ],
                 },

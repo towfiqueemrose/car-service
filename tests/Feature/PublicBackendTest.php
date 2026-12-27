@@ -31,12 +31,36 @@ test('public booking form stores a booking and returns a reference', function ()
         ->assertSessionHas('booking');
 
     $booking = Booking::query()->firstOrFail();
+    $jobCard = JobCard::query()->where('booking_id', $booking->id)->firstOrFail();
+    $flash = session('booking');
 
     expect($booking->name)->toBe('Tanvir Ahmed')
         ->and($booking->phone)->toBe('01712345678')
         ->and($booking->service_slug)->toBe('full-synthetic-engine-oil-change')
         ->and($booking->status)->toBe('pending')
-        ->and($booking->reference)->toStartWith('CV-');
+        ->and($booking->reference)->toStartWith('CV-')
+        ->and($jobCard->job_card_id)->toMatch('/^JC-\d{4}-\d{4}$/')
+        ->and($jobCard->customer_name)->toBe('Tanvir Ahmed')
+        ->and($jobCard->phone)->toBe('01712345678')
+        ->and($jobCard->status)->toBe('checked_in')
+        ->and($flash['jobCardId'])->toBe($jobCard->job_card_id)
+        ->and($flash['phone'])->toBe('01712345678');
+
+    $this->postJson('/track-service/lookup', [
+        'job_card_id' => $jobCard->job_card_id,
+        'verification' => '01712345678',
+    ])
+        ->assertOk()
+        ->assertJsonPath('ok', true)
+        ->assertJsonPath('job.jobCardId', $jobCard->job_card_id)
+        ->assertJsonPath('job.maskedPhone', '017****5678');
+
+    $this->postJson('/track-service/lookup', [
+        'job_card_id' => $jobCard->job_card_id,
+        'verification' => '----',
+    ])
+        ->assertOk()
+        ->assertJsonPath('ok', false);
 });
 
 test('booking validation rejects invalid phone and inactive services', function () {

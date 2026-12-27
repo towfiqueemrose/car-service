@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Booking extends Model
 {
@@ -38,6 +39,14 @@ class Booking extends Model
         return [
             'preferred_date' => 'date',
         ];
+    }
+
+    /**
+     * @return HasOne<JobCard, $this>
+     */
+    public function jobCard(): HasOne
+    {
+        return $this->hasOne(JobCard::class);
     }
 
     public static function nextReference(): string
@@ -79,6 +88,7 @@ class Booking extends Model
     {
         return [
             'reference' => $this->reference,
+            'jobCardId' => $this->jobCard?->job_card_id,
             'name' => $this->name,
             'phone' => $this->phone,
             'car' => $this->car,

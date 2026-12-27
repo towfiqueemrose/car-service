@@ -37,12 +37,18 @@ import {
 
 type Phase = 'idle' | 'loading' | 'success';
 
-function TrackService() {
+function TrackService({
+    initialJobCardId = '',
+}: {
+    initialJobCardId?: string;
+}) {
     const { lang } = useLanguage();
     const t = trackServiceCopy[lang];
     const scopeRef = useReveal<HTMLDivElement>();
 
-    const [jobCardId, setJobCardId] = useState('');
+    const [jobCardId, setJobCardId] = useState(
+        initialJobCardId.toUpperCase().slice(0, 20),
+    );
     const [verification, setVerification] = useState('');
     const [fieldErrors, setFieldErrors] = useState<TrackFieldErrors>({});
     const [error, setError] = useState<string | null>(null);
@@ -51,15 +57,6 @@ function TrackService() {
 
     const requestIdRef = useRef(0);
     const resultRef = useRef<HTMLDivElement>(null);
-
-    // Prefill the Job Card ID from ?job= (verification detail is never put in the URL).
-    useEffect(() => {
-        const jobParam = new URLSearchParams(window.location.search).get('job');
-
-        if (jobParam) {
-            setJobCardId(jobParam.toUpperCase().slice(0, 20));
-        }
-    }, []);
 
     useEffect(() => {
         return () => {
@@ -137,7 +134,9 @@ function TrackService() {
             setPhase('success');
 
             const url = new URL(window.location.href);
-            url.searchParams.set('job', result.job.jobCardId);
+            url.search = '';
+            url.searchParams.set('jc', result.job.jobCardId);
+            url.searchParams.set('c', rawVerification);
             window.history.replaceState(
                 window.history.state,
                 '',
@@ -163,6 +162,8 @@ function TrackService() {
         setJobCardId('');
 
         const url = new URL(window.location.href);
+        url.searchParams.delete('jc');
+        url.searchParams.delete('c');
         url.searchParams.delete('job');
         window.history.replaceState(window.history.state, '', url.toString());
 
@@ -337,7 +338,10 @@ function TrackService() {
                             <div className="grid gap-8 lg:grid-cols-12">
                                 <div className="order-2 min-w-0 space-y-8 lg:order-1 lg:col-span-8">
                                     <TaskList tasks={job.tasks} />
-                                    <TrackActions job={job} />
+                                    <TrackActions
+                                        job={job}
+                                        verification={verification}
+                                    />
                                     <ClientPortalPrompt />
                                 </div>
 

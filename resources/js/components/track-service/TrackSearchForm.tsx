@@ -17,6 +17,7 @@ type TrackSearchFormProps = {
     error: string | null;
     loading: boolean;
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+    fixedJobCardId?: string;
 };
 
 export function TrackSearchForm({
@@ -28,6 +29,7 @@ export function TrackSearchForm({
     error,
     loading,
     onSubmit,
+    fixedJobCardId,
 }: TrackSearchFormProps) {
     const { lang } = useLanguage();
     const t = trackServiceCopy[lang].search;
@@ -43,43 +45,60 @@ export function TrackSearchForm({
 
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
                 <div>
-                    <label htmlFor="track-job-card" className="field-label">
-                        {t.jobLabel}
-                    </label>
-                    <input
-                        id="track-job-card"
-                        name="job_card_id"
-                        type="text"
-                        autoComplete="off"
-                        autoCapitalize="characters"
-                        spellCheck={false}
-                        value={jobCardId}
-                        onChange={(event) =>
-                            onJobCardChange(event.target.value)
-                        }
-                        placeholder={t.jobPlaceholder}
-                        aria-invalid={Boolean(fieldErrors.jobCardId)}
-                        aria-describedby={
-                            fieldErrors.jobCardId
-                                ? 'track-job-card-hint track-job-card-error'
-                                : 'track-job-card-hint'
-                        }
-                        className="field font-en uppercase placeholder:normal-case"
-                    />
-                    <p
-                        id="track-job-card-hint"
-                        className="mt-1.5 text-xs leading-relaxed text-muted"
-                    >
-                        {t.jobHint}
-                    </p>
-                    {fieldErrors.jobCardId ? (
-                        <p
-                            id="track-job-card-error"
-                            className="mt-1.5 text-xs text-red-600"
-                        >
-                            {fieldErrors.jobCardId}
-                        </p>
-                    ) : null}
+                    {fixedJobCardId ? (
+                        <>
+                            <p className="field-label">{t.jobLabel}</p>
+                            <div className="flex min-h-[50px] items-center border border-line bg-mist/60 px-4 font-en text-[15px] font-semibold tracking-[0.06em] text-ink uppercase">
+                                {fixedJobCardId}
+                            </div>
+                            <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                                {t.jobHint}
+                            </p>
+                        </>
+                    ) : (
+                        <>
+                            <label
+                                htmlFor="track-job-card"
+                                className="field-label"
+                            >
+                                {t.jobLabel}
+                            </label>
+                            <input
+                                id="track-job-card"
+                                name="job_card_id"
+                                type="text"
+                                autoComplete="off"
+                                autoCapitalize="characters"
+                                spellCheck={false}
+                                value={jobCardId}
+                                onChange={(event) =>
+                                    onJobCardChange(event.target.value)
+                                }
+                                placeholder={t.jobPlaceholder}
+                                aria-invalid={Boolean(fieldErrors.jobCardId)}
+                                aria-describedby={
+                                    fieldErrors.jobCardId
+                                        ? 'track-job-card-hint track-job-card-error'
+                                        : 'track-job-card-hint'
+                                }
+                                className="field font-en uppercase placeholder:normal-case"
+                            />
+                            <p
+                                id="track-job-card-hint"
+                                className="mt-1.5 text-xs leading-relaxed text-muted"
+                            >
+                                {t.jobHint}
+                            </p>
+                            {fieldErrors.jobCardId ? (
+                                <p
+                                    id="track-job-card-error"
+                                    className="mt-1.5 text-xs text-red-600"
+                                >
+                                    {fieldErrors.jobCardId}
+                                </p>
+                            ) : null}
+                        </>
+                    )}
                 </div>
 
                 <div>

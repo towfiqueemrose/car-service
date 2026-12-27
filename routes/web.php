@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
+use App\Http\Controllers\Admin\ContactSettingsController as AdminContactSettingsController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\JobCardController as AdminJobCardController;
 use App\Http\Controllers\Admin\PageSettingsController as AdminPageSettingsController;
@@ -38,6 +39,7 @@ Route::get('/book-appointment', [BookingController::class, 'create'])->name('boo
 Route::post('/book-appointment', [BookingController::class, 'store'])->name('booking.store');
 Route::get('/track-service', [TrackServiceController::class, 'index'])->name('trackService');
 Route::post('/track-service/lookup', [TrackServiceController::class, 'lookup'])->name('trackService.lookup');
+Route::get('/track-service/{jobCardId}/{verification?}', [TrackServiceController::class, 'legacy'])->name('trackService.job');
 Route::inertia('/login', 'login')->name('login');
 Route::inertia('/register', 'register')->name('register');
 Route::inertia('/privacy-policy', 'privacy-policy')->name('privacy');
@@ -77,8 +79,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('bookings', [AdminBookingController::class, 'index'])->middleware('permission:bookings.view')->name('bookings.index');
         Route::get('bookings/create', [AdminBookingController::class, 'create'])->middleware('permission:bookings.create')->name('bookings.create');
         Route::post('bookings', [AdminBookingController::class, 'store'])->middleware('permission:bookings.create')->name('bookings.store');
-        Route::get('bookings/{booking}/edit', [AdminBookingController::class, 'edit'])->middleware('permission:bookings.update')->name('bookings.edit');
-        Route::put('bookings/{booking}', [AdminBookingController::class, 'update'])->middleware('permission:bookings.update')->name('bookings.update');
+        Route::get('bookings/{booking}', [AdminBookingController::class, 'show'])->middleware('permission:bookings.view')->name('bookings.show');
+        Route::put('bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->middleware('permission:bookings.update')->name('bookings.status.update');
+        Route::put('bookings/{booking}/notes', [AdminBookingController::class, 'updateNotes'])->middleware('permission:bookings.update')->name('bookings.notes.update');
         Route::delete('bookings/{booking}', [AdminBookingController::class, 'destroy'])->middleware('permission:bookings.delete')->name('bookings.destroy');
 
         // Contact messages
@@ -91,6 +94,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('job-cards', [AdminJobCardController::class, 'index'])->middleware('permission:job-cards.view')->name('job-cards.index');
         Route::get('job-cards/create', [AdminJobCardController::class, 'create'])->middleware('permission:job-cards.create')->name('job-cards.create');
         Route::post('job-cards', [AdminJobCardController::class, 'store'])->middleware('permission:job-cards.create')->name('job-cards.store');
+        Route::get('job-cards/{jobCard}', [AdminJobCardController::class, 'show'])->middleware('permission:job-cards.view')->name('job-cards.show');
         Route::get('job-cards/{jobCard}/edit', [AdminJobCardController::class, 'edit'])->middleware('permission:job-cards.update')->name('job-cards.edit');
         Route::put('job-cards/{jobCard}', [AdminJobCardController::class, 'update'])->middleware('permission:job-cards.update')->name('job-cards.update');
         Route::delete('job-cards/{jobCard}', [AdminJobCardController::class, 'destroy'])->middleware('permission:job-cards.delete')->name('job-cards.destroy');
@@ -111,6 +115,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('users/{user}/edit', [AdminUserController::class, 'edit'])->middleware('permission:users.update')->name('users.edit');
         Route::put('users/{user}', [AdminUserController::class, 'update'])->middleware('permission:users.update')->name('users.update');
         Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->middleware('permission:users.delete')->name('users.destroy');
+
+        // Contact details
+        Route::get('contact', [AdminContactSettingsController::class, 'edit'])->middleware('permission:settings.view')->name('contact.edit');
+        Route::put('contact', [AdminContactSettingsController::class, 'update'])->middleware('permission:settings.update')->name('contact.update');
 
         // Site settings
         Route::get('settings', [AdminSettingsController::class, 'edit'])->middleware('permission:settings.view')->name('settings.edit');

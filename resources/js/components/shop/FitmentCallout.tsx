@@ -7,14 +7,14 @@ import { contact } from '@/routes';
 import { useProductPageCopy } from './ProductPageContent';
 
 export function FitmentCallout({ product }: { product: ProductDetail }) {
-    const { lang, copy: siteCopy, contact } = useLanguage();
+    const { lang, copy: siteCopy, contact: contactSettings } = useLanguage();
     const t = useProductPageCopy().fitment;
 
     const whatsappText = t.whatsappText
         .replace('{product}', product.name[lang])
         .replace('{sku}', product.sku);
     const whatsappHref = contactWhatsAppHref(
-        contact.details.phone,
+        contactSettings.details.phone,
         whatsappText,
     );
 

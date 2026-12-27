@@ -1,14 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
+    ActionMenu,
     AdminPageHeader,
     Badge,
     btnPrimary,
     btnSecondary,
     cardClass,
-    DeleteButton,
     inputClass,
     Pagination,
+    type ActionMenuItem,
 } from '@/components/admin/AdminUi';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -21,8 +22,8 @@ import {
 import {
     create as bookingsCreate,
     destroy as bookingsDestroy,
-    edit as bookingsEdit,
     index as bookingsIndex,
+    show as bookingsShow,
 } from '@/routes/admin/bookings';
 
 type BookingRow = {
@@ -49,6 +50,28 @@ type Props = {
 function BookingsIndex({ bookings, filters, statuses }: Props) {
     const [values, setValues] = useState(filters);
     const { can } = useAdminPermissions();
+
+    const bookingActions = (booking: BookingRow): ActionMenuItem[] => {
+        const items: ActionMenuItem[] = [];
+
+        if (can('bookings.view')) {
+            items.push({
+                label: 'View details',
+                href: bookingsShow(booking.id).url,
+            });
+        }
+
+        if (can('bookings.delete')) {
+            items.push({
+                type: 'delete',
+                url: bookingsDestroy(booking.id).url,
+                title: 'Delete this booking?',
+                description: `Booking ${booking.reference} for ${booking.name} will be permanently removed.`,
+            });
+        }
+
+        return items;
+    };
 
     const applyFilters = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -164,87 +187,77 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
                                     </td>
                                 </tr>
                             ) : null}
-                            {bookings.data.map((booking) => (
-                                <tr key={booking.id} className="align-middle">
-                                    <td className="px-4 py-3">
-                                        <p className="font-mono text-sm font-semibold text-ink">
-                                            {booking.reference}
-                                        </p>
-                                        <p className="mt-1 text-sm text-muted">
-                                            {booking.createdAt}
-                                        </p>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <p className="text-sm font-semibold text-ink">
-                                            {booking.name}
-                                        </p>
-                                        <p
-                                            className="text-sm text-muted"
-                                            dir="ltr"
-                                        >
-                                            {booking.phone}
-                                        </p>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <p className="text-sm text-ink">
-                                            {booking.car}
-                                        </p>
-                                        <p className="mt-0.5 text-sm text-muted">
-                                            {booking.serviceTitle?.en ??
-                                                booking.serviceSlug ??
-                                                'No service selected'}
-                                        </p>
-                                    </td>
-                                    <td className="px-4 py-3 text-sm text-muted">
-                                        <p className="font-semibold text-ink">
-                                            {booking.preferredDate}
-                                        </p>
-                                        <p>{booking.slot}</p>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <Badge
-                                            tone={
-                                                (bookingTones[booking.status] ??
-                                                    'slate') as never
-                                            }
-                                        >
-                                            {humanize(booking.status)}
-                                        </Badge>
-                                    </td>
-                                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                                        <div className="inline-flex items-center gap-3">
-                                            {can('bookings.update') ? (
-                                                <Link
-                                                    href={
-                                                        bookingsEdit(booking.id)
-                                                            .url
-                                                    }
-                                                    className="text-sm font-semibold text-brand hover:text-ink"
-                                                >
-                                                    Manage
-                                                </Link>
-                                            ) : null}
-                                            {can('bookings.delete') ? (
-                                                <DeleteButton
-                                                    url={
-                                                        bookingsDestroy(
-                                                            booking.id,
-                                                        ).url
-                                                    }
-                                                    title="Delete this booking?"
-                                                    description={`Booking ${booking.reference} for ${booking.name} will be permanently removed.`}
-                                                />
-                                            ) : null}
-                                            {!can('bookings.update') &&
-                                            !can('bookings.delete') ? (
-                                                <span className="text-sm text-muted/60">
-                                                    —
-                                                </span>
-                                            ) : null}
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
+                            {bookings.data.map((booking) => {
+                                const actions = bookingActions(booking);
+
+                                return (
+                                    <tr
+                                        key={booking.id}
+                                        className="align-middle"
+                                    >
+                                        <td className="px-4 py-3">
+                                            <p className="font-mono text-sm font-semibold text-ink">
+                                                {booking.reference}
+                                            </p>
+                                            <p className="mt-1 text-sm text-muted">
+                                                {booking.createdAt}
+                                            </p>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <p className="text-sm font-semibold text-ink">
+                                                {booking.name}
+                                            </p>
+                                            <p
+                                                className="text-sm text-muted"
+                                                dir="ltr"
+                                            >
+                                                {booking.phone}
+                                            </p>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <p className="text-sm text-ink">
+                                                {booking.car}
+                                            </p>
+                                            <p className="mt-0.5 text-sm text-muted">
+                                                {booking.serviceTitle?.en ??
+                                                    booking.serviceSlug ??
+                                                    'No service selected'}
+                                            </p>
+                                        </td>
+                                        <td className="px-4 py-3 text-sm text-muted">
+                                            <p className="font-semibold text-ink">
+                                                {booking.preferredDate}
+                                            </p>
+                                            <p>{booking.slot}</p>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <Badge
+                                                tone={
+                                                    (bookingTones[
+                                                        booking.status
+                                                    ] ?? 'slate') as never
+                                                }
+                                            >
+                                                {humanize(booking.status)}
+                                            </Badge>
+                                        </td>
+                                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                                            <div className="inline-flex justify-end">
+                                                {actions.length > 0 ? (
+                                                    <ActionMenu
+                                                        items={actions}
+                                                        label={`Actions for ${booking.reference}`}
+                                                    />
+                                                ) : (
+                                                    <span className="text-sm text-muted/60">
+                                                        —
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -255,80 +268,71 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
                             No bookings match these filters.
                         </p>
                     ) : null}
-                    {bookings.data.map((booking) => (
-                        <div key={booking.id} className="p-4">
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                    <p className="font-mono text-sm font-semibold text-ink">
-                                        {booking.reference}
-                                    </p>
-                                    <p className="mt-0.5 text-sm text-muted">
-                                        {booking.createdAt}
-                                    </p>
+                    {bookings.data.map((booking) => {
+                        const actions = bookingActions(booking);
+
+                        return (
+                            <div key={booking.id} className="p-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="font-mono text-sm font-semibold text-ink">
+                                            {booking.reference}
+                                        </p>
+                                        <p className="mt-0.5 text-sm text-muted">
+                                            {booking.createdAt}
+                                        </p>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-2">
+                                        <Badge
+                                            tone={
+                                                (bookingTones[booking.status] ??
+                                                    'slate') as never
+                                            }
+                                        >
+                                            {humanize(booking.status)}
+                                        </Badge>
+                                        {actions.length > 0 ? (
+                                            <ActionMenu
+                                                items={actions}
+                                                label={`Actions for ${booking.reference}`}
+                                            />
+                                        ) : null}
+                                    </div>
                                 </div>
-                                <Badge
-                                    tone={
-                                        (bookingTones[booking.status] ??
-                                            'slate') as never
-                                    }
-                                >
-                                    {humanize(booking.status)}
-                                </Badge>
+                                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+                                    <div>
+                                        <dt className="text-muted">Customer</dt>
+                                        <dd className="font-semibold text-ink">
+                                            {booking.name}
+                                        </dd>
+                                        <dd className="text-muted" dir="ltr">
+                                            {booking.phone}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-muted">Vehicle</dt>
+                                        <dd className="text-ink">
+                                            {booking.car}
+                                        </dd>
+                                        <dd className="text-muted">
+                                            {booking.serviceTitle?.en ??
+                                                booking.serviceSlug ??
+                                                'No service selected'}
+                                        </dd>
+                                    </div>
+                                    <div className="col-span-2">
+                                        <dt className="text-muted">Schedule</dt>
+                                        <dd className="font-semibold text-ink">
+                                            {booking.preferredDate}
+                                        </dd>
+                                        <dd className="text-muted">
+                                            {booking.slot}
+                                        </dd>
+                                    </div>
+                                </dl>
                             </div>
-                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
-                                <div>
-                                    <dt className="text-muted">Customer</dt>
-                                    <dd className="font-semibold text-ink">
-                                        {booking.name}
-                                    </dd>
-                                    <dd className="text-muted" dir="ltr">
-                                        {booking.phone}
-                                    </dd>
-                                </div>
-                                <div>
-                                    <dt className="text-muted">Vehicle</dt>
-                                    <dd className="text-ink">{booking.car}</dd>
-                                    <dd className="text-muted">
-                                        {booking.serviceTitle?.en ??
-                                            booking.serviceSlug ??
-                                            'No service selected'}
-                                    </dd>
-                                </div>
-                                <div className="col-span-2">
-                                    <dt className="text-muted">Schedule</dt>
-                                    <dd className="font-semibold text-ink">
-                                        {booking.preferredDate}
-                                    </dd>
-                                    <dd className="text-muted">
-                                        {booking.slot}
-                                    </dd>
-                                </div>
-                            </dl>
-                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
-                                {can('bookings.update') ? (
-                                    <Link
-                                        href={bookingsEdit(booking.id).url}
-                                        className="text-sm font-semibold text-brand hover:text-ink"
-                                    >
-                                        Manage
-                                    </Link>
-                                ) : null}
-                                {can('bookings.delete') ? (
-                                    <DeleteButton
-                                        url={bookingsDestroy(booking.id).url}
-                                        title="Delete this booking?"
-                                        description={`Booking ${booking.reference} for ${booking.name} will be permanently removed.`}
-                                    />
-                                ) : null}
-                                {!can('bookings.update') &&
-                                !can('bookings.delete') ? (
-                                    <span className="text-sm text-muted/60">
-                                        —
-                                    </span>
-                                ) : null}
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 <Pagination paginator={bookings} />

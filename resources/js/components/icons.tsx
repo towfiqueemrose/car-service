@@ -172,6 +172,15 @@ export function ClockIcon(props: IconProps) {
     );
 }
 
+export function CalendarIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <rect x="3.5" y="5" width="17" height="15" rx="1.5" />
+            <path d="M3.5 10h17M8 3.5V7M16 3.5V7" />
+        </Base>
+    );
+}
+
 export function MenuIcon(props: IconProps) {
     return (
         <Base {...props}>
@@ -184,6 +193,16 @@ export function CloseIcon(props: IconProps) {
     return (
         <Base {...props}>
             <path d="M6 6l12 12M18 6 6 18" />
+        </Base>
+    );
+}
+
+export function MoreHorizontalIcon(props: IconProps) {
+    return (
+        <Base {...props}>
+            <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+            <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+            <circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none" />
         </Base>
     );
 }

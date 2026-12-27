@@ -16,6 +16,7 @@ import {
     FileTextIcon,
     GearIcon,
     MenuIcon,
+    PhoneIcon,
     ShieldIcon,
     SparkleIcon,
     WrenchIcon,
@@ -25,6 +26,7 @@ import type { AdminFlash, AdminUser } from '@/lib/adminTypes';
 import { LanguageProvider } from '@/lib/i18n';
 import { dashboard, logout as adminLogout, taxonomy } from '@/routes/admin';
 import { index as bookingsIndex } from '@/routes/admin/bookings';
+import { edit as contactDetailsEdit } from '@/routes/admin/contact';
 import { index as jobCardsIndex } from '@/routes/admin/job-cards';
 import { index as messagesIndex } from '@/routes/admin/messages';
 import { edit as contactSettingsEdit } from '@/routes/admin/page-settings/contact';
@@ -100,16 +102,29 @@ const navGroups: NavGroup[] = [
                 permission: 'bookings.view',
             },
             {
+                label: 'Job Cards',
+                href: jobCardsIndex().url,
+                match: '/admin/job-cards',
+                permission: 'job-cards.view',
+            },
+        ],
+    },
+    {
+        key: 'contact',
+        label: 'Contact',
+        Icon: PhoneIcon,
+        children: [
+            {
                 label: 'Messages',
                 href: messagesIndex().url,
                 match: '/admin/messages',
                 permission: 'messages.view',
             },
             {
-                label: 'Job Cards',
-                href: jobCardsIndex().url,
-                match: '/admin/job-cards',
-                permission: 'job-cards.view',
+                label: 'Contact Details',
+                href: contactDetailsEdit().url,
+                match: '/admin/contact',
+                permission: 'settings.view',
             },
         ],
     },

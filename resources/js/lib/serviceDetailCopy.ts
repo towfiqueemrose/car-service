@@ -81,6 +81,7 @@ export type BookingUiCopy = {
     callNow: string;
     viewServices: string;
     successVehicle: string;
+    fixErrors: string;
     formTitle: string;
     formText: string;
     fields: {
@@ -99,12 +100,16 @@ export type BookingUiCopy = {
         phone: string;
         car: string;
         service: string;
+        vehicleType: string;
         date: string;
         slot: string;
+        notes: string;
     };
     successTitle: string;
     successText: string;
     successRef: string;
+    successJobCard: string;
+    successTrack: string;
     successName: string;
     successPhone: string;
     successService: string;
@@ -334,6 +339,7 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
         callNow: 'কল করুন',
         viewServices: 'সব সার্ভিস দেখুন',
         successVehicle: 'গাড়ির ধরন',
+        fixErrors: 'ফর্মে চিহ্নিত তথ্যগুলো ঠিক করে আবার চেষ্টা করুন।',
         formTitle: 'সার্ভিস বুক করুন',
         formText: 'নিচের তথ্যগুলো দিলে আমাদের টিম ফোন করে আপনার সময় নিশ্চিত করবে।',
         fields: {
@@ -372,13 +378,17 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
             phone: 'সঠিক মোবাইল নম্বর দিন (যেমন ০১৭XXXXXXXX)।',
             car: 'গাড়ির মডেল লিখুন।',
             service: 'একটি সার্ভিস নির্বাচন করুন।',
+            vehicleType: 'গাড়ির ধরন নির্বাচন করুন।',
             date: 'পছন্দের তারিখ নির্বাচন করুন।',
             slot: 'সময় নির্বাচন করুন।',
+            notes: 'অতিরিক্ত তথ্য ১৫০০ অক্ষরের মধ্যে রাখুন।',
         },
         successTitle: 'রিকোয়েস্ট পেয়েছি!',
         successText:
             'ধন্যবাদ, {name}! আমাদের টিম শীঘ্রই {phone} নম্বরে কল করে আপনার স্লট নিশ্চিত করবে।',
         successRef: 'রেফারেন্স নম্বর',
+        successJobCard: 'জব কার্ড নম্বর',
+        successTrack: 'সার্ভিস ট্র্যাক করুন',
         successName: 'নাম',
         successPhone: 'মোবাইল',
         successService: 'সার্ভিস',
@@ -403,6 +413,7 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
         callNow: 'Call us',
         viewServices: 'View all services',
         successVehicle: 'Vehicle type',
+        fixErrors: 'Please fix the highlighted fields and try again.',
         formTitle: 'Book a service',
         formText:
             'Share a few details and our team will call you to confirm your slot.',
@@ -442,13 +453,17 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
             phone: 'Enter a valid mobile number (e.g. 017XXXXXXXX).',
             car: 'Enter your car model.',
             service: 'Choose a service.',
+            vehicleType: 'Choose a vehicle type.',
             date: 'Pick a preferred date.',
             slot: 'Pick a time slot.',
+            notes: 'Keep extra details within 1500 characters.',
         },
         successTitle: 'Request received!',
         successText:
             'Thanks, {name}! Our team will call you at {phone} shortly to confirm your slot.',
         successRef: 'Reference',
+        successJobCard: 'Job Card Number',
+        successTrack: 'Track your service',
         successName: 'Name',
         successPhone: 'Mobile',
         successService: 'Service',

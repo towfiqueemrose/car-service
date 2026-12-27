@@ -64,6 +64,20 @@ class JobCardController extends Controller
         return redirect()->route('admin.job-cards.index')->with('success', 'Job card created successfully.');
     }
 
+    public function show(JobCard $jobCard): Response
+    {
+        return Inertia::render('admin/job-cards/show', [
+            'jobCard' => [
+                ...$jobCard->toAdminArray(),
+                'bookingId' => $jobCard->booking?->id,
+                'bookingReference' => $jobCard->booking?->reference,
+                'updatedAt' => $jobCard->updated_at?->toDateTimeString(),
+            ],
+            'stages' => JobCard::STAGES,
+            'taskStatuses' => JobCard::TASK_STATUSES,
+        ]);
+    }
+
     public function edit(JobCard $jobCard): Response
     {
         return Inertia::render('admin/job-cards/edit', [

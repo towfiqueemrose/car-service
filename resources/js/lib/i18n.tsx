@@ -1210,7 +1210,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         () =>
             normalizeContactSettings(
                 props.contactPage,
-                defaultContactSettingsFromCopy(dictionaries.bn, dictionaries.en),
+                defaultContactSettingsFromCopy(
+                    dictionaries.bn,
+                    dictionaries.en,
+                ),
             ),
         [props.contactPage],
     );

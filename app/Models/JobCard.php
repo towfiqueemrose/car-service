@@ -6,6 +6,7 @@ use App\Support\Localized;
 use Database\Factories\JobCardFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 class JobCard extends Model
@@ -26,6 +27,7 @@ class JobCard extends Model
     public const TASK_STATUSES = ['pending', 'in_progress', 'done'];
 
     protected $fillable = [
+        'booking_id',
         'job_card_id',
         'customer_name',
         'phone',
@@ -60,6 +62,106 @@ class JobCard extends Model
             'advisor_role' => 'array',
             'tasks' => 'array',
             'vehicle_year' => 'integer',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Booking, $this>
+     */
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class);
+    }
+
+    public static function nextJobCardId(): string
+    {
+        $year = now()->format('Y');
+
+        do {
+            $jobCardId = sprintf('JC-%s-%04d', $year, random_int(1000, 9999));
+        } while (self::query()->where('job_card_id', $jobCardId)->exists());
+
+        return $jobCardId;
+    }
+
+    public static function createForBooking(Booking $booking): self
+    {
+        $service = $booking->service_slug
+            ? Service::query()->where('slug', $booking->service_slug)->first()
+            : null;
+
+        [$brand, $model, $year] = self::parseVehicle($booking->car);
+
+        $tasks = $service?->title
+            ? [[
+                'id' => 'booking-service',
+                'name' => Localized::pair($service->title),
+                'status' => 'pending',
+            ]]
+            : [];
+
+        $contactPhone = Setting::contactDetails()['phone'] ?? null;
+
+        $checkInAt = now();
+        $eta = $booking->preferred_date?->copy()->setTime(18, 0) ?? $checkInAt->copy()->addHours(2);
+
+        if ($eta->isPast()) {
+            $eta = $checkInAt->copy()->addHours(2);
+        }
+
+        return self::query()->create([
+            'booking_id' => $booking->id,
+            'job_card_id' => self::nextJobCardId(),
+            'customer_name' => $booking->name,
+            'phone' => $booking->phone,
+            'registration' => '',
+            'vehicle_brand' => $brand,
+            'vehicle_model' => $model,
+            'vehicle_year' => $year,
+            'status' => 'checked_in',
+            'stage_timestamps' => [
+                'checked_in' => $checkInAt->toIso8601String(),
+            ],
+            'check_in_at' => $checkInAt,
+            'eta' => $eta,
+            'status_updated_at' => $checkInAt,
+            'advisor_name' => [
+                'bn' => 'সার্ভিস অ্যাডভাইজার',
+                'en' => 'Service Advisor',
+            ],
+            'advisor_role' => [
+                'bn' => 'সার্ভিস টিম',
+                'en' => 'Service Team',
+            ],
+            'advisor_phone' => is_string($contactPhone) && $contactPhone !== '' ? $contactPhone : null,
+            'estimate_id' => null,
+            'tasks' => $tasks,
+            'notes' => 'Auto-created from booking '.$booking->reference,
+        ]);
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: int|null}
+     */
+    private static function parseVehicle(string $car): array
+    {
+        $parts = preg_split('/\s+/', trim($car)) ?: [];
+        $year = null;
+
+        if (count($parts) > 1) {
+            $last = end($parts);
+
+            if (is_string($last) && preg_match('/^(19|20)\d{2}$/', $last) === 1) {
+                $year = (int) array_pop($parts);
+            }
+        }
+
+        $brand = array_shift($parts);
+
+        return [
+            is_string($brand) && $brand !== '' ? $brand : trim($car),
+            trim(implode(' ', $parts)),
+            $year,
         ];
     }
 
@@ -100,7 +202,9 @@ class JobCard extends Model
             return true;
         }
 
-        return self::normalizeRegistration($trimmed) === self::normalizeRegistration($this->registration);
+        $registration = self::normalizeRegistration($this->registration);
+
+        return $registration !== '' && self::normalizeRegistration($trimmed) === $registration;
     }
 
     /**

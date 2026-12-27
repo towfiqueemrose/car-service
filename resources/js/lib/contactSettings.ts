@@ -33,7 +33,11 @@ export type ContactPageContent = {
     fields: {
         name: { label: Localized; placeholder: Localized };
         phone: { label: Localized; placeholder: Localized };
-        email: { label: Localized; placeholder: Localized; optional: Localized };
+        email: {
+            label: Localized;
+            placeholder: Localized;
+            optional: Localized;
+        };
         car: { label: Localized; placeholder: Localized; optional: Localized };
         message: { label: Localized; placeholder: Localized };
     };
@@ -69,118 +73,126 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function defaultContactSettingsFromCopy(
+export function defaultContactDetailsFromCopy(
     bn: Dict,
     en: Dict,
-): ContactPageSettings {
+): ContactDetails {
+    return {
+        phone: en.topbar.phone,
+        email: en.contactPage.emailText,
+        location: pair(bn.topbar.location, en.topbar.location),
+        address: pair(bn.contactPage.addressText, en.contactPage.addressText),
+        hours: pair(bn.topbar.hours, en.topbar.hours),
+        hoursFull: pair(bn.contactPage.hoursText, en.contactPage.hoursText),
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Dhanmondi+27+Dhaka',
+        mapEmbedUrl: '',
+        facebook: 'https://www.facebook.com/',
+        instagram: 'https://www.instagram.com/',
+        youtube: 'https://www.youtube.com/',
+    };
+}
+
+export function defaultContactPageContentFromCopy(
+    bn: Dict,
+    en: Dict,
+): ContactPageContent {
     const bnPage = bn.contactPage;
     const enPage = en.contactPage;
 
     return {
-        details: {
-            phone: en.topbar.phone,
-            email: enPage.emailText,
-            location: pair(bn.topbar.location, en.topbar.location),
-            address: pair(bnPage.addressText, enPage.addressText),
-            hours: pair(bn.topbar.hours, en.topbar.hours),
-            hoursFull: pair(bnPage.hoursText, enPage.hoursText),
-            mapUrl: 'https://www.google.com/maps/search/?api=1&query=Dhanmondi+27+Dhaka',
-            mapEmbedUrl: '',
-            facebook: 'https://www.facebook.com/',
-            instagram: 'https://www.instagram.com/',
-            youtube: 'https://www.youtube.com/',
-        },
-        content: {
-            metaTitle: pair(bn.meta.contactTitle, en.meta.contactTitle),
-            metaDescription: pair(bnPage.heroText, enPage.heroText),
-            heroEyebrow: pair(bnPage.heroEyebrow, enPage.heroEyebrow),
-            heroTitle: pair(bnPage.heroTitle, enPage.heroTitle),
-            heroText: pair(bnPage.heroText, enPage.heroText),
-            callTitle: pair(bnPage.callTitle, enPage.callTitle),
-            emailTitle: pair(bnPage.emailTitle, enPage.emailTitle),
-            addressTitle: pair(bnPage.addressTitle, enPage.addressTitle),
-            hoursTitle: pair(bnPage.hoursTitle, enPage.hoursTitle),
-            mapPin: pair(bnPage.mapPin, enPage.mapPin),
-            mapNote: pair(bnPage.mapNote, enPage.mapNote),
-            directions: pair(bnPage.directions, enPage.directions),
-            formTitle: pair(bnPage.formTitle, enPage.formTitle),
-            formText: pair(bnPage.formText, enPage.formText),
-            fields: {
-                name: {
-                    label: pair(
-                        bnPage.fields.name.label,
-                        enPage.fields.name.label,
-                    ),
-                    placeholder: pair(
-                        bnPage.fields.name.placeholder,
-                        enPage.fields.name.placeholder,
-                    ),
-                },
-                phone: {
-                    label: pair(
-                        bnPage.fields.phone.label,
-                        enPage.fields.phone.label,
-                    ),
-                    placeholder: pair(
-                        bnPage.fields.phone.placeholder,
-                        enPage.fields.phone.placeholder,
-                    ),
-                },
-                email: {
-                    label: pair(
-                        bnPage.fields.email.label,
-                        enPage.fields.email.label,
-                    ),
-                    placeholder: pair(
-                        bnPage.fields.email.placeholder,
-                        enPage.fields.email.placeholder,
-                    ),
-                    optional: pair(
-                        bnPage.fields.email.optional,
-                        enPage.fields.email.optional,
-                    ),
-                },
-                car: {
-                    label: pair(
-                        bnPage.fields.car.label,
-                        enPage.fields.car.label,
-                    ),
-                    placeholder: pair(
-                        bnPage.fields.car.placeholder,
-                        enPage.fields.car.placeholder,
-                    ),
-                    optional: pair(
-                        bnPage.fields.car.optional,
-                        enPage.fields.car.optional,
-                    ),
-                },
-                message: {
-                    label: pair(
-                        bnPage.fields.message.label,
-                        enPage.fields.message.label,
-                    ),
-                    placeholder: pair(
-                        bnPage.fields.message.placeholder,
-                        enPage.fields.message.placeholder,
-                    ),
-                },
+        metaTitle: pair(bn.meta.contactTitle, en.meta.contactTitle),
+        metaDescription: pair(bnPage.heroText, enPage.heroText),
+        heroEyebrow: pair(bnPage.heroEyebrow, enPage.heroEyebrow),
+        heroTitle: pair(bnPage.heroTitle, enPage.heroTitle),
+        heroText: pair(bnPage.heroText, enPage.heroText),
+        callTitle: pair(bnPage.callTitle, enPage.callTitle),
+        emailTitle: pair(bnPage.emailTitle, enPage.emailTitle),
+        addressTitle: pair(bnPage.addressTitle, enPage.addressTitle),
+        hoursTitle: pair(bnPage.hoursTitle, enPage.hoursTitle),
+        mapPin: pair(bnPage.mapPin, enPage.mapPin),
+        mapNote: pair(bnPage.mapNote, enPage.mapNote),
+        directions: pair(bnPage.directions, enPage.directions),
+        formTitle: pair(bnPage.formTitle, enPage.formTitle),
+        formText: pair(bnPage.formText, enPage.formText),
+        fields: {
+            name: {
+                label: pair(bnPage.fields.name.label, enPage.fields.name.label),
+                placeholder: pair(
+                    bnPage.fields.name.placeholder,
+                    enPage.fields.name.placeholder,
+                ),
             },
-            submit: pair(bnPage.submit, enPage.submit),
-            privacy: pair(bnPage.privacy, enPage.privacy),
-            errors: {
-                name: pair(bnPage.errors.name, enPage.errors.name),
-                phone: pair(bnPage.errors.phone, enPage.errors.phone),
-                email: pair(bnPage.errors.email, enPage.errors.email),
-                message: pair(bnPage.errors.message, enPage.errors.message),
+            phone: {
+                label: pair(
+                    bnPage.fields.phone.label,
+                    enPage.fields.phone.label,
+                ),
+                placeholder: pair(
+                    bnPage.fields.phone.placeholder,
+                    enPage.fields.phone.placeholder,
+                ),
             },
-            successTitle: pair(bnPage.successTitle, enPage.successTitle),
-            successText: pair(bnPage.successText, enPage.successText),
-            successRef: pair(bnPage.successRef, enPage.successRef),
-            successName: pair(bnPage.successName, enPage.successName),
-            successPhone: pair(bnPage.successPhone, enPage.successPhone),
-            successEmail: pair(bnPage.successEmail, enPage.successEmail),
-            another: pair(bnPage.another, enPage.another),
+            email: {
+                label: pair(
+                    bnPage.fields.email.label,
+                    enPage.fields.email.label,
+                ),
+                placeholder: pair(
+                    bnPage.fields.email.placeholder,
+                    enPage.fields.email.placeholder,
+                ),
+                optional: pair(
+                    bnPage.fields.email.optional,
+                    enPage.fields.email.optional,
+                ),
+            },
+            car: {
+                label: pair(bnPage.fields.car.label, enPage.fields.car.label),
+                placeholder: pair(
+                    bnPage.fields.car.placeholder,
+                    enPage.fields.car.placeholder,
+                ),
+                optional: pair(
+                    bnPage.fields.car.optional,
+                    enPage.fields.car.optional,
+                ),
+            },
+            message: {
+                label: pair(
+                    bnPage.fields.message.label,
+                    enPage.fields.message.label,
+                ),
+                placeholder: pair(
+                    bnPage.fields.message.placeholder,
+                    enPage.fields.message.placeholder,
+                ),
+            },
         },
+        submit: pair(bnPage.submit, enPage.submit),
+        privacy: pair(bnPage.privacy, enPage.privacy),
+        errors: {
+            name: pair(bnPage.errors.name, enPage.errors.name),
+            phone: pair(bnPage.errors.phone, enPage.errors.phone),
+            email: pair(bnPage.errors.email, enPage.errors.email),
+            message: pair(bnPage.errors.message, enPage.errors.message),
+        },
+        successTitle: pair(bnPage.successTitle, enPage.successTitle),
+        successText: pair(bnPage.successText, enPage.successText),
+        successRef: pair(bnPage.successRef, enPage.successRef),
+        successName: pair(bnPage.successName, enPage.successName),
+        successPhone: pair(bnPage.successPhone, enPage.successPhone),
+        successEmail: pair(bnPage.successEmail, enPage.successEmail),
+        another: pair(bnPage.another, enPage.another),
+    };
+}
+
+export function defaultContactSettingsFromCopy(
+    bn: Dict,
+    en: Dict,
+): ContactPageSettings {
+    return {
+        details: defaultContactDetailsFromCopy(bn, en),
+        content: defaultContactPageContentFromCopy(bn, en),
     };
 }
 
@@ -188,11 +200,7 @@ function mergeValue(defaultValue: unknown, savedValue: unknown): unknown {
     if (isRecord(defaultValue)) {
         const keys = Object.keys(defaultValue);
 
-        if (
-            keys.length === 2 &&
-            keys.includes('bn') &&
-            keys.includes('en')
-        ) {
+        if (keys.length === 2 && keys.includes('bn') && keys.includes('en')) {
             const fallback = defaultValue as Localized;
             const saved = isRecord(savedValue) ? savedValue : {};
 
@@ -222,6 +230,20 @@ export function normalizeContactSettings(
     return mergeValue(defaults, saved) as ContactPageSettings;
 }
 
+export function normalizeContactDetails(
+    saved: unknown,
+    defaults: ContactDetails,
+): ContactDetails {
+    return mergeValue(defaults, saved) as ContactDetails;
+}
+
+export function normalizeContactPageContent(
+    saved: unknown,
+    defaults: ContactPageContent,
+): ContactPageContent {
+    return mergeValue(defaults, saved) as ContactPageContent;
+}
+
 export function localizedContactText(
     value: Localized | null | undefined,
     lang: Lang,
@@ -237,9 +259,10 @@ export function localizedContactText(
         return own;
     }
 
-    const other = typeof value[lang === 'bn' ? 'en' : 'bn'] === 'string'
-        ? value[lang === 'bn' ? 'en' : 'bn']
-        : '';
+    const other =
+        typeof value[lang === 'bn' ? 'en' : 'bn'] === 'string'
+            ? value[lang === 'bn' ? 'en' : 'bn']
+            : '';
 
     return other.trim() !== '' ? other : fallback;
 }
@@ -254,9 +277,7 @@ export function localizeDigits(value: string, lang: Lang): string {
 
 function normalizedPhoneDigits(phone: string): string {
     let digits = phone
-        .replace(/[০-৯]/g, (digit) =>
-            String(BANGLA_DIGITS.indexOf(digit)),
-        )
+        .replace(/[০-৯]/g, (digit) => String(BANGLA_DIGITS.indexOf(digit)))
         .replace(/\D/g, '');
 
     if (digits.startsWith('00')) {

@@ -27,7 +27,7 @@ import {
 import { index as shopIndex } from '@/routes/shop';
 
 export function Footer() {
-    const { copy, contact } = useLanguage();
+    const { copy, contact: contactSettings } = useLanguage();
     const { props } = usePage<{ branding?: unknown }>();
     const brandName = resolveBranding(props.branding).name;
 
@@ -44,25 +44,25 @@ export function Footer() {
         { href: terms(), label: copy.footer.terms },
     ];
 
-    const whatsappHref = contactWhatsAppHref(contact.details.phone);
+    const whatsappHref = contactWhatsAppHref(contactSettings.details.phone);
     const socials = [
-        contact.details.facebook
+        contactSettings.details.facebook
             ? {
-                  href: contact.details.facebook,
+                  href: contactSettings.details.facebook,
                   label: 'Facebook',
                   Icon: FacebookIcon,
               }
             : null,
-        contact.details.instagram
+        contactSettings.details.instagram
             ? {
-                  href: contact.details.instagram,
+                  href: contactSettings.details.instagram,
                   label: 'Instagram',
                   Icon: InstagramIcon,
               }
             : null,
-        contact.details.youtube
+        contactSettings.details.youtube
             ? {
-                  href: contact.details.youtube,
+                  href: contactSettings.details.youtube,
                   label: 'YouTube',
                   Icon: YoutubeIcon,
               }
