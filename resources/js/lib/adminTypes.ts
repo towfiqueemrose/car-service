@@ -65,6 +65,7 @@ export const messageTones: Record<string, string> = {
 };
 
 export const jobTones: Record<string, string> = {
+    scheduled: 'blue',
     checked_in: 'slate',
     inspection: 'blue',
     waiting_approval: 'amber',
@@ -72,6 +73,7 @@ export const jobTones: Record<string, string> = {
     washing_qc: 'blue',
     ready_for_delivery: 'green',
     delivered: 'green',
+    cancelled: 'red',
 };
 
 export const stockTones: Record<string, string> = {

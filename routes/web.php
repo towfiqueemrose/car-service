@@ -80,7 +80,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('bookings/create', [AdminBookingController::class, 'create'])->middleware('permission:bookings.create')->name('bookings.create');
         Route::post('bookings', [AdminBookingController::class, 'store'])->middleware('permission:bookings.create')->name('bookings.store');
         Route::get('bookings/{booking}', [AdminBookingController::class, 'show'])->middleware('permission:bookings.view')->name('bookings.show');
-        Route::put('bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->middleware('permission:bookings.update')->name('bookings.status.update');
+        Route::put('bookings/{booking}/confirm', [AdminBookingController::class, 'confirm'])->middleware('permission:bookings.update')->name('bookings.confirm');
+        Route::put('bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->middleware('permission:bookings.update')->name('bookings.cancel');
         Route::put('bookings/{booking}/notes', [AdminBookingController::class, 'updateNotes'])->middleware('permission:bookings.update')->name('bookings.notes.update');
         Route::delete('bookings/{booking}', [AdminBookingController::class, 'destroy'])->middleware('permission:bookings.delete')->name('bookings.destroy');
 
@@ -97,6 +98,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('job-cards/{jobCard}', [AdminJobCardController::class, 'show'])->middleware('permission:job-cards.view')->name('job-cards.show');
         Route::get('job-cards/{jobCard}/edit', [AdminJobCardController::class, 'edit'])->middleware('permission:job-cards.update')->name('job-cards.edit');
         Route::put('job-cards/{jobCard}', [AdminJobCardController::class, 'update'])->middleware('permission:job-cards.update')->name('job-cards.update');
+        Route::put('job-cards/{jobCard}/status', [AdminJobCardController::class, 'updateStatus'])->middleware('permission:job-cards.update')->name('job-cards.status.update');
         Route::delete('job-cards/{jobCard}', [AdminJobCardController::class, 'destroy'])->middleware('permission:job-cards.delete')->name('job-cards.destroy');
 
         // Catalog setup (categories & brands)

@@ -59,7 +59,7 @@ export function JobSummaryCard({ job }: { job: PublicJob }) {
                                 className="h-4 w-4 shrink-0 text-brand"
                                 aria-hidden="true"
                             />
-                            {formatDateTime(job.eta, lang)}
+                            {job.eta ? formatDateTime(job.eta, lang) : '—'}
                         </dd>
                     </div>
                 </div>

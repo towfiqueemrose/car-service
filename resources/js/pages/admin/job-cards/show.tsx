@@ -1,9 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import type { FormEvent, ReactNode } from 'react';
 import {
     ActionMenu,
     Badge,
+    btnPrimary,
     cardClass,
+    inputClass,
     type ActionMenuItem,
 } from '@/components/admin/AdminUi';
 import {
@@ -26,6 +28,7 @@ import {
     edit as jobCardsEdit,
     index as jobCardsIndex,
 } from '@/routes/admin/job-cards';
+import { update as jobCardsStatusUpdate } from '@/routes/admin/job-cards/status';
 
 type Task = {
     id: string;
@@ -59,6 +62,7 @@ type JobCardDetails = {
 type Props = {
     jobCard: JobCardDetails;
     stages: string[];
+    statuses: string[];
     taskStatuses: string[];
 };
 
@@ -111,8 +115,17 @@ function initialsOf(name: string): string {
     );
 }
 
-function JobCardShow({ jobCard, stages }: Props) {
+function JobCardShow({ jobCard, stages, statuses }: Props) {
     const { can } = useAdminPermissions();
+    const canUpdate = can('job-cards.update');
+    const statusForm = useForm({ status: jobCard.status });
+
+    const submitStatus = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        statusForm.put(jobCardsStatusUpdate(jobCard.id).url, {
+            preserveScroll: true,
+        });
+    };
 
     const actionItems: ActionMenuItem[] = [];
 
@@ -145,7 +158,10 @@ function JobCardShow({ jobCard, stages }: Props) {
     }
 
     const statusTone = jobTones[jobCard.status] ?? 'slate';
-    const activeStageIndex = stages.indexOf(jobCard.status);
+    const previewStatus = statusForm.data.status;
+    const previewTone = jobTones[previewStatus] ?? 'slate';
+    const activeStageIndex = stages.indexOf(previewStatus);
+    const statusChanged = previewStatus !== jobCard.status;
     const vehicleLabel = [jobCard.vehicleBrand, jobCard.vehicleModel]
         .filter(Boolean)
         .join(' ');
@@ -470,72 +486,135 @@ function JobCardShow({ jobCard, stages }: Props) {
                                 <span className="text-sm text-muted">
                                     Current stage
                                 </span>
-                                <Badge tone={statusTone as never}>
-                                    {humanize(jobCard.status)}
+                                <Badge tone={previewTone as never}>
+                                    {humanize(previewStatus)}
                                 </Badge>
                             </div>
 
-                            <ol className="mt-5">
-                                {stages.map((stage, index) => {
-                                    const state =
-                                        index < activeStageIndex
-                                            ? 'done'
-                                            : index === activeStageIndex
-                                              ? 'current'
-                                              : 'upcoming';
+                            {previewStatus === 'cancelled' ? (
+                                <div className="mt-5 border border-red-200 bg-red-50 p-4 text-sm leading-relaxed text-red-800">
+                                    This job card has been cancelled and is no
+                                    longer active in the workshop.
+                                </div>
+                            ) : (
+                                <ol className="mt-5">
+                                    {stages.map((stage, index) => {
+                                        const state =
+                                            index < activeStageIndex
+                                                ? 'done'
+                                                : index === activeStageIndex
+                                                  ? 'current'
+                                                  : 'upcoming';
 
-                                    return (
-                                        <li
-                                            key={stage}
-                                            className="relative flex gap-3 pb-5 last:pb-0"
-                                        >
-                                            {index < stages.length - 1 ? (
-                                                <span
-                                                    className={`absolute top-7 left-[13px] h-[calc(100%-20px)] w-px ${
-                                                        index < activeStageIndex
-                                                            ? 'bg-brand'
-                                                            : 'bg-line'
-                                                    }`}
-                                                    aria-hidden="true"
-                                                />
-                                            ) : null}
-                                            <span
-                                                className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center border text-[11px] font-semibold ${
-                                                    state === 'upcoming'
-                                                        ? 'border-line bg-white text-muted'
-                                                        : 'border-brand bg-brand text-white'
-                                                }`}
+                                        return (
+                                            <li
+                                                key={stage}
+                                                className="relative flex gap-3 pb-5 last:pb-0"
                                             >
-                                                {state === 'done' ||
-                                                (state === 'current' &&
-                                                    jobCard.status ===
-                                                        'delivered') ? (
-                                                    <CheckIcon
-                                                        className="h-3.5 w-3.5"
+                                                {index < stages.length - 1 ? (
+                                                    <span
+                                                        className={`absolute top-7 left-[13px] h-[calc(100%-20px)] w-px ${
+                                                            index <
+                                                            activeStageIndex
+                                                                ? 'bg-brand'
+                                                                : 'bg-line'
+                                                        }`}
                                                         aria-hidden="true"
                                                     />
-                                                ) : (
-                                                    index + 1
-                                                )}
-                                            </span>
-                                            <div>
-                                                <p
-                                                    className={`text-sm font-semibold ${
+                                                ) : null}
+                                                <span
+                                                    className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center border text-[11px] font-semibold ${
                                                         state === 'upcoming'
-                                                            ? 'text-muted'
-                                                            : 'text-ink'
+                                                            ? 'border-line bg-white text-muted'
+                                                            : 'border-brand bg-brand text-white'
                                                     }`}
                                                 >
-                                                    {humanize(stage)}
-                                                </p>
-                                            </div>
-                                        </li>
-                                    );
-                                })}
-                            </ol>
+                                                    {state === 'done' ||
+                                                    (state === 'current' &&
+                                                        previewStatus ===
+                                                            'delivered') ? (
+                                                        <CheckIcon
+                                                            className="h-3.5 w-3.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                    ) : (
+                                                        index + 1
+                                                    )}
+                                                </span>
+                                                <div>
+                                                    <p
+                                                        className={`text-sm font-semibold ${
+                                                            state === 'upcoming'
+                                                                ? 'text-muted'
+                                                                : 'text-ink'
+                                                        }`}
+                                                    >
+                                                        {humanize(stage)}
+                                                    </p>
+                                                </div>
+                                            </li>
+                                        );
+                                    })}
+                                </ol>
+                            )}
+
+                            {canUpdate ? (
+                                <form
+                                    onSubmit={submitStatus}
+                                    className="mt-5 space-y-3 border-t border-line pt-5"
+                                >
+                                    <label
+                                        htmlFor="job-card-status"
+                                        className="field-label mb-0"
+                                    >
+                                        Update stage
+                                    </label>
+                                    <select
+                                        id="job-card-status"
+                                        value={statusForm.data.status}
+                                        disabled={statusForm.processing}
+                                        onChange={(event) =>
+                                            statusForm.setData(
+                                                'status',
+                                                event.target.value,
+                                            )
+                                        }
+                                        className={inputClass}
+                                    >
+                                        {statuses.map((status) => (
+                                            <option key={status} value={status}>
+                                                {humanize(status)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {statusForm.errors.status ? (
+                                        <p className="text-xs text-red-600">
+                                            {statusForm.errors.status}
+                                        </p>
+                                    ) : null}
+                                    <button
+                                        type="submit"
+                                        disabled={
+                                            statusForm.processing ||
+                                            !statusChanged
+                                        }
+                                        className={`${btnPrimary} w-full`}
+                                    >
+                                        {statusForm.processing
+                                            ? 'Saving…'
+                                            : 'Update stage'}
+                                    </button>
+                                    {statusForm.recentlySuccessful ? (
+                                        <p className="text-xs font-medium text-emerald-700">
+                                            Stage updated.
+                                        </p>
+                                    ) : null}
+                                </form>
+                            ) : null}
 
                             <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-muted">
-                                Use the three-dot menu above to edit this job
+                                Stage changes also sync the linked booking
+                                status. Use the three-dot menu to edit this job
                                 card, call the customer, or delete it.
                             </p>
                         </div>

@@ -77,12 +77,6 @@ const navGroups: NavGroup[] = [
                 permission: 'products.view',
             },
             {
-                label: 'Services',
-                href: servicesIndex().url,
-                match: '/admin/services',
-                permission: 'services.view',
-            },
-            {
                 label: 'Catalog Setup',
                 href: taxonomy().url,
                 match: '/admin/taxonomy',
@@ -95,6 +89,12 @@ const navGroups: NavGroup[] = [
         label: 'Operations',
         Icon: WrenchIcon,
         children: [
+            {
+                label: 'Services',
+                href: servicesIndex().url,
+                match: '/admin/services',
+                permission: 'services.view',
+            },
             {
                 label: 'Bookings',
                 href: bookingsIndex().url,

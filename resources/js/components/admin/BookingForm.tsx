@@ -16,6 +16,7 @@ export type AdminBooking = {
     phone: string;
     email: string | null;
     car: string;
+    registration?: string | null;
     vehicleType: string;
     serviceSlug: string | null;
     preferredDate: string | null;
@@ -35,6 +36,7 @@ type BookingFormData = {
     phone: string;
     email: string;
     car: string;
+    registration: string;
     vehicleType: string;
     serviceSlug: string;
     preferredDate: string;
@@ -74,6 +76,7 @@ export function BookingForm({
         phone: booking?.phone ?? '',
         email: booking?.email ?? '',
         car: booking?.car ?? '',
+        registration: booking?.registration ?? '',
         vehicleType: booking?.vehicleType ?? vehicleTypes[0]?.id ?? 'sedan',
         serviceSlug: booking?.serviceSlug ?? '',
         preferredDate: booking?.preferredDate ?? '',
@@ -173,6 +176,23 @@ export function BookingForm({
                             onChange={(e) => setData('car', e.target.value)}
                             placeholder="Toyota Corolla 2018"
                             className={inputClass}
+                        />
+                    </Field>
+                    <Field
+                        label="Registration number (optional)"
+                        htmlFor="booking-registration"
+                        error={form.errors.registration}
+                        className="md:col-span-2"
+                    >
+                        <input
+                            id="booking-registration"
+                            type="text"
+                            value={data.registration}
+                            onChange={(e) =>
+                                setData('registration', e.target.value)
+                            }
+                            placeholder="DHAKA METRO-GA-11-2345"
+                            className={`${inputClass} uppercase`}
                         />
                     </Field>
                     <Field

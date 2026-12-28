@@ -56,8 +56,6 @@ function NotFound() {
                     </Link>
                 </div>
             </div>
-
-            <div className="hazard h-1.5 w-full" aria-hidden="true" />
         </div>
     );
 }

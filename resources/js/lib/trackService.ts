@@ -4,17 +4,19 @@ export type Localized = {
 };
 
 export type JobStageKey =
+    | 'scheduled'
     | 'checked_in'
     | 'inspection'
     | 'waiting_approval'
     | 'work_in_progress'
     | 'washing_qc'
     | 'ready_for_delivery'
-    | 'delivered';
+    | 'delivered'
+    | 'cancelled';
 
 export type TaskStatus = 'pending' | 'in_progress' | 'done';
 
-export type StageTone = 'indigo' | 'amber' | 'emerald';
+export type StageTone = 'indigo' | 'amber' | 'emerald' | 'red';
 
 export type PublicTask = {
     id: string;
@@ -35,7 +37,8 @@ export type PublicJob = {
     };
     maskedPhone: string;
     checkInAt: string;
-    eta: string;
+    eta: string | null;
+    cancelReason?: string | null;
     advisor: {
         name: Localized;
         role: Localized;
@@ -50,6 +53,7 @@ export type TrackResult =
     | { ok: false; reason: 'not_found' };
 
 export const JOB_STAGES: JobStageKey[] = [
+    'scheduled',
     'checked_in',
     'inspection',
     'waiting_approval',
@@ -100,6 +104,10 @@ export function isValidVerificationFormat(value: string): boolean {
 }
 
 export function getStageTone(stage: JobStageKey): StageTone {
+    if (stage === 'cancelled') {
+        return 'red';
+    }
+
     if (stage === 'waiting_approval') {
         return 'amber';
     }
