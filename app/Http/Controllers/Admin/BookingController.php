@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\JobCard;
 use App\Models\Service;
 use App\Support\BdPhone;
-use App\Support\BookingWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -64,10 +65,14 @@ class BookingController extends Controller
     {
         $data = $request->validate($this->rules());
 
-        BookingWorkflow::createBooking([
-            'reference' => Booking::nextReference(),
-            ...$this->attributes($data),
-        ]);
+        DB::transaction(function () use ($data): void {
+            $booking = Booking::query()->create([
+                'reference' => Booking::nextReference(),
+                ...$this->attributes($data),
+            ]);
+
+            JobCard::createForBooking($booking);
+        });
 
         return redirect()->route('admin.bookings.index')->with('success', 'Booking created successfully.');
     }
@@ -96,47 +101,26 @@ class BookingController extends Controller
         return Inertia::render('admin/bookings/show', [
             'booking' => [
                 ...$booking->toAdminArray(),
-                'serviceTitle' => $service?->title ?? $booking->service_title,
+                'serviceTitle' => $service?->title,
                 'serviceEstimatedTime' => $service?->estimated_time,
-                'servicePrice' => $vehiclePrice ?? $service?->price_from ?? $booking->price,
+                'servicePrice' => $vehiclePrice ?? $service?->price_from,
                 'serviceBannerImage' => $service?->banner_image,
                 'vehicleLabel' => $vehicleLabel,
                 'jobCardId' => $booking->jobCard?->job_card_id,
-                'jobCardDatabaseId' => $booking->jobCard?->id,
-                'jobCardStatus' => $booking->jobCard?->status,
             ],
             'statuses' => Booking::STATUSES,
         ]);
     }
 
-    public function confirm(Booking $booking): RedirectResponse
-    {
-        if ($booking->status !== 'pending') {
-            return back()->with('error', 'Only pending bookings can be confirmed.');
-        }
-
-        if ($booking->jobCard?->status === 'cancelled') {
-            return back()->with('error', 'This booking has a cancelled job card.');
-        }
-
-        BookingWorkflow::confirm($booking);
-
-        return back()->with('success', 'Booking confirmed.');
-    }
-
-    public function cancel(Request $request, Booking $booking): RedirectResponse
+    public function updateStatus(Request $request, Booking $booking): RedirectResponse
     {
         $data = $request->validate([
-            'reason' => ['nullable', 'string', 'max:500'],
+            'status' => ['required', Rule::in(Booking::STATUSES)],
         ]);
 
-        if (in_array($booking->status, ['completed', 'cancelled'], true)) {
-            return back()->with('error', 'This booking cannot be cancelled.');
-        }
+        $booking->update(['status' => $data['status']]);
 
-        BookingWorkflow::cancel($booking, $data['reason'] ?? null);
-
-        return back()->with('success', 'Booking cancelled.');
+        return back()->with('success', 'Booking status updated.');
     }
 
     public function updateNotes(Request $request, Booking $booking): RedirectResponse
@@ -156,7 +140,7 @@ class BookingController extends Controller
 
     public function destroy(Booking $booking): RedirectResponse
     {
-        BookingWorkflow::deleteBooking($booking);
+        $booking->delete();
 
         return back()->with('success', 'Booking deleted.');
     }
@@ -213,12 +197,10 @@ class BookingController extends Controller
             }],
             'email' => ['nullable', 'email', 'max:190'],
             'car' => ['required', 'string', 'max:150'],
-            'registration' => ['nullable', 'string', 'max:60'],
             'vehicleType' => ['required', 'string', 'max:60'],
             'serviceSlug' => ['nullable', 'string', Rule::exists('services', 'slug')],
             'preferredDate' => ['required', 'date_format:Y-m-d'],
             'slot' => ['required', 'string', 'max:80'],
-            'slotKey' => ['nullable', 'string', Rule::in(Booking::SLOTS)],
             'notes' => ['nullable', 'string', 'max:1500'],
             'status' => ['required', Rule::in(Booking::STATUSES)],
             'adminNotes' => ['nullable', 'string', 'max:2000'],
@@ -231,33 +213,17 @@ class BookingController extends Controller
      */
     private function attributes(array $data): array
     {
-        $car = trim($data['car']);
-        $vehicle = Booking::parseVehicle($car);
-        $serviceSlug = $data['serviceSlug'] ?? null;
-        $snapshot = Booking::resolveServiceSnapshot($serviceSlug, $data['vehicleType']);
-        $status = $data['status'];
-
         return [
             'name' => trim($data['name']),
             'phone' => BdPhone::normalize($data['phone']),
             'email' => $data['email'] ?? null,
-            'car' => $car,
-            'vehicle_brand' => $vehicle['vehicle_brand'],
-            'vehicle_model' => $vehicle['vehicle_model'],
-            'vehicle_year' => $vehicle['vehicle_year'],
-            'registration' => isset($data['registration']) && trim((string) $data['registration']) !== ''
-                ? strtoupper(trim((string) $data['registration']))
-                : null,
+            'car' => trim($data['car']),
             'vehicle_type' => $data['vehicleType'],
-            'service_slug' => $serviceSlug,
-            'service_title' => $snapshot['service_title'],
-            'price' => $snapshot['price'],
+            'service_slug' => $data['serviceSlug'] ?? null,
             'preferred_date' => $data['preferredDate'],
             'slot' => $data['slot'],
-            'slot_key' => $data['slotKey'] ?? Booking::slotKeyFromText($data['slot']),
             'notes' => $data['notes'] ?? null,
-            'status' => $status,
-            'confirmed_at' => in_array($status, ['confirmed', 'in_progress', 'completed'], true) ? now() : null,
+            'status' => $data['status'],
             'admin_notes' => $data['adminNotes'] ?? null,
         ];
     }

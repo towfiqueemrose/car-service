@@ -14,14 +14,7 @@ export function formatNumber(value: number, lang: Lang): string {
     );
 }
 
-export function formatDateTime(
-    iso: string | null | undefined,
-    lang: Lang,
-): string {
-    if (!iso) {
-        return '';
-    }
-
+export function formatDateTime(iso: string, lang: Lang): string {
     const date = new Date(iso);
 
     if (Number.isNaN(date.getTime())) {

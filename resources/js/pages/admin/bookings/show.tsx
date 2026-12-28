@@ -1,5 +1,5 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import type { FormEvent, ReactNode } from 'react';
 import {
     ActionMenu,
     Badge,
@@ -22,20 +22,13 @@ import {
 } from '@/components/icons';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
 import { AdminLayout } from '@/layouts/AdminLayout';
+import { bookingTones, humanize, type Localized } from '@/lib/adminTypes';
 import {
-    bookingTones,
-    humanize,
-    jobTones,
-    type Localized,
-} from '@/lib/adminTypes';
-import { show as jobCardsShow } from '@/routes/admin/job-cards';
-import {
-    cancel as bookingsCancel,
-    confirm as bookingsConfirm,
     destroy as bookingsDestroy,
     index as bookingsIndex,
 } from '@/routes/admin/bookings';
 import { update as bookingsNotesUpdate } from '@/routes/admin/bookings/notes';
+import { update as bookingsStatusUpdate } from '@/routes/admin/bookings/status';
 
 type BookingDetails = {
     id: number;
@@ -57,13 +50,7 @@ type BookingDetails = {
     status: string;
     adminNotes: string | null;
     createdAt: string | null;
-    registration: string | null;
-    confirmedAt: string | null;
-    cancelledAt: string | null;
-    cancellationReason: string | null;
     jobCardId: string | null;
-    jobCardDatabaseId: number | null;
-    jobCardStatus: string | null;
 };
 
 type Props = {
@@ -158,21 +145,12 @@ function DetailRow({
     );
 }
 
-function BookingShow({ booking }: Props) {
+function BookingShow({ booking, statuses }: Props) {
     const { can } = useAdminPermissions();
     const canUpdate = can('bookings.update');
+    const statusForm = useForm({ status: booking.status });
     const notesForm = useForm({ adminNotes: booking.adminNotes ?? '' });
-    const [actionBusy, setActionBusy] = useState<'confirm' | 'cancel' | null>(
-        null,
-    );
     const actionItems: ActionMenuItem[] = [];
-
-    if (booking.jobCardDatabaseId && can('job-cards.view')) {
-        actionItems.push({
-            label: 'View job card',
-            href: jobCardsShow(booking.jobCardDatabaseId).url,
-        });
-    }
 
     actionItems.push({
         label: 'Call customer',
@@ -198,58 +176,23 @@ function BookingShow({ booking }: Props) {
             type: 'delete',
             url: bookingsDestroy(booking.id).url,
             title: 'Delete this booking?',
-            description: `Booking ${booking.reference} for ${booking.name} and its linked job card (${booking.jobCardId ?? 'none'}) will be permanently removed.`,
+            description: `Booking ${booking.reference} for ${booking.name} will be permanently removed.`,
         });
     }
 
     const statusTone = bookingTones[booking.status] ?? 'slate';
-    const isCancelled = booking.status === 'cancelled';
+    const previewStatus = statusForm.data.status;
+    const isCancelled = previewStatus === 'cancelled';
     const activeIndex = BOOKING_FLOW.findIndex(
-        (step) => step.key === booking.status,
+        (step) => step.key === previewStatus,
     );
-    const canCancel = ['pending', 'confirmed', 'in_progress'].includes(
-        booking.status,
-    );
+    const statusChanged = statusForm.data.status !== booking.status;
 
-    const confirmBooking = () => {
-        if (actionBusy) {
-            return;
-        }
-
-        setActionBusy('confirm');
-        router.put(
-            bookingsConfirm(booking.id).url,
-            {},
-            {
-                preserveScroll: true,
-                onFinish: () => setActionBusy(null),
-            },
-        );
-    };
-
-    const cancelBooking = () => {
-        if (actionBusy) {
-            return;
-        }
-
-        const reason = window.prompt(
-            'Cancel this booking and its linked job card?\nOptional reason:',
-            '',
-        );
-
-        if (reason === null) {
-            return;
-        }
-
-        setActionBusy('cancel');
-        router.put(
-            bookingsCancel(booking.id).url,
-            { reason },
-            {
-                preserveScroll: true,
-                onFinish: () => setActionBusy(null),
-            },
-        );
+    const submitStatus = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        statusForm.put(bookingsStatusUpdate(booking.id).url, {
+            preserveScroll: true,
+        });
     };
 
     const submitNotes = (event: FormEvent<HTMLFormElement>) => {
@@ -536,11 +479,6 @@ function BookingShow({ booking }: Props) {
                                         <p className="mt-1.5 inline-flex border border-line bg-mist px-2 py-1 text-xs font-medium text-muted">
                                             {vehicleTypeName}
                                         </p>
-                                        {booking.registration ? (
-                                            <p className="mt-2 font-en text-xs font-semibold tracking-[0.04em] text-muted">
-                                                {booking.registration}
-                                            </p>
-                                        ) : null}
                                     </div>
                                 </div>
                             </div>
@@ -724,23 +662,9 @@ function BookingShow({ booking }: Props) {
                             </div>
 
                             {isCancelled ? (
-                                <div className="mt-5 space-y-1 border border-red-200 bg-red-50 p-4 text-sm leading-relaxed text-red-800">
-                                    <p className="font-semibold">
-                                        This booking has been cancelled.
-                                    </p>
-                                    {booking.cancelledAt ? (
-                                        <p className="text-xs text-red-700/80">
-                                            Cancelled{' '}
-                                            {formatDisplayDateTime(
-                                                booking.cancelledAt,
-                                            )}
-                                        </p>
-                                    ) : null}
-                                    {booking.cancellationReason ? (
-                                        <p className="text-xs text-red-700/80">
-                                            Reason: {booking.cancellationReason}
-                                        </p>
-                                    ) : null}
+                                <div className="mt-5 border border-red-200 bg-red-50 p-4 text-sm leading-relaxed text-red-800">
+                                    This booking has been cancelled. Choose
+                                    another status below to reopen it.
                                 </div>
                             ) : (
                                 <ol className="mt-5">
@@ -777,7 +701,7 @@ function BookingShow({ booking }: Props) {
                                                 >
                                                     {state === 'done' ||
                                                     (state === 'current' &&
-                                                        booking.status ===
+                                                        previewStatus ===
                                                             'completed') ? (
                                                         <CheckIcon
                                                             className="h-3.5 w-3.5"
@@ -808,44 +732,62 @@ function BookingShow({ booking }: Props) {
                             )}
 
                             {canUpdate ? (
-                                <div className="mt-5 space-y-3 border-t border-line pt-5">
-                                    {booking.status === 'pending' ? (
-                                        <button
-                                            type="button"
-                                            onClick={confirmBooking}
-                                            disabled={actionBusy !== null}
-                                            className={`${btnPrimary} w-full`}
-                                        >
-                                            {actionBusy === 'confirm'
-                                                ? 'Confirming…'
-                                                : 'Confirm booking'}
-                                        </button>
-                                    ) : null}
-                                    {canCancel ? (
-                                        <button
-                                            type="button"
-                                            onClick={cancelBooking}
-                                            disabled={actionBusy !== null}
-                                            className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                        >
-                                            {actionBusy === 'cancel'
-                                                ? 'Cancelling…'
-                                                : 'Cancel booking'}
-                                        </button>
-                                    ) : null}
-                                    {booking.jobCardStatus ? (
-                                        <p className="text-xs leading-relaxed text-muted">
-                                            Booking status stays in sync with
-                                            the linked job card stage.
+                                <form
+                                    onSubmit={submitStatus}
+                                    className="mt-5 space-y-3 border-t border-line pt-5"
+                                >
+                                    <label
+                                        htmlFor="booking-status"
+                                        className="field-label mb-0"
+                                    >
+                                        Update status
+                                    </label>
+                                    <select
+                                        id="booking-status"
+                                        value={statusForm.data.status}
+                                        disabled={statusForm.processing}
+                                        onChange={(event) =>
+                                            statusForm.setData(
+                                                'status',
+                                                event.target.value,
+                                            )
+                                        }
+                                        className={inputClass}
+                                    >
+                                        {statuses.map((status) => (
+                                            <option key={status} value={status}>
+                                                {humanize(status)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {statusForm.errors.status ? (
+                                        <p className="text-xs text-red-600">
+                                            {statusForm.errors.status}
                                         </p>
                                     ) : null}
-                                </div>
+                                    <button
+                                        type="submit"
+                                        disabled={
+                                            statusForm.processing ||
+                                            !statusChanged
+                                        }
+                                        className={`${btnPrimary} w-full`}
+                                    >
+                                        {statusForm.processing
+                                            ? 'Saving…'
+                                            : 'Update status'}
+                                    </button>
+                                    {statusForm.recentlySuccessful ? (
+                                        <p className="text-xs font-medium text-emerald-700">
+                                            Status updated.
+                                        </p>
+                                    ) : null}
+                                </form>
                             ) : null}
 
                             <p className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-muted">
-                                Use the three-dot menu to view the job card,
-                                call or email the customer, or delete this
-                                booking.
+                                Use the three-dot menu to call or email the
+                                customer, or delete this booking.
                             </p>
                         </div>
                     </section>
@@ -883,37 +825,8 @@ function BookingShow({ booking }: Props) {
                             {booking.jobCardId ? (
                                 <div className="flex items-center justify-between gap-3 px-5 py-3">
                                     <dt className="text-muted">Job card</dt>
-                                    <dd className="flex flex-wrap items-center justify-end gap-2">
-                                        {booking.jobCardDatabaseId &&
-                                        can('job-cards.view') ? (
-                                            <Link
-                                                href={
-                                                    jobCardsShow(
-                                                        booking.jobCardDatabaseId,
-                                                    ).url
-                                                }
-                                                className="font-mono font-semibold text-brand hover:text-ink"
-                                            >
-                                                {booking.jobCardId}
-                                            </Link>
-                                        ) : (
-                                            <span className="font-mono font-semibold text-ink">
-                                                {booking.jobCardId}
-                                            </span>
-                                        )}
-                                        {booking.jobCardStatus ? (
-                                            <Badge
-                                                tone={
-                                                    (jobTones[
-                                                        booking.jobCardStatus
-                                                    ] ?? 'slate') as never
-                                                }
-                                            >
-                                                {humanize(
-                                                    booking.jobCardStatus,
-                                                )}
-                                            </Badge>
-                                        ) : null}
+                                    <dd className="font-mono font-semibold text-ink">
+                                        {booking.jobCardId}
                                     </dd>
                                 </div>
                             ) : null}

@@ -175,18 +175,15 @@ test('administrator can manage bookings', function () {
 
     $this->actingAs(crudAdmin())
         ->from("/admin/bookings/{$booking->id}")
-        ->put("/admin/bookings/{$booking->id}/confirm")
+        ->put("/admin/bookings/{$booking->id}/status", ['status' => 'confirmed'])
         ->assertRedirect("/admin/bookings/{$booking->id}")
         ->assertSessionHas('success');
 
-    expect($booking->fresh()->status)->toBe('confirmed')
-        ->and($booking->fresh()->confirmed_at)->not->toBeNull()
-        ->and($jobCard->fresh()->status)->toBe('scheduled');
+    expect($booking->fresh()->status)->toBe('confirmed');
 
     $this->actingAs(crudAdmin())
-        ->from("/admin/bookings/{$booking->id}")
-        ->put("/admin/bookings/{$booking->id}/confirm")
-        ->assertSessionHas('error');
+        ->put("/admin/bookings/{$booking->id}/status", ['status' => 'invalid-status'])
+        ->assertSessionHasErrors('status');
 
     $this->actingAs(crudAdmin())
         ->from("/admin/bookings/{$booking->id}")
@@ -197,21 +194,10 @@ test('administrator can manage bookings', function () {
     expect($booking->fresh()->admin_notes)->toBe('Confirmed by phone.');
 
     $this->actingAs(crudAdmin())
-        ->from("/admin/bookings/{$booking->id}")
-        ->put("/admin/bookings/{$booking->id}/cancel", ['reason' => 'Customer requested'])
-        ->assertRedirect("/admin/bookings/{$booking->id}")
-        ->assertSessionHas('success');
-
-    expect($booking->fresh()->status)->toBe('cancelled')
-        ->and($booking->fresh()->cancellation_reason)->toBe('Customer requested')
-        ->and($jobCard->fresh()->status)->toBe('cancelled');
-
-    $this->actingAs(crudAdmin())
         ->delete("/admin/bookings/{$booking->id}")
         ->assertRedirect();
 
     $this->assertDatabaseMissing('bookings', ['id' => $booking->id]);
-    $this->assertDatabaseMissing('job_cards', ['id' => $jobCard->id]);
 });
 
 test('booking details shows the exact vehicle-type service price', function () {
@@ -229,57 +215,6 @@ test('booking details shows the exact vehicle-type service price', function () {
             ->where('booking.vehicleType', 'suv')
             ->where('booking.vehicleLabel.en', 'SUV / Crossover')
             ->where('booking.servicePrice', 1500));
-});
-
-test('job card stage changes sync the linked booking status', function () {
-    $this->actingAs(crudAdmin())
-        ->post('/admin/bookings', [
-            'name' => 'Sync Driver',
-            'phone' => '01712345678',
-            'email' => null,
-            'car' => 'Toyota Corolla 2018',
-            'registration' => 'DHAKA METRO-GA-11-2345',
-            'vehicleType' => 'sedan',
-            'serviceSlug' => 'full-synthetic-engine-oil-change',
-            'preferredDate' => now()->addDay()->format('Y-m-d'),
-            'slot' => '10:00 AM – 12:00 PM',
-            'notes' => null,
-            'status' => 'pending',
-            'adminNotes' => null,
-        ])
-        ->assertRedirect(route('admin.bookings.index'));
-
-    $booking = Booking::query()->where('name', 'Sync Driver')->firstOrFail();
-    $jobCard = JobCard::query()->where('booking_id', $booking->id)->firstOrFail();
-
-    expect($booking->status)->toBe('pending')
-        ->and($jobCard->status)->toBe('scheduled')
-        ->and($jobCard->registration)->toBe('DHAKA METRO-GA-11-2345');
-
-    $this->actingAs(crudAdmin())
-        ->put("/admin/bookings/{$booking->id}/confirm")
-        ->assertSessionHas('success');
-
-    $payload = $jobCard->fresh()->toAdminArray();
-    unset($payload['id']);
-    $payload['status'] = 'work_in_progress';
-    $payload['checkInAt'] = now()->format('Y-m-d\TH:i');
-
-    $this->actingAs(crudAdmin())
-        ->put("/admin/job-cards/{$jobCard->id}", $payload)
-        ->assertRedirect(route('admin.job-cards.index'));
-
-    expect($booking->fresh()->status)->toBe('in_progress')
-        ->and($jobCard->fresh()->status)->toBe('work_in_progress');
-
-    $payload['status'] = 'delivered';
-    $payload['eta'] = now()->addHours(2)->format('Y-m-d\TH:i');
-
-    $this->actingAs(crudAdmin())
-        ->put("/admin/job-cards/{$jobCard->id}", $payload)
-        ->assertRedirect(route('admin.job-cards.index'));
-
-    expect($booking->fresh()->status)->toBe('completed');
 });
 
 test('administrator can manage contact messages', function () {
@@ -354,21 +289,7 @@ test('administrator can manage job cards', function () {
             ->where('jobCard.jobCardId', 'JC-2026-9999')
             ->where('jobCard.customerName', 'Test Owner')
             ->has('jobCard.tasks')
-            ->has('stages', 8));
-
-    $this->actingAs(crudAdmin())
-        ->from("/admin/job-cards/{$card->id}")
-        ->put("/admin/job-cards/{$card->id}/status", ['status' => 'work_in_progress'])
-        ->assertRedirect("/admin/job-cards/{$card->id}")
-        ->assertSessionHas('success');
-
-    expect($card->fresh()->status)->toBe('work_in_progress')
-        ->and($card->fresh()->check_in_at)->not->toBeNull()
-        ->and($card->fresh()->stage_timestamps)->toHaveKey('work_in_progress');
-
-    $this->actingAs(crudAdmin())
-        ->put("/admin/job-cards/{$card->id}/status", ['status' => 'invalid-status'])
-        ->assertSessionHasErrors('status');
+            ->has('stages', 7));
 
     $update = $card->fresh()->toAdminArray();
     unset($update['id']);

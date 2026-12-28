@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Booking;
 use App\Models\JobCard;
 use App\Support\BdPhone;
-use App\Support\BookingWorkflow;
 use App\Support\Localized;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +42,7 @@ class JobCardController extends Controller
         return Inertia::render('admin/job-cards/index', [
             'jobCards' => $jobCards,
             'filters' => $filters,
-            'stages' => JobCard::STATUSES,
+            'stages' => JobCard::STAGES,
         ]);
     }
 
@@ -52,7 +50,7 @@ class JobCardController extends Controller
     {
         return Inertia::render('admin/job-cards/create', [
             'jobCard' => null,
-            'stages' => JobCard::STATUSES,
+            'stages' => JobCard::STAGES,
             'taskStatuses' => JobCard::TASK_STATUSES,
         ]);
     }
@@ -76,7 +74,6 @@ class JobCardController extends Controller
                 'updatedAt' => $jobCard->updated_at?->toDateTimeString(),
             ],
             'stages' => JobCard::STAGES,
-            'statuses' => JobCard::STATUSES,
             'taskStatuses' => JobCard::TASK_STATUSES,
         ]);
     }
@@ -84,12 +81,8 @@ class JobCardController extends Controller
     public function edit(JobCard $jobCard): Response
     {
         return Inertia::render('admin/job-cards/edit', [
-            'jobCard' => [
-                ...$jobCard->toAdminArray(),
-                'bookingId' => $jobCard->booking?->id,
-                'bookingReference' => $jobCard->booking?->reference,
-            ],
-            'stages' => JobCard::STATUSES,
+            'jobCard' => $jobCard->toAdminArray(),
+            'stages' => JobCard::STAGES,
             'taskStatuses' => JobCard::TASK_STATUSES,
         ]);
     }
@@ -100,50 +93,7 @@ class JobCardController extends Controller
 
         $jobCard->update($this->attributes($data, $jobCard));
 
-        BookingWorkflow::syncBookingStatusFromJobCard($jobCard->fresh());
-
         return redirect()->route('admin.job-cards.index')->with('success', 'Job card updated successfully.');
-    }
-
-    public function updateStatus(Request $request, JobCard $jobCard): RedirectResponse
-    {
-        $data = $request->validate([
-            'status' => ['required', Rule::in(JobCard::STATUSES)],
-        ]);
-
-        $status = $data['status'];
-        $previous = $jobCard->status;
-        $checkIn = $jobCard->check_in_at;
-        $eta = $jobCard->eta;
-
-        if (! in_array($status, ['scheduled', 'cancelled'], true) && $checkIn === null) {
-            $checkIn = now();
-        }
-
-        if ($status === 'scheduled') {
-            $checkIn = null;
-            $eta = null;
-        }
-
-        $jobCard->status = $status;
-        $jobCard->check_in_at = $checkIn;
-        $timestamps = $jobCard->buildStageTimestamps($jobCard->stage_timestamps ?? []);
-
-        if ($previous !== $status && $status !== 'cancelled') {
-            $timestamps[$status] = now()->toIso8601String();
-        }
-
-        $jobCard->update([
-            'status' => $status,
-            'check_in_at' => $checkIn,
-            'eta' => $eta,
-            'stage_timestamps' => $timestamps,
-            'status_updated_at' => $previous !== $status ? now() : $jobCard->status_updated_at,
-        ]);
-
-        BookingWorkflow::syncBookingStatusFromJobCard($jobCard->fresh());
-
-        return back()->with('success', 'Job card stage updated.');
     }
 
     public function destroy(JobCard $jobCard): RedirectResponse
@@ -168,13 +118,13 @@ class JobCardController extends Controller
                     $fail('Enter a valid Bangladeshi mobile number.');
                 }
             }],
-            'registration' => ['nullable', 'string', 'max:60'],
-            'vehicleBrand' => ['nullable', 'string', 'max:80'],
-            'vehicleModel' => ['nullable', 'string', 'max:120'],
+            'registration' => ['required', 'string', 'max:60'],
+            'vehicleBrand' => ['required', 'string', 'max:80'],
+            'vehicleModel' => ['required', 'string', 'max:120'],
             'vehicleYear' => ['nullable', 'integer', 'min:1980', 'max:'.(now()->year + 1)],
-            'status' => ['required', Rule::in(JobCard::STATUSES)],
-            'checkInAt' => ['nullable', 'date'],
-            'eta' => ['nullable', 'date'],
+            'status' => ['required', Rule::in(JobCard::STAGES)],
+            'checkInAt' => ['required', 'date'],
+            'eta' => ['required', 'date', 'after:checkInAt'],
             'advisorName' => ['required', 'array', Localized::atLeastOne('Enter the advisor name in Bangla or English.')],
             'advisorName.bn' => ['nullable', 'string', 'max:120'],
             'advisorName.en' => ['nullable', 'string', 'max:120'],
@@ -199,22 +149,9 @@ class JobCardController extends Controller
      */
     private function attributes(array $data, ?JobCard $jobCard = null): array
     {
-        $status = $data['status'];
-        $checkIn = filled($data['checkInAt'] ?? null)
-            ? Carbon::parse($data['checkInAt'])
-            : null;
-        $eta = filled($data['eta'] ?? null)
-            ? Carbon::parse($data['eta'])
-            : null;
-
-        if (
-            $checkIn === null &&
-            ! in_array($status, ['scheduled', 'cancelled'], true)
-        ) {
-            $checkIn = $jobCard?->check_in_at ?? now();
-        }
-
-        $statusChanged = $jobCard === null || $jobCard->status !== $status;
+        $checkIn = Carbon::parse($data['checkInAt']);
+        $eta = Carbon::parse($data['eta']);
+        $statusChanged = $jobCard === null || $jobCard->status !== $data['status'];
 
         $tasks = collect($data['tasks'] ?? [])
             ->values()
@@ -229,14 +166,14 @@ class JobCardController extends Controller
             'job_card_id' => strtoupper(trim($data['jobCardId'])),
             'customer_name' => trim($data['customerName']),
             'phone' => BdPhone::normalize($data['phone']),
-            'registration' => strtoupper(trim((string) ($data['registration'] ?? ''))),
-            'vehicle_brand' => trim((string) ($data['vehicleBrand'] ?? '')),
-            'vehicle_model' => trim((string) ($data['vehicleModel'] ?? '')),
+            'registration' => strtoupper(trim($data['registration'])),
+            'vehicle_brand' => trim($data['vehicleBrand']),
+            'vehicle_model' => trim($data['vehicleModel']),
             'vehicle_year' => $data['vehicleYear'] ?? null,
-            'status' => $status,
+            'status' => $data['status'],
             'check_in_at' => $checkIn,
             'eta' => $eta,
-            'status_updated_at' => $statusChanged ? now() : $jobCard?->status_updated_at,
+            'status_updated_at' => $statusChanged ? now() : $jobCard->status_updated_at,
             'advisor_name' => Localized::raw($data['advisorName']),
             'advisor_role' => Localized::raw($data['advisorRole']),
             'advisor_phone' => $data['advisorPhone'] ?? null,
@@ -245,29 +182,15 @@ class JobCardController extends Controller
             'notes' => $data['notes'] ?? null,
         ];
 
-        if ($jobCard?->booking !== null) {
-            $booking = $jobCard->booking;
-            $parsed = Booking::parseVehicle($booking->car);
-
-            $attributes['customer_name'] = $booking->name;
-            $attributes['phone'] = $booking->phone;
-            $attributes['registration'] = strtoupper(trim((string) ($booking->registration ?? '')));
-            $attributes['vehicle_brand'] = $booking->vehicle_brand ?: $parsed['vehicle_brand'];
-            $attributes['vehicle_model'] = $booking->vehicle_model !== null && $booking->vehicle_model !== ''
-                ? $booking->vehicle_model
-                : $parsed['vehicle_model'];
-            $attributes['vehicle_year'] = $booking->vehicle_year ?? $parsed['vehicle_year'];
-        }
-
         $builder = new JobCard([
-            'status' => $status,
+            'status' => $data['status'],
             'check_in_at' => $checkIn,
         ]);
         $existing = $jobCard?->stage_timestamps ?? [];
         $timestamps = $builder->buildStageTimestamps($existing);
 
-        if ($jobCard !== null && $statusChanged && $status !== 'cancelled') {
-            $timestamps[$status] = now()->toIso8601String();
+        if ($jobCard !== null && $statusChanged) {
+            $timestamps[$data['status']] = now()->toIso8601String();
         }
 
         $attributes['stage_timestamps'] = $timestamps;

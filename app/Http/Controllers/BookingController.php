@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\JobCard;
 use App\Models\Service;
 use App\Support\BdPhone;
-use App\Support\BookingWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -83,39 +84,31 @@ class BookingController extends Controller
                 }
             }],
             'car' => ['required', 'string', 'min:2', 'max:150'],
-            'registration' => ['nullable', 'string', 'max:60'],
             'service' => ['required', 'string', Rule::exists('services', 'slug')->where('is_active', true)],
             'vehicleType' => ['required', 'string', Rule::in($vehicleIds)],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'slot' => ['required', 'string', 'max:80'],
-            'slotKey' => ['nullable', 'string', Rule::in(Booking::SLOTS)],
             'notes' => ['nullable', 'string', 'max:1500'],
         ]);
 
-        $vehicle = Booking::parseVehicle(trim($validated['car']));
-        $snapshot = Booking::resolveServiceSnapshot($validated['service'], $validated['vehicleType']);
+        $booking = DB::transaction(function () use ($validated): Booking {
+            $booking = Booking::query()->create([
+                'reference' => Booking::nextReference(),
+                'name' => trim($validated['name']),
+                'phone' => BdPhone::normalize($validated['phone']),
+                'car' => trim($validated['car']),
+                'vehicle_type' => $validated['vehicleType'],
+                'service_slug' => $validated['service'],
+                'preferred_date' => $validated['date'],
+                'slot' => $validated['slot'],
+                'notes' => $validated['notes'] ?? null,
+                'status' => 'pending',
+            ]);
 
-        $booking = BookingWorkflow::createBooking([
-            'reference' => Booking::nextReference(),
-            'name' => trim($validated['name']),
-            'phone' => BdPhone::normalize($validated['phone']),
-            'car' => trim($validated['car']),
-            'vehicle_brand' => $vehicle['vehicle_brand'],
-            'vehicle_model' => $vehicle['vehicle_model'],
-            'vehicle_year' => $vehicle['vehicle_year'],
-            'registration' => isset($validated['registration']) && trim((string) $validated['registration']) !== ''
-                ? strtoupper(trim((string) $validated['registration']))
-                : null,
-            'vehicle_type' => $validated['vehicleType'],
-            'service_slug' => $validated['service'],
-            'service_title' => $snapshot['service_title'],
-            'price' => $snapshot['price'],
-            'preferred_date' => $validated['date'],
-            'slot' => $validated['slot'],
-            'slot_key' => $validated['slotKey'] ?? Booking::slotKeyFromText($validated['slot']),
-            'notes' => $validated['notes'] ?? null,
-            'status' => 'pending',
-        ]);
+            JobCard::createForBooking($booking);
+
+            return $booking->load('jobCard');
+        });
 
         return back()
             ->with('booking', $booking->toPublicArray())

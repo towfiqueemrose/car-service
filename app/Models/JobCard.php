@@ -15,7 +15,6 @@ class JobCard extends Model
     use HasFactory;
 
     public const STAGES = [
-        'scheduled',
         'checked_in',
         'inspection',
         'waiting_approval',
@@ -23,18 +22,6 @@ class JobCard extends Model
         'washing_qc',
         'ready_for_delivery',
         'delivered',
-    ];
-
-    public const STATUSES = [
-        'scheduled',
-        'checked_in',
-        'inspection',
-        'waiting_approval',
-        'work_in_progress',
-        'washing_qc',
-        'ready_for_delivery',
-        'delivered',
-        'cancelled',
     ];
 
     public const TASK_STATUSES = ['pending', 'in_progress', 'done'];
@@ -88,21 +75,10 @@ class JobCard extends Model
 
     public static function nextJobCardId(): string
     {
-        $prefix = 'JC-'.now()->format('Y').'-';
-        $latest = self::query()
-            ->where('job_card_id', 'like', $prefix.'%')
-            ->orderByDesc('job_card_id')
-            ->value('job_card_id');
-
-        $sequence = 1;
-
-        if (is_string($latest) && preg_match('/(\d+)$/', $latest, $matches) === 1) {
-            $sequence = (int) $matches[1] + 1;
-        }
+        $year = now()->format('Y');
 
         do {
-            $jobCardId = sprintf('%s%04d', $prefix, $sequence);
-            $sequence++;
+            $jobCardId = sprintf('JC-%s-%04d', $year, random_int(1000, 9999));
         } while (self::query()->where('job_card_id', $jobCardId)->exists());
 
         return $jobCardId;
@@ -114,42 +90,41 @@ class JobCard extends Model
             ? Service::query()->where('slug', $booking->service_slug)->first()
             : null;
 
-        $parsed = Booking::parseVehicle($booking->car);
-        $brand = $booking->vehicle_brand ?: $parsed['vehicle_brand'];
-        $model = $booking->vehicle_model !== null && $booking->vehicle_model !== ''
-            ? $booking->vehicle_model
-            : $parsed['vehicle_model'];
-        $year = $booking->vehicle_year ?? $parsed['vehicle_year'];
+        [$brand, $model, $year] = self::parseVehicle($booking->car);
 
-        $serviceTitle = $booking->service_title ?? $service?->title;
-
-        $tasks = $serviceTitle
+        $tasks = $service?->title
             ? [[
                 'id' => 'booking-service',
-                'name' => Localized::pair($serviceTitle),
+                'name' => Localized::pair($service->title),
                 'status' => 'pending',
             ]]
             : [];
 
         $contactPhone = Setting::contactDetails()['phone'] ?? null;
-        $now = now();
+
+        $checkInAt = now();
+        $eta = $booking->preferred_date?->copy()->setTime(18, 0) ?? $checkInAt->copy()->addHours(2);
+
+        if ($eta->isPast()) {
+            $eta = $checkInAt->copy()->addHours(2);
+        }
 
         return self::query()->create([
             'booking_id' => $booking->id,
             'job_card_id' => self::nextJobCardId(),
             'customer_name' => $booking->name,
             'phone' => $booking->phone,
-            'registration' => strtoupper(trim((string) ($booking->registration ?? ''))),
+            'registration' => '',
             'vehicle_brand' => $brand,
             'vehicle_model' => $model,
             'vehicle_year' => $year,
-            'status' => 'scheduled',
+            'status' => 'checked_in',
             'stage_timestamps' => [
-                'scheduled' => $now->toIso8601String(),
+                'checked_in' => $checkInAt->toIso8601String(),
             ],
-            'check_in_at' => null,
-            'eta' => null,
-            'status_updated_at' => $now,
+            'check_in_at' => $checkInAt,
+            'eta' => $eta,
+            'status_updated_at' => $checkInAt,
             'advisor_name' => [
                 'bn' => 'সার্ভিস অ্যাডভাইজার',
                 'en' => 'Service Advisor',
@@ -163,6 +138,31 @@ class JobCard extends Model
             'tasks' => $tasks,
             'notes' => 'Auto-created from booking '.$booking->reference,
         ]);
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: int|null}
+     */
+    private static function parseVehicle(string $car): array
+    {
+        $parts = preg_split('/\s+/', trim($car)) ?: [];
+        $year = null;
+
+        if (count($parts) > 1) {
+            $last = end($parts);
+
+            if (is_string($last) && preg_match('/^(19|20)\d{2}$/', $last) === 1) {
+                $year = (int) array_pop($parts);
+            }
+        }
+
+        $brand = array_shift($parts);
+
+        return [
+            is_string($brand) && $brand !== '' ? $brand : trim($car),
+            trim(implode(' ', $parts)),
+            $year,
+        ];
     }
 
     public static function normalizePhone(string $value): string
@@ -216,16 +216,7 @@ class JobCard extends Model
     public function buildStageTimestamps(?array $existing = null): array
     {
         $existing ??= $this->stage_timestamps ?? [];
-
-        if ($this->status === 'cancelled') {
-            $existing['cancelled'] = $existing['cancelled'] ?? Carbon::now()->toIso8601String();
-
-            return $existing;
-        }
-
-        $base = $this->check_in_at
-            ? $this->check_in_at->copy()
-            : Carbon::parse($existing['scheduled'] ?? Carbon::now());
+        $base = $this->check_in_at ? $this->check_in_at->copy() : Carbon::now();
         $stageIndex = array_search($this->status, self::STAGES, true);
         $stageIndex = $stageIndex === false ? 0 : $stageIndex;
         $result = [];
@@ -257,7 +248,6 @@ class JobCard extends Model
             'status' => $this->status,
             'timestamps' => (object) $timestamps,
             'updatedAt' => ($this->status_updated_at ?? $this->updated_at)?->toIso8601String(),
-            'cancelReason' => $this->status === 'cancelled' ? ($this->booking?->cancellation_reason ?? null) : null,
             'vehicle' => [
                 'brand' => $this->vehicle_brand,
                 'model' => $this->vehicle_model,

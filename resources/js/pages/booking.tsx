@@ -40,15 +40,12 @@ type FormValues = {
     name: string;
     phone: string;
     car: string;
-    registration: string;
     service: string;
     vehicleType: VehicleId;
     date: string;
     slot: string;
     notes: string;
 };
-
-const SLOT_KEYS = ['morning', 'afternoon', 'evening', 'anytime'] as const;
 
 type BookingField =
     | 'name'
@@ -128,7 +125,6 @@ function Booking({
         name: '',
         phone: '',
         car: '',
-        registration: '',
         service: initialService,
         vehicleType: selectedVehicle,
         date: '',
@@ -273,13 +269,10 @@ function Booking({
                 name: values.name.trim(),
                 phone: values.phone,
                 car: values.car.trim(),
-                registration: values.registration.trim() || null,
                 service: values.service,
                 vehicleType: values.vehicleType,
                 date: values.date,
                 slot: values.slot,
-                slotKey:
-                    SLOT_KEYS[fields.slot.options.indexOf(values.slot)] ?? null,
                 notes: values.notes,
             },
             {
@@ -310,7 +303,6 @@ function Booking({
                             name: flash.name ?? values.name.trim(),
                             phone: flash.phone ?? values.phone,
                             car: flash.car ?? values.car.trim(),
-                            registration: values.registration.trim(),
                             service: flash.service ?? values.service,
                             vehicleType:
                                 flash.vehicleType ?? values.vehicleType,
@@ -338,7 +330,6 @@ function Booking({
             name: '',
             phone: '',
             car: '',
-            registration: '',
             service: initialService,
             vehicleType: selectedVehicle,
             date: '',
@@ -760,37 +751,6 @@ function Booking({
                                             <FieldError
                                                 id="booking-car"
                                                 message={errors.car}
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <label
-                                                htmlFor="booking-registration"
-                                                className="field-label"
-                                            >
-                                                {fields.registration.label}{' '}
-                                                <span className="font-normal text-muted/70">
-                                                    (
-                                                    {
-                                                        fields.registration
-                                                            .optional
-                                                    }
-                                                    )
-                                                </span>
-                                            </label>
-                                            <input
-                                                id="booking-registration"
-                                                name="registration"
-                                                type="text"
-                                                value={values.registration}
-                                                onChange={update(
-                                                    'registration',
-                                                )}
-                                                placeholder={
-                                                    fields.registration
-                                                        .placeholder
-                                                }
-                                                className="field uppercase"
                                             />
                                         </div>
 

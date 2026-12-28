@@ -26,14 +26,12 @@ const nodeClass: Record<'done' | 'upcoming' | StageTone, string> = {
     amber: 'border-amber-500 bg-amber-50 text-amber-700 ring-4 ring-amber-100',
     emerald:
         'border-emerald-600 bg-emerald-600 text-white ring-4 ring-emerald-100',
-    red: 'border-red-600 bg-red-50 text-red-700 ring-4 ring-red-100',
 };
 
 const toneTextClass: Record<StageTone, string> = {
     indigo: 'text-indigo-700',
     amber: 'text-amber-700',
     emerald: 'text-emerald-700',
-    red: 'text-red-700',
 };
 
 function stageMeta(job: PublicJob, index: number): StageMeta {
@@ -56,31 +54,6 @@ export function JobStatusStepper({ job }: { job: PublicJob }) {
     const t = copy.result;
     const currentIndex = getStageIndex(job.status);
     const lastIndex = JOB_STAGES.length - 1;
-
-    if (job.status === 'cancelled') {
-        return (
-            <section
-                aria-labelledby="timeline-title"
-                className="border border-red-200 bg-red-50 p-6 sm:p-7"
-            >
-                <p className="text-red-700 overline">{t.timelineTitle}</p>
-                <h2 id="timeline-title" className="sr-only">
-                    {t.timelineTitle}
-                </h2>
-                <p className="mt-3 text-base font-semibold text-red-800">
-                    {copy.status.cancelled}
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-red-700">
-                    {t.cancelledNotice}
-                </p>
-                {job.cancelReason ? (
-                    <p className="mt-2 text-sm text-red-700/80">
-                        {job.cancelReason}
-                    </p>
-                ) : null}
-            </section>
-        );
-    }
 
     const nodeFor = (stage: JobStageKey, index: number, meta: StageMeta) => {
         if (meta.state === 'done') {
@@ -157,7 +130,7 @@ export function JobStatusStepper({ job }: { job: PublicJob }) {
             {/* Desktop horizontal stepper */}
             <ol
                 aria-label={t.timelineAria}
-                className="mt-6 hidden md:grid md:grid-cols-8"
+                className="mt-6 hidden md:grid md:grid-cols-7"
             >
                 {JOB_STAGES.map((stage, index) => {
                     const meta = stageMeta(job, index);

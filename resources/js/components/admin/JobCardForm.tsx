@@ -14,8 +14,6 @@ type Task = { id: string; name: Localized; status: string };
 
 export type AdminJobCard = {
     id: number;
-    bookingId?: number | null;
-    bookingReference?: string | null;
     jobCardId: string;
     customerName: string;
     phone: string;
@@ -150,7 +148,6 @@ export function JobCardForm({
         card ? fromJobCard(card) : blankData(stages),
     );
     const { data, setData } = form;
-    const linkedBooking = Boolean(card?.bookingReference);
     const jobCardErrors = form.errors as Record<string, string | undefined>;
     const errorOf = (key: string): string | undefined => {
         const direct = jobCardErrors[key];
@@ -187,11 +184,7 @@ export function JobCardForm({
         <form onSubmit={submit} className="space-y-6">
             <Section
                 title="Customer & vehicle"
-                description={
-                    linkedBooking
-                        ? `Inherited from linked booking ${card?.bookingReference}. These fields are managed from the booking.`
-                        : 'The phone number or registration can be used for public tracking verification.'
-                }
+                description="The phone number or registration can be used for public tracking verification."
             >
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     <Field
@@ -204,12 +197,11 @@ export function JobCardForm({
                             id="jc-id"
                             type="text"
                             value={data.jobCardId}
-                            disabled={linkedBooking}
                             onChange={(e) =>
                                 setData('jobCardId', e.target.value)
                             }
                             placeholder="JC-2026-1042"
-                            className={`${inputClass} font-mono disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted`}
+                            className={`${inputClass} font-mono`}
                         />
                     </Field>
                     <Field
@@ -222,11 +214,10 @@ export function JobCardForm({
                             id="jc-name"
                             type="text"
                             value={data.customerName}
-                            disabled={linkedBooking}
                             onChange={(e) =>
                                 setData('customerName', e.target.value)
                             }
-                            className={`${inputClass} disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted`}
+                            className={inputClass}
                         />
                     </Field>
                     <Field
@@ -240,58 +231,57 @@ export function JobCardForm({
                             type="tel"
                             dir="ltr"
                             value={data.phone}
-                            disabled={linkedBooking}
                             onChange={(e) => setData('phone', e.target.value)}
-                            className={`${inputClass} disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted`}
+                            className={inputClass}
                         />
                     </Field>
                     <Field
                         label="Registration number"
                         htmlFor="jc-reg"
+                        required
                         error={errorOf('registration')}
                     >
                         <input
                             id="jc-reg"
                             type="text"
                             value={data.registration}
-                            disabled={linkedBooking}
                             onChange={(e) =>
                                 setData('registration', e.target.value)
                             }
                             placeholder="DHAKA METRO-GA-11-2345"
-                            className={`${inputClass} disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted`}
+                            className={inputClass}
                         />
                     </Field>
                     <Field
                         label="Vehicle brand"
                         htmlFor="jc-brand"
+                        required
                         error={errorOf('vehicleBrand')}
                     >
                         <input
                             id="jc-brand"
                             type="text"
                             value={data.vehicleBrand}
-                            disabled={linkedBooking}
                             onChange={(e) =>
                                 setData('vehicleBrand', e.target.value)
                             }
-                            className={`${inputClass} disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted`}
+                            className={inputClass}
                         />
                     </Field>
                     <Field
                         label="Vehicle model"
                         htmlFor="jc-model"
+                        required
                         error={errorOf('vehicleModel')}
                     >
                         <input
                             id="jc-model"
                             type="text"
                             value={data.vehicleModel}
-                            disabled={linkedBooking}
                             onChange={(e) =>
                                 setData('vehicleModel', e.target.value)
                             }
-                            className={`${inputClass} disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted`}
+                            className={inputClass}
                         />
                     </Field>
                     <Field
@@ -305,11 +295,10 @@ export function JobCardForm({
                             min={1980}
                             max={new Date().getFullYear() + 1}
                             value={data.vehicleYear}
-                            disabled={linkedBooking}
                             onChange={(e) =>
                                 setData('vehicleYear', e.target.value)
                             }
-                            className={`${inputClass} disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted`}
+                            className={inputClass}
                         />
                     </Field>
                     <Field
@@ -356,7 +345,7 @@ export function JobCardForm({
                     <Field
                         label="Check-in time"
                         htmlFor="jc-checkin"
-                        hint="Leave empty until the vehicle arrives."
+                        required
                         error={errorOf('checkInAt')}
                     >
                         <input
@@ -372,6 +361,7 @@ export function JobCardForm({
                     <Field
                         label="Estimated completion"
                         htmlFor="jc-eta"
+                        required
                         error={errorOf('eta')}
                     >
                         <input

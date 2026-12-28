@@ -50,7 +50,6 @@ export type TrackServiceUiCopy = {
         reset: string;
         timelineAria: string;
         timelineTitle: string;
-        cancelledNotice: string;
     };
     summary: {
         eyebrow: string;
@@ -143,7 +142,6 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             },
         },
         status: {
-            scheduled: 'নির্ধারিত',
             checked_in: 'চেক-ইন সম্পন্ন',
             inspection: 'ইন্সপেকশন',
             waiting_approval: 'অনুমোদনের অপেক্ষায়',
@@ -151,7 +149,6 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             washing_qc: 'ওয়াশ ও কোয়ালিটি চেক',
             ready_for_delivery: 'ডেলিভারির জন্য প্রস্তুত',
             delivered: 'ডেলিভারি সম্পন্ন',
-            cancelled: 'বাতিল',
         },
         stageStates: {
             done: 'সম্পন্ন',
@@ -166,7 +163,6 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             reset: 'অন্য গাড়ি ট্র্যাক করুন',
             timelineAria: 'সার্ভিসের অগ্রগতি',
             timelineTitle: 'সার্ভিসের অগ্রগতি',
-            cancelledNotice: 'এই জব কার্ডটি বাতিল করা হয়েছে।',
         },
         summary: {
             eyebrow: 'গাড়ি ও জবের সারসংক্ষেপ',
@@ -275,7 +271,6 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             },
         },
         status: {
-            scheduled: 'Scheduled',
             checked_in: 'Checked In',
             inspection: 'Inspection',
             waiting_approval: 'Waiting for Approval',
@@ -283,7 +278,6 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             washing_qc: 'Washing & QC',
             ready_for_delivery: 'Ready for Delivery',
             delivered: 'Delivered',
-            cancelled: 'Cancelled',
         },
         stageStates: {
             done: 'Completed',
@@ -298,7 +292,6 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             reset: 'Track another vehicle',
             timelineAria: 'Service progress',
             timelineTitle: 'Service progress',
-            cancelledNotice: 'This job card has been cancelled.',
         },
         summary: {
             eyebrow: 'Vehicle & job summary',

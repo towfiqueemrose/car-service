@@ -88,7 +88,6 @@ export type BookingUiCopy = {
         name: { label: string; placeholder: string };
         phone: { label: string; placeholder: string };
         car: { label: string; placeholder: string };
-        registration: { label: string; placeholder: string; optional: string };
         service: { label: string; placeholder: string; other: string };
         date: { label: string };
         slot: { label: string; placeholder: string; options: string[] };
@@ -350,11 +349,6 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
                 label: 'গাড়ির মডেল',
                 placeholder: 'যেমন: Toyota Corolla 2018',
             },
-            registration: {
-                label: 'রেজিস্ট্রেশন নম্বর',
-                placeholder: 'যেমন: ঢাকা মেট্রো-গা-১১-২৩৪৫',
-                optional: 'ঐচ্ছিক',
-            },
             service: {
                 label: 'কোন সার্ভিস দরকার?',
                 placeholder: 'সার্ভিস নির্বাচন করুন',
@@ -429,11 +423,6 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
             car: {
                 label: 'Car model',
                 placeholder: 'e.g. Toyota Corolla 2018',
-            },
-            registration: {
-                label: 'Registration number',
-                placeholder: 'e.g. DHAKA METRO-GA-11-2345',
-                optional: 'Optional',
             },
             service: {
                 label: 'Which service do you need?',
