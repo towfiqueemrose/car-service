@@ -1,14 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
+    ActionMenu,
     AdminPageHeader,
     Badge,
     btnPrimary,
     btnSecondary,
     cardClass,
-    DeleteButton,
     inputClass,
     Pagination,
+    type ActionMenuItem,
 } from '@/components/admin/AdminUi';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -23,6 +24,7 @@ import {
     destroy as productsDestroy,
     edit as productsEdit,
     index as productsIndex,
+    show as productsShow,
 } from '@/routes/admin/products';
 
 type ProductRow = {
@@ -57,6 +59,35 @@ type Props = {
 function ProductsIndex({ products, filters, categories, brands }: Props) {
     const [values, setValues] = useState(filters);
     const { can } = useAdminPermissions();
+
+    const productActions = (product: ProductRow): ActionMenuItem[] => {
+        const items: ActionMenuItem[] = [];
+
+        if (can('products.view')) {
+            items.push({
+                label: 'View details',
+                href: productsShow(product.id).url,
+            });
+        }
+
+        if (can('products.update')) {
+            items.push({
+                label: 'Edit',
+                href: productsEdit(product.id).url,
+            });
+        }
+
+        if (can('products.delete')) {
+            items.push({
+                type: 'delete',
+                url: productsDestroy(product.id).url,
+                title: 'Delete this product?',
+                description: `“${product.name.en}” will be permanently removed from the shop.`,
+            });
+        }
+
+        return items;
+    };
 
     const applyFilters = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -220,7 +251,10 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                     </td>
                                 </tr>
                             ) : null}
-                            {products.data.map((product) => (
+                            {products.data.map((product) => {
+                                const actions = productActions(product);
+
+                                return (
                                 <tr key={product.id} className="align-middle">
                                     <td className="px-4 py-3">
                                         <div className="flex items-center gap-3">
@@ -298,39 +332,22 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                         </p>
                                     </td>
                                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                                        <div className="inline-flex items-center gap-3">
-                                            {can('products.update') ? (
-                                                <Link
-                                                    href={
-                                                        productsEdit(product.id)
-                                                            .url
-                                                    }
-                                                    className="text-sm font-semibold text-brand hover:text-ink"
-                                                >
-                                                    Edit
-                                                </Link>
-                                            ) : null}
-                                            {can('products.delete') ? (
-                                                <DeleteButton
-                                                    url={
-                                                        productsDestroy(
-                                                            product.id,
-                                                        ).url
-                                                    }
-                                                    title="Delete this product?"
-                                                    description={`“${product.name.en}” will be permanently removed from the shop.`}
+                                        <div className="inline-flex justify-end">
+                                            {actions.length > 0 ? (
+                                                <ActionMenu
+                                                    items={actions}
+                                                    label={`Actions for ${product.name.en}`}
                                                 />
-                                            ) : null}
-                                            {!can('products.update') &&
-                                            !can('products.delete') ? (
+                                            ) : (
                                                 <span className="text-sm text-muted/60">
                                                     —
                                                 </span>
-                                            ) : null}
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -341,7 +358,10 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                             No products match these filters.
                         </p>
                     ) : null}
-                    {products.data.map((product) => (
+                    {products.data.map((product) => {
+                        const actions = productActions(product);
+
+                        return (
                         <div key={product.id} className="p-4">
                             <div className="flex items-start gap-3">
                                 {product.image ? (
@@ -385,6 +405,12 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                         </Badge>
                                     </div>
                                 </div>
+                                {actions.length > 0 ? (
+                                    <ActionMenu
+                                        items={actions}
+                                        label={`Actions for ${product.name.en}`}
+                                    />
+                                ) : null}
                             </div>
                             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
                                 <div>
@@ -428,31 +454,9 @@ function ProductsIndex({ products, filters, categories, brands }: Props) {
                                     </dd>
                                 </div>
                             </dl>
-                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
-                                {can('products.update') ? (
-                                    <Link
-                                        href={productsEdit(product.id).url}
-                                        className="text-sm font-semibold text-brand hover:text-ink"
-                                    >
-                                        Edit
-                                    </Link>
-                                ) : null}
-                                {can('products.delete') ? (
-                                    <DeleteButton
-                                        url={productsDestroy(product.id).url}
-                                        title="Delete this product?"
-                                        description={`“${product.name.en}” will be permanently removed from the shop.`}
-                                    />
-                                ) : null}
-                                {!can('products.update') &&
-                                !can('products.delete') ? (
-                                    <span className="text-sm text-muted/60">
-                                        —
-                                    </span>
-                                ) : null}
-                            </div>
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 <Pagination paginator={products} />

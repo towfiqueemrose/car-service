@@ -20,6 +20,7 @@ class SettingsController extends Controller
         return Inertia::render('admin/settings', [
             'defaultLocale' => Setting::defaultLocale(),
             'branding' => Setting::branding(),
+            'productsEnabled' => Setting::productsEnabled(),
             'coverage' => $this->translationCoverage(),
         ]);
     }
@@ -57,6 +58,25 @@ class SettingsController extends Controller
             ->route('admin.settings.edit')
             ->withCookie(cookie()->forget('carvice_lang'))
             ->with('success', "Default website language saved as {$label}.");
+    }
+
+    public function updateProducts(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        $enabled = (bool) $data['enabled'];
+        Setting::setProductsEnabled($enabled);
+
+        return redirect()
+            ->route('admin.settings.edit')
+            ->with(
+                'success',
+                $enabled
+                    ? 'Products section enabled on the public site.'
+                    : 'Products section disabled. Shop routes are now hidden publicly.',
+            );
     }
 
     /**

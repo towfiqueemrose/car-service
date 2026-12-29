@@ -1,11 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import {
+    ActionMenu,
     AdminPageHeader,
     Badge,
     btnPrimary,
     cardClass,
-    DeleteButton,
+    type ActionMenuItem,
 } from '@/components/admin/AdminUi';
 import type { AdminRole } from '@/components/admin/RoleForm';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
@@ -22,6 +23,40 @@ type Props = {
 
 function RolesIndex({ roles }: Props) {
     const { can } = useAdminPermissions();
+
+    const roleActions = (role: AdminRole): ActionMenuItem[] => {
+        const items: ActionMenuItem[] = [];
+
+        if (can('roles.update')) {
+            items.push({
+                label: 'Edit',
+                href: rolesEdit(role.id).url,
+            });
+        }
+
+        if (can('roles.delete')) {
+            if (role.isSystem || role.usersCount > 0) {
+                items.push({
+                    type: 'button',
+                    label: 'Delete',
+                    danger: true,
+                    disabled: true,
+                    title: role.isSystem
+                        ? 'System roles cannot be deleted.'
+                        : 'Reassign users before deleting this role.',
+                });
+            } else {
+                items.push({
+                    type: 'delete',
+                    url: rolesDestroy(role.id).url,
+                    title: 'Delete this role?',
+                    description: `“${role.name}” will be removed. No users are assigned to it.`,
+                });
+            }
+        }
+
+        return items;
+    };
 
     return (
         <>
@@ -72,7 +107,10 @@ function RolesIndex({ roles }: Props) {
                                     </td>
                                 </tr>
                             ) : null}
-                            {roles.map((role) => (
+                            {roles.map((role) => {
+                                const actions = roleActions(role);
+
+                                return (
                                 <tr key={role.id} className="align-middle">
                                     <td className="px-4 py-3">
                                         <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
@@ -105,52 +143,22 @@ function RolesIndex({ roles }: Props) {
                                         {role.usersCount}
                                     </td>
                                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                                        <div className="inline-flex items-center gap-3">
-                                            {can('roles.update') ? (
-                                                <Link
-                                                    href={
-                                                        rolesEdit(role.id).url
-                                                    }
-                                                    className="text-sm font-semibold text-brand hover:text-ink"
-                                                >
-                                                    Edit
-                                                </Link>
-                                            ) : null}
-                                            {can('roles.delete') ? (
-                                                role.isSystem ||
-                                                role.usersCount > 0 ? (
-                                                    <span
-                                                        className="text-sm text-muted/50"
-                                                        title={
-                                                            role.isSystem
-                                                                ? 'System roles cannot be deleted.'
-                                                                : 'Reassign users before deleting this role.'
-                                                        }
-                                                    >
-                                                        Delete
-                                                    </span>
-                                                ) : (
-                                                    <DeleteButton
-                                                        url={
-                                                            rolesDestroy(
-                                                                role.id,
-                                                            ).url
-                                                        }
-                                                        title="Delete this role?"
-                                                        description={`“${role.name}” will be removed. No users are assigned to it.`}
-                                                    />
-                                                )
-                                            ) : null}
-                                            {!can('roles.update') &&
-                                            !can('roles.delete') ? (
+                                        <div className="inline-flex justify-end">
+                                            {actions.length > 0 ? (
+                                                <ActionMenu
+                                                    items={actions}
+                                                    label={`Actions for ${role.name}`}
+                                                />
+                                            ) : (
                                                 <span className="text-sm text-muted/60">
                                                     —
                                                 </span>
-                                            ) : null}
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -161,14 +169,25 @@ function RolesIndex({ roles }: Props) {
                             No roles configured yet.
                         </p>
                     ) : null}
-                    {roles.map((role) => (
+                    {roles.map((role) => {
+                        const actions = roleActions(role);
+
+                        return (
                         <div key={role.id} className="p-4">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-sm font-semibold text-ink">
-                                    {role.name}
-                                </p>
-                                {role.isSystem ? (
-                                    <Badge tone="brand">System</Badge>
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <p className="text-sm font-semibold text-ink">
+                                        {role.name}
+                                    </p>
+                                    {role.isSystem ? (
+                                        <Badge tone="brand">System</Badge>
+                                    ) : null}
+                                </div>
+                                {actions.length > 0 ? (
+                                    <ActionMenu
+                                        items={actions}
+                                        label={`Actions for ${role.name}`}
+                                    />
                                 ) : null}
                             </div>
                             <p className="mt-0.5 font-mono text-sm text-muted">
@@ -190,44 +209,9 @@ function RolesIndex({ roles }: Props) {
                                     {role.usersCount === 1 ? 'user' : 'users'}
                                 </Badge>
                             </div>
-                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
-                                {can('roles.update') ? (
-                                    <Link
-                                        href={rolesEdit(role.id).url}
-                                        className="text-sm font-semibold text-brand hover:text-ink"
-                                    >
-                                        Edit
-                                    </Link>
-                                ) : null}
-                                {can('roles.delete') ? (
-                                    role.isSystem || role.usersCount > 0 ? (
-                                        <span
-                                            className="text-sm text-muted/50"
-                                            title={
-                                                role.isSystem
-                                                    ? 'System roles cannot be deleted.'
-                                                    : 'Reassign users before deleting this role.'
-                                            }
-                                        >
-                                            Delete
-                                        </span>
-                                    ) : (
-                                        <DeleteButton
-                                            url={rolesDestroy(role.id).url}
-                                            title="Delete this role?"
-                                            description={`“${role.name}” will be removed. No users are assigned to it.`}
-                                        />
-                                    )
-                                ) : null}
-                                {!can('roles.update') &&
-                                !can('roles.delete') ? (
-                                    <span className="text-sm text-muted/60">
-                                        —
-                                    </span>
-                                ) : null}
-                            </div>
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </div>
         </>

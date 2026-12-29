@@ -56,6 +56,16 @@ test('administrator can create update and delete a product', function () {
         ->and($product->name['en'])->toBe('Test Horn 12V');
 
     $this->actingAs(crudAdmin())
+        ->get("/admin/products/{$product->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/products/show')
+            ->where('product.slug', 'test-horn-12v')
+            ->where('product.sku', 'TEST-HORN-12V')
+            ->where('product.brand', $source->brand?->name)
+            ->has('product.category'));
+
+    $this->actingAs(crudAdmin())
         ->get("/admin/products/{$product->id}/edit")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -102,6 +112,14 @@ test('administrator can create update and delete a service', function () {
 
     $service = Service::query()->where('slug', 'test-battery-check')->firstOrFail();
     expect($service->price_from)->toBe(500);
+
+    $this->actingAs(crudAdmin())
+        ->get("/admin/services/{$service->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/services/show')
+            ->where('service.slug', 'test-battery-check')
+            ->has('service.category'));
 
     $this->actingAs(crudAdmin())
         ->get("/admin/services/{$service->id}/edit")
@@ -279,7 +297,8 @@ test('administrator can manage job cards', function () {
         ->assertRedirect(route('admin.job-cards.index'));
 
     $card = JobCard::query()->where('job_card_id', 'JC-2026-9999')->firstOrFail();
-    expect($card->customer_name)->toBe('Test Owner');
+    expect($card->customer_name)->toBe('Test Owner')
+        ->and($card->tasks[0])->not->toHaveKey('status');
 
     $this->actingAs(crudAdmin())
         ->get("/admin/job-cards/{$card->id}")

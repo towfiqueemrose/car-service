@@ -141,7 +141,8 @@ test('tracking lookup returns sanitized job data for valid verification', functi
         ->assertJsonPath('job.jobCardId', 'JC-2026-1042')
         ->assertJsonPath('job.status', 'waiting_approval')
         ->assertJsonPath('job.estimateId', 'EST-8841')
-        ->assertJsonMissingPath('job.phone');
+        ->assertJsonMissingPath('job.phone')
+        ->assertJsonMissingPath('job.tasks.0.status');
 
     expect($response->json('job.maskedPhone'))->toBe('017****0755')
         ->and($response->json('job.tasks'))->toHaveCount(4);

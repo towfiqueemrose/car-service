@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import {
     useEffect,
     useState,
@@ -113,6 +113,8 @@ function tabForError(key: string): string {
 function ProductDetailPageSettings({ saved }: Props) {
     const { can } = useAdminPermissions();
     const canUpdate = can('settings.update');
+    const { props } = usePage<{ productsEnabled?: boolean }>();
+    const productsEnabled = props.productsEnabled !== false;
     const form = useForm<ProductPageOverrides>(productPageFormFromSaved(saved));
     const [activeTab, setActiveTab] = useState(
         PRODUCT_PAGE_TABS[0]?.key ?? 'purchase',
@@ -242,14 +244,16 @@ function ProductDetailPageSettings({ saved }: Props) {
                 title="Product detail page"
                 description="Manage shared content shown on every product detail page: purchase panel labels, fulfillment, fitment callout, tabs, reviews, bundles, related products and trust strip."
                 actions={
-                    <a
-                        href={shopIndex().url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={btnSecondary}
-                    >
-                        View shop ↗
-                    </a>
+                    productsEnabled ? (
+                        <a
+                            href={shopIndex().url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={btnSecondary}
+                        >
+                            View shop ↗
+                        </a>
+                    ) : null
                 }
             />
 

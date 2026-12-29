@@ -475,9 +475,10 @@ export type ActionMenuItem =
     | {
           type: 'button';
           label: string;
-          onClick: () => void;
+          onClick?: () => void;
           danger?: boolean;
           disabled?: boolean;
+          title?: string;
       }
     | {
           type: 'delete';
@@ -644,9 +645,10 @@ export function ActionMenu({
                                     type="button"
                                     role="menuitem"
                                     disabled={item.disabled}
+                                    title={item.title}
                                     onClick={() => {
                                         setOpen(false);
-                                        item.onClick();
+                                        item.onClick?.();
                                     }}
                                     className={`block w-full cursor-pointer px-4 py-2 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                                         item.danger

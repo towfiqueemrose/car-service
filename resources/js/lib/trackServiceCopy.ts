@@ -1,5 +1,5 @@
 import type { Lang } from '@/lib/i18n';
-import type { JobStageKey, TaskStatus } from '@/lib/trackService';
+import type { JobStageKey } from '@/lib/trackService';
 
 export type TrackServiceUiCopy = {
     metaTitle: string;
@@ -69,7 +69,6 @@ export type TrackServiceUiCopy = {
         title: string;
         note: string;
         empty: string;
-        status: Record<TaskStatus, string>;
     };
     actions: {
         eyebrow: string;
@@ -187,11 +186,6 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             title: 'অনুমোদিত কাজগুলো',
             note: 'শুধু অনুমোদিত কাজের অবস্থা দেখানো হচ্ছে; ভেতরের নোট বা খরচের তথ্য এখানে নেই।',
             empty: 'এখনো কোনো কাজ যোগ করা হয়নি।',
-            status: {
-                pending: 'অপেক্ষমাণ',
-                in_progress: 'চলছে',
-                done: 'সম্পন্ন',
-            },
         },
         actions: {
             eyebrow: 'যোগাযোগ ও শেয়ার',
@@ -317,11 +311,6 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             title: 'Approved tasks',
             note: 'Only approved work is shown here — internal mechanic notes and cost prices are never displayed publicly.',
             empty: 'No tasks have been added yet.',
-            status: {
-                pending: 'Pending',
-                in_progress: 'In Progress',
-                done: 'Done',
-            },
         },
         actions: {
             eyebrow: 'Support & sharing',

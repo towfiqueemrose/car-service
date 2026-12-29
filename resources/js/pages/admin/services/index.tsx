@@ -1,14 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
+    ActionMenu,
     AdminPageHeader,
     Badge,
     btnPrimary,
     btnSecondary,
     cardClass,
-    DeleteButton,
     inputClass,
     Pagination,
+    type ActionMenuItem,
 } from '@/components/admin/AdminUi';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -18,6 +19,7 @@ import {
     destroy as servicesDestroy,
     edit as servicesEdit,
     index as servicesIndex,
+    show as servicesShow,
 } from '@/routes/admin/services';
 
 type ServiceRow = {
@@ -41,6 +43,35 @@ type Props = {
 function ServicesIndex({ services, filters, categories }: Props) {
     const [values, setValues] = useState(filters);
     const { can } = useAdminPermissions();
+
+    const serviceActions = (service: ServiceRow): ActionMenuItem[] => {
+        const items: ActionMenuItem[] = [];
+
+        if (can('services.view')) {
+            items.push({
+                label: 'View details',
+                href: servicesShow(service.id).url,
+            });
+        }
+
+        if (can('services.update')) {
+            items.push({
+                label: 'Edit',
+                href: servicesEdit(service.id).url,
+            });
+        }
+
+        if (can('services.delete')) {
+            items.push({
+                type: 'delete',
+                url: servicesDestroy(service.id).url,
+                title: 'Delete this service?',
+                description: `“${service.title.en}” will be removed from the website.`,
+            });
+        }
+
+        return items;
+    };
 
     const applyFilters = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -170,7 +201,10 @@ function ServicesIndex({ services, filters, categories }: Props) {
                                     </td>
                                 </tr>
                             ) : null}
-                            {services.data.map((service) => (
+                            {services.data.map((service) => {
+                                const actions = serviceActions(service);
+
+                                return (
                                 <tr key={service.id} className="align-middle">
                                     <td className="px-4 py-3">
                                         <div className="flex items-center gap-3">
@@ -215,39 +249,22 @@ function ServicesIndex({ services, filters, categories }: Props) {
                                         </Badge>
                                     </td>
                                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                                        <div className="inline-flex items-center gap-3">
-                                            {can('services.update') ? (
-                                                <Link
-                                                    href={
-                                                        servicesEdit(service.id)
-                                                            .url
-                                                    }
-                                                    className="text-sm font-semibold text-brand hover:text-ink"
-                                                >
-                                                    Edit
-                                                </Link>
-                                            ) : null}
-                                            {can('services.delete') ? (
-                                                <DeleteButton
-                                                    url={
-                                                        servicesDestroy(
-                                                            service.id,
-                                                        ).url
-                                                    }
-                                                    title="Delete this service?"
-                                                    description={`“${service.title.en}” will be removed from the website.`}
+                                        <div className="inline-flex justify-end">
+                                            {actions.length > 0 ? (
+                                                <ActionMenu
+                                                    items={actions}
+                                                    label={`Actions for ${service.title.en}`}
                                                 />
-                                            ) : null}
-                                            {!can('services.update') &&
-                                            !can('services.delete') ? (
+                                            ) : (
                                                 <span className="text-sm text-muted/60">
                                                     —
                                                 </span>
-                                            ) : null}
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -258,7 +275,10 @@ function ServicesIndex({ services, filters, categories }: Props) {
                             No services match these filters.
                         </p>
                     ) : null}
-                    {services.data.map((service) => (
+                    {services.data.map((service) => {
+                        const actions = serviceActions(service);
+
+                        return (
                         <div key={service.id} className="p-4">
                             <div className="flex items-start gap-3">
                                 {service.bannerImage ? (
@@ -290,6 +310,12 @@ function ServicesIndex({ services, filters, categories }: Props) {
                                         </Badge>
                                     </div>
                                 </div>
+                                {actions.length > 0 ? (
+                                    <ActionMenu
+                                        items={actions}
+                                        label={`Actions for ${service.title.en}`}
+                                    />
+                                ) : null}
                             </div>
                             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
                                 <div>
@@ -313,31 +339,9 @@ function ServicesIndex({ services, filters, categories }: Props) {
                                     </dd>
                                 </div>
                             </dl>
-                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
-                                {can('services.update') ? (
-                                    <Link
-                                        href={servicesEdit(service.id).url}
-                                        className="text-sm font-semibold text-brand hover:text-ink"
-                                    >
-                                        Edit
-                                    </Link>
-                                ) : null}
-                                {can('services.delete') ? (
-                                    <DeleteButton
-                                        url={servicesDestroy(service.id).url}
-                                        title="Delete this service?"
-                                        description={`“${service.title.en}” will be removed from the website.`}
-                                    />
-                                ) : null}
-                                {!can('services.update') &&
-                                !can('services.delete') ? (
-                                    <span className="text-sm text-muted/60">
-                                        —
-                                    </span>
-                                ) : null}
-                            </div>
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 <Pagination paginator={services} />

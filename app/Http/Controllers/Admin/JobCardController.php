@@ -51,7 +51,6 @@ class JobCardController extends Controller
         return Inertia::render('admin/job-cards/create', [
             'jobCard' => null,
             'stages' => JobCard::STAGES,
-            'taskStatuses' => JobCard::TASK_STATUSES,
         ]);
     }
 
@@ -74,7 +73,6 @@ class JobCardController extends Controller
                 'updatedAt' => $jobCard->updated_at?->toDateTimeString(),
             ],
             'stages' => JobCard::STAGES,
-            'taskStatuses' => JobCard::TASK_STATUSES,
         ]);
     }
 
@@ -83,7 +81,6 @@ class JobCardController extends Controller
         return Inertia::render('admin/job-cards/edit', [
             'jobCard' => $jobCard->toAdminArray(),
             'stages' => JobCard::STAGES,
-            'taskStatuses' => JobCard::TASK_STATUSES,
         ]);
     }
 
@@ -138,7 +135,6 @@ class JobCardController extends Controller
             'tasks.*.name' => ['required', 'array', Localized::atLeastOne('Enter each task name in Bangla or English.')],
             'tasks.*.name.bn' => ['nullable', 'string', 'max:255'],
             'tasks.*.name.en' => ['nullable', 'string', 'max:255'],
-            'tasks.*.status' => ['required', Rule::in(JobCard::TASK_STATUSES)],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -158,7 +154,6 @@ class JobCardController extends Controller
             ->map(fn (array $task, int $index): array => [
                 'id' => filled($task['id'] ?? null) ? $task['id'] : 'task-'.($index + 1),
                 'name' => Localized::raw($task['name'] ?? ''),
-                'status' => $task['status'],
             ])
             ->all();
 

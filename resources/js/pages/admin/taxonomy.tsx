@@ -7,15 +7,16 @@ import {
 } from 'react';
 import { AwardIcon, CartIcon, WrenchIcon } from '@/components/icons';
 import {
+    ActionMenu,
     AdminPageHeader,
     Badge,
     btnPrimary,
     btnSecondary,
     cardClass,
-    DeleteButton,
     Field,
     inputClass,
     LocalizedPair,
+    type ActionMenuItem,
 } from '@/components/admin/AdminUi';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -123,6 +124,35 @@ function CategoryPanel({
             onError: (errors) =>
                 setEditErrors(errors as Record<string, string>),
         });
+    };
+
+    const categoryActions = (
+        category: CategoryRow,
+        primaryName: string,
+    ): ActionMenuItem[] => {
+        const items: ActionMenuItem[] = [];
+
+        if (can('taxonomy.update')) {
+            items.push({
+                type: 'button',
+                label: 'Edit',
+                onClick: () => startEdit(category),
+            });
+        }
+
+        if (can('taxonomy.delete')) {
+            items.push({
+                type: 'delete',
+                url: categoryDestroy(category.id).url,
+                title: 'Delete this category?',
+                description:
+                    category.usageCount > 0
+                        ? 'This category is currently in use and cannot be deleted.'
+                        : `“${primaryName}” will be removed.`,
+            });
+        }
+
+        return items;
     };
 
     return (
@@ -338,6 +368,10 @@ function CategoryPanel({
                             const showBanglaName =
                                 Boolean(category.name.en) &&
                                 Boolean(category.name.bn);
+                            const actions = categoryActions(
+                                category,
+                                primaryName,
+                            );
 
                             return (
                                 <div
@@ -369,30 +403,10 @@ function CategoryPanel({
                                             >
                                                 {category.usageCount} used
                                             </Badge>
-                                            {can('taxonomy.update') ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        startEdit(category)
-                                                    }
-                                                    className="cursor-pointer text-sm font-semibold text-brand hover:text-ink"
-                                                >
-                                                    Edit
-                                                </button>
-                                            ) : null}
-                                            {can('taxonomy.delete') ? (
-                                                <DeleteButton
-                                                    url={
-                                                        categoryDestroy(
-                                                            category.id,
-                                                        ).url
-                                                    }
-                                                    title="Delete this category?"
-                                                    description={
-                                                        category.usageCount > 0
-                                                            ? 'This category is currently in use and cannot be deleted.'
-                                                            : `“${primaryName}” will be removed.`
-                                                    }
+                                            {actions.length > 0 ? (
+                                                <ActionMenu
+                                                    items={actions}
+                                                    label={`Actions for ${primaryName}`}
                                                 />
                                             ) : null}
                                         </div>
@@ -435,6 +449,39 @@ function BrandsPanel({ brands }: { brands: BrandRow[] }) {
             onError: (errors) =>
                 setEditErrors(errors as Record<string, string>),
         });
+    };
+
+    const brandActions = (brand: BrandRow): ActionMenuItem[] => {
+        const items: ActionMenuItem[] = [];
+
+        if (can('taxonomy.update')) {
+            items.push({
+                type: 'button',
+                label: 'Edit',
+                onClick: () => {
+                    setEditingId(brand.id);
+                    setEditErrors({});
+                    setEditValues({
+                        slug: brand.slug,
+                        name: brand.name,
+                    });
+                },
+            });
+        }
+
+        if (can('taxonomy.delete')) {
+            items.push({
+                type: 'delete',
+                url: brandDestroy(brand.id).url,
+                title: 'Delete this brand?',
+                description:
+                    brand.usageCount > 0
+                        ? 'This brand is currently in use and cannot be deleted.'
+                        : `“${brand.name}” will be removed.`,
+            });
+        }
+
+        return items;
     };
 
     return (
@@ -520,8 +567,9 @@ function BrandsPanel({ brands }: { brands: BrandRow[] }) {
                     ) : null}
 
                     <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-                        {brands.map((brand) =>
-                            editingId === brand.id ? (
+                        {brands.map((brand) => {
+                            if (editingId === brand.id) {
+                                return (
                                 <form
                                     key={brand.id}
                                     onSubmit={submitEdit}
@@ -572,7 +620,12 @@ function BrandsPanel({ brands }: { brands: BrandRow[] }) {
                                         </button>
                                     </div>
                                 </form>
-                            ) : (
+                                );
+                            }
+
+                            const actions = brandActions(brand);
+
+                            return (
                                 <div
                                     key={brand.id}
                                     className="border border-line bg-white p-4"
@@ -586,51 +639,30 @@ function BrandsPanel({ brands }: { brands: BrandRow[] }) {
                                                 /{brand.slug}
                                             </p>
                                         </div>
-                                        <Badge
-                                            tone={
-                                                brand.usageCount > 0
-                                                    ? 'blue'
-                                                    : 'slate'
-                                            }
-                                        >
-                                            {brand.usageCount}{' '}
-                                            {brand.usageCount === 1
-                                                ? 'product'
-                                                : 'products'}
-                                        </Badge>
-                                    </div>
-                                    <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
-                                        {can('taxonomy.update') ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setEditingId(brand.id);
-                                                    setEditErrors({});
-                                                    setEditValues({
-                                                        slug: brand.slug,
-                                                        name: brand.name,
-                                                    });
-                                                }}
-                                                className="cursor-pointer text-sm font-semibold text-brand hover:text-ink"
-                                            >
-                                                Edit
-                                            </button>
-                                        ) : null}
-                                        {can('taxonomy.delete') ? (
-                                            <DeleteButton
-                                                url={brandDestroy(brand.id).url}
-                                                title="Delete this brand?"
-                                                description={
+                                        <div className="flex shrink-0 items-center gap-2">
+                                            <Badge
+                                                tone={
                                                     brand.usageCount > 0
-                                                        ? 'This brand is currently in use and cannot be deleted.'
-                                                        : `“${brand.name}” will be removed.`
+                                                        ? 'blue'
+                                                        : 'slate'
                                                 }
-                                            />
-                                        ) : null}
+                                            >
+                                                {brand.usageCount}{' '}
+                                                {brand.usageCount === 1
+                                                    ? 'product'
+                                                    : 'products'}
+                                            </Badge>
+                                            {actions.length > 0 ? (
+                                                <ActionMenu
+                                                    items={actions}
+                                                    label={`Actions for ${brand.name}`}
+                                                />
+                                            ) : null}
+                                        </div>
                                     </div>
                                 </div>
-                            ),
-                        )}
+                            );
+                        })}
                     </div>
                 </div>
             </div>

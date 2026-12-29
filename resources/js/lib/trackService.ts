@@ -12,14 +12,11 @@ export type JobStageKey =
     | 'ready_for_delivery'
     | 'delivered';
 
-export type TaskStatus = 'pending' | 'in_progress' | 'done';
-
 export type StageTone = 'indigo' | 'amber' | 'emerald';
 
 export type PublicTask = {
     id: string;
     name: Localized;
-    status: TaskStatus;
 };
 
 export type PublicJob = {

@@ -1,14 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
+    ActionMenu,
     AdminPageHeader,
     Badge,
     btnPrimary,
     btnSecondary,
     cardClass,
-    DeleteButton,
     inputClass,
     Pagination,
+    type ActionMenuItem,
 } from '@/components/admin/AdminUi';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -41,6 +42,38 @@ type Props = {
 function UsersIndex({ users, filters, roles, currentUserId }: Props) {
     const [values, setValues] = useState(filters);
     const { can } = useAdminPermissions();
+
+    const userActions = (user: UserRow): ActionMenuItem[] => {
+        const items: ActionMenuItem[] = [];
+
+        if (can('users.update')) {
+            items.push({
+                label: 'Edit',
+                href: usersEdit(user.id).url,
+            });
+        }
+
+        if (can('users.delete')) {
+            if (user.id === currentUserId) {
+                items.push({
+                    type: 'button',
+                    label: 'Delete',
+                    danger: true,
+                    disabled: true,
+                    title: 'You cannot delete your own account.',
+                });
+            } else {
+                items.push({
+                    type: 'delete',
+                    url: usersDestroy(user.id).url,
+                    title: 'Delete this user?',
+                    description: `${user.name} (${user.email}) will be permanently removed.`,
+                });
+            }
+        }
+
+        return items;
+    };
 
     const applyFilters = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -151,7 +184,10 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                                     </td>
                                 </tr>
                             ) : null}
-                            {users.data.map((user) => (
+                            {users.data.map((user) => {
+                                const actions = userActions(user);
+
+                                return (
                                 <tr key={user.id} className="align-middle">
                                     <td className="px-4 py-3">
                                         <p className="text-sm font-semibold text-ink">
@@ -198,44 +234,22 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                                         {user.createdAt}
                                     </td>
                                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                                        <div className="inline-flex items-center gap-3">
-                                            {can('users.update') ? (
-                                                <Link
-                                                    href={
-                                                        usersEdit(user.id).url
-                                                    }
-                                                    className="text-sm font-semibold text-brand hover:text-ink"
-                                                >
-                                                    Edit
-                                                </Link>
-                                            ) : null}
-                                            {can('users.delete') ? (
-                                                user.id === currentUserId ? (
-                                                    <span className="text-sm text-muted/50">
-                                                        Delete
-                                                    </span>
-                                                ) : (
-                                                    <DeleteButton
-                                                        url={
-                                                            usersDestroy(
-                                                                user.id,
-                                                            ).url
-                                                        }
-                                                        title="Delete this user?"
-                                                        description={`${user.name} (${user.email}) will be permanently removed.`}
-                                                    />
-                                                )
-                                            ) : null}
-                                            {!can('users.update') &&
-                                            !can('users.delete') ? (
+                                        <div className="inline-flex justify-end">
+                                            {actions.length > 0 ? (
+                                                <ActionMenu
+                                                    items={actions}
+                                                    label={`Actions for ${user.name}`}
+                                                />
+                                            ) : (
                                                 <span className="text-sm text-muted/60">
                                                     —
                                                 </span>
-                                            ) : null}
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -246,20 +260,31 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                             No users match these filters.
                         </p>
                     ) : null}
-                    {users.data.map((user) => (
+                    {users.data.map((user) => {
+                        const actions = userActions(user);
+
+                        return (
                         <div key={user.id} className="p-4">
-                            <div className="min-w-0">
-                                <p className="text-sm font-semibold break-words text-ink">
-                                    {user.name}
-                                    {user.id === currentUserId ? (
-                                        <span className="ml-2 text-sm font-normal text-muted">
-                                            (you)
-                                        </span>
-                                    ) : null}
-                                </p>
-                                <p className="text-sm break-all text-muted">
-                                    {user.email}
-                                </p>
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="text-sm font-semibold break-words text-ink">
+                                        {user.name}
+                                        {user.id === currentUserId ? (
+                                            <span className="ml-2 text-sm font-normal text-muted">
+                                                (you)
+                                            </span>
+                                        ) : null}
+                                    </p>
+                                    <p className="text-sm break-all text-muted">
+                                        {user.email}
+                                    </p>
+                                </div>
+                                {actions.length > 0 ? (
+                                    <ActionMenu
+                                        items={actions}
+                                        label={`Actions for ${user.name}`}
+                                    />
+                                ) : null}
                             </div>
                             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
                                 <div>
@@ -297,37 +322,9 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                                     </dd>
                                 </div>
                             </dl>
-                            <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-3">
-                                {can('users.update') ? (
-                                    <Link
-                                        href={usersEdit(user.id).url}
-                                        className="text-sm font-semibold text-brand hover:text-ink"
-                                    >
-                                        Edit
-                                    </Link>
-                                ) : null}
-                                {can('users.delete') ? (
-                                    user.id === currentUserId ? (
-                                        <span className="text-sm text-muted/50">
-                                            Delete
-                                        </span>
-                                    ) : (
-                                        <DeleteButton
-                                            url={usersDestroy(user.id).url}
-                                            title="Delete this user?"
-                                            description={`${user.name} (${user.email}) will be permanently removed.`}
-                                        />
-                                    )
-                                ) : null}
-                                {!can('users.update') &&
-                                !can('users.delete') ? (
-                                    <span className="text-sm text-muted/60">
-                                        —
-                                    </span>
-                                ) : null}
-                            </div>
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 <Pagination paginator={users} />

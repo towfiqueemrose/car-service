@@ -25,7 +25,8 @@ import { index as shopIndex } from '@/routes/shop';
 
 export function Navbar() {
     const { copy } = useLanguage();
-    const { url } = usePage();
+    const { url, props } = usePage<{ productsEnabled?: boolean }>();
+    const productsEnabled = props.productsEnabled !== false;
     const [open, setOpen] = useState(false);
 
     const pathname = (url.split('?')[0] || '/').replace(/\/+$/, '') || '/';
@@ -36,7 +37,9 @@ export function Navbar() {
     const links = [
         { href: home(), match: '/', label: copy.nav.home },
         { href: services(), match: '/services', label: copy.nav.services },
-        { href: shopIndex(), match: '/shop', label: copy.nav.shop },
+        ...(productsEnabled
+            ? [{ href: shopIndex(), match: '/shop', label: copy.nav.shop }]
+            : []),
         { href: about(), match: '/about', label: copy.nav.about },
         { href: contact(), match: '/contact', label: copy.nav.contact },
         {

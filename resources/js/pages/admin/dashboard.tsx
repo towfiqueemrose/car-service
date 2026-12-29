@@ -1,11 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import {
+    ActionMenu,
     AdminPageHeader,
     Badge,
     btnPrimary,
     btnSecondary,
     cardClass,
+    type ActionMenuItem,
 } from '@/components/admin/AdminUi';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -98,6 +100,30 @@ function StatCard({
 
 function Dashboard({ stats, recentBookings, recentMessages }: DashboardProps) {
     const { can } = useAdminPermissions();
+
+    const recentBookingActions = (
+        booking: DashboardProps['recentBookings'][number],
+    ): ActionMenuItem[] =>
+        can('bookings.view')
+            ? [
+                  {
+                      label: 'View details',
+                      href: bookingShow(booking.id).url,
+                  },
+              ]
+            : [];
+
+    const recentMessageActions = (
+        message: DashboardProps['recentMessages'][number],
+    ): ActionMenuItem[] =>
+        can('messages.update')
+            ? [
+                  {
+                      label: 'Open message',
+                      href: messageEdit(message.id).url,
+                  },
+              ]
+            : [];
 
     const cards: {
         label: string;
@@ -273,7 +299,13 @@ function Dashboard({ stats, recentBookings, recentMessages }: DashboardProps) {
                                             </thead>
                                             <tbody className="divide-y divide-line">
                                                 {recentBookings.map(
-                                                    (booking) => (
+                                                    (booking) => {
+                                                        const actions =
+                                                            recentBookingActions(
+                                                                booking,
+                                                            );
+
+                                                        return (
                                                         <tr key={booking.id}>
                                                             <td className="px-5 py-3 font-mono text-sm text-ink">
                                                                 {
@@ -320,31 +352,35 @@ function Dashboard({ stats, recentBookings, recentMessages }: DashboardProps) {
                                                                 </Badge>
                                                             </td>
                                                             <td className="px-5 py-3 text-right">
-                                                                {can(
-                                                                    'bookings.view',
-                                                                ) ? (
-                                                                    <Link
-                                                                        href={
-                                                                            bookingShow(
-                                                                                booking.id,
-                                                                            )
-                                                                                .url
-                                                                        }
-                                                                        className="text-sm font-semibold text-brand hover:text-ink"
-                                                                    >
-                                                                        View
-                                                                        details
-                                                                    </Link>
-                                                                ) : null}
+                                                                {actions.length >
+                                                                0 ? (
+                                                                    <div className="inline-flex justify-end">
+                                                                        <ActionMenu
+                                                                            items={
+                                                                                actions
+                                                                            }
+                                                                            label={`Actions for ${booking.reference}`}
+                                                                        />
+                                                                    </div>
+                                                                ) : (
+                                                                    <span className="text-sm text-muted/60">
+                                                                        —
+                                                                    </span>
+                                                                )}
                                                             </td>
                                                         </tr>
-                                                    ),
+                                                        );
+                                                    },
                                                 )}
                                             </tbody>
                                         </table>
                                     </div>
                                     <ul className="divide-y divide-line xl:hidden">
-                                        {recentBookings.map((booking) => (
+                                        {recentBookings.map((booking) => {
+                                            const actions =
+                                                recentBookingActions(booking);
+
+                                            return (
                                             <li
                                                 key={booking.id}
                                                 className="px-5 py-4"
@@ -361,39 +397,37 @@ function Dashboard({ stats, recentBookings, recentMessages }: DashboardProps) {
                                                             {booking.car}
                                                         </p>
                                                     </div>
-                                                    <Badge
-                                                        tone={
-                                                            (bookingTones[
-                                                                booking.status
-                                                            ] ??
-                                                                'slate') as never
-                                                        }
-                                                    >
-                                                        {humanize(
-                                                            booking.status,
-                                                        )}
-                                                    </Badge>
+                                                    <div className="flex shrink-0 items-center gap-2">
+                                                        <Badge
+                                                            tone={
+                                                                (bookingTones[
+                                                                    booking
+                                                                        .status
+                                                                ] ??
+                                                                    'slate') as never
+                                                            }
+                                                        >
+                                                            {humanize(
+                                                                booking.status,
+                                                            )}
+                                                        </Badge>
+                                                        {actions.length > 0 ? (
+                                                            <ActionMenu
+                                                                items={actions}
+                                                                label={`Actions for ${booking.reference}`}
+                                                            />
+                                                        ) : null}
+                                                    </div>
                                                 </div>
                                                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
                                                     <span>
                                                         {booking.preferredDate}{' '}
                                                         · {booking.slot}
                                                     </span>
-                                                    {can('bookings.view') ? (
-                                                        <Link
-                                                            href={
-                                                                bookingShow(
-                                                                    booking.id,
-                                                                ).url
-                                                            }
-                                                            className="font-semibold text-brand hover:text-ink"
-                                                        >
-                                                            View details
-                                                        </Link>
-                                                    ) : null}
                                                 </div>
                                             </li>
-                                        ))}
+                                            );
+                                        })}
                                     </ul>
                                 </>
                             )}
@@ -419,7 +453,11 @@ function Dashboard({ stats, recentBookings, recentMessages }: DashboardProps) {
                                 </p>
                             ) : (
                                 <ul className="divide-y divide-line">
-                                    {recentMessages.map((message) => (
+                                    {recentMessages.map((message) => {
+                                        const actions =
+                                            recentMessageActions(message);
+
+                                        return (
                                         <li
                                             key={message.id}
                                             className="flex items-start justify-between gap-4 px-5 py-3.5"
@@ -446,21 +484,16 @@ function Dashboard({ stats, recentBookings, recentMessages }: DashboardProps) {
                                                 >
                                                     {humanize(message.status)}
                                                 </Badge>
-                                                {can('messages.update') ? (
-                                                    <Link
-                                                        href={
-                                                            messageEdit(
-                                                                message.id,
-                                                            ).url
-                                                        }
-                                                        className="text-sm font-semibold text-brand hover:text-ink"
-                                                    >
-                                                        Open
-                                                    </Link>
+                                                {actions.length > 0 ? (
+                                                    <ActionMenu
+                                                        items={actions}
+                                                        label={`Actions for ${message.reference}`}
+                                                    />
                                                 ) : null}
                                             </div>
                                         </li>
-                                    ))}
+                                        );
+                                    })}
                                 </ul>
                             )}
                         </section>

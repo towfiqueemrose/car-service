@@ -24,14 +24,17 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\StockNotificationController;
 use App\Http\Controllers\TrackServiceController;
+use App\Http\Middleware\EnsureProductsEnabled;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/services', [ServiceController::class, 'index'])->name('services');
 Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('services.show');
-Route::get('/shop', [ProductController::class, 'index'])->name('shop.index');
-Route::get('/shop/{slug}', [ProductController::class, 'show'])->name('shop.show');
-Route::post('/shop/{slug}/notify', [StockNotificationController::class, 'store'])->name('shop.notify');
+Route::middleware(EnsureProductsEnabled::class)->group(function () {
+    Route::get('/shop', [ProductController::class, 'index'])->name('shop.index');
+    Route::get('/shop/{slug}', [ProductController::class, 'show'])->name('shop.show');
+    Route::post('/shop/{slug}/notify', [StockNotificationController::class, 'store'])->name('shop.notify');
+});
 Route::inertia('/about', 'about')->name('about');
 Route::get('/contact', [ContactController::class, 'create'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
@@ -63,6 +66,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('products', [AdminProductController::class, 'index'])->middleware('permission:products.view')->name('products.index');
         Route::get('products/create', [AdminProductController::class, 'create'])->middleware('permission:products.create')->name('products.create');
         Route::post('products', [AdminProductController::class, 'store'])->middleware('permission:products.create')->name('products.store');
+        Route::get('products/{product}', [AdminProductController::class, 'show'])->middleware('permission:products.view')->name('products.show');
         Route::get('products/{product}/edit', [AdminProductController::class, 'edit'])->middleware('permission:products.update')->name('products.edit');
         Route::put('products/{product}', [AdminProductController::class, 'update'])->middleware('permission:products.update')->name('products.update');
         Route::delete('products/{product}', [AdminProductController::class, 'destroy'])->middleware('permission:products.delete')->name('products.destroy');
@@ -71,6 +75,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('services', [AdminServiceController::class, 'index'])->middleware('permission:services.view')->name('services.index');
         Route::get('services/create', [AdminServiceController::class, 'create'])->middleware('permission:services.create')->name('services.create');
         Route::post('services', [AdminServiceController::class, 'store'])->middleware('permission:services.create')->name('services.store');
+        Route::get('services/{service}', [AdminServiceController::class, 'show'])->middleware('permission:services.view')->name('services.show');
         Route::get('services/{service}/edit', [AdminServiceController::class, 'edit'])->middleware('permission:services.update')->name('services.edit');
         Route::put('services/{service}', [AdminServiceController::class, 'update'])->middleware('permission:services.update')->name('services.update');
         Route::delete('services/{service}', [AdminServiceController::class, 'destroy'])->middleware('permission:services.delete')->name('services.destroy');
@@ -124,6 +129,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('settings', [AdminSettingsController::class, 'edit'])->middleware('permission:settings.view')->name('settings.edit');
         Route::put('settings', [AdminSettingsController::class, 'update'])->middleware('permission:settings.update')->name('settings.update');
         Route::put('settings/branding', [AdminSettingsController::class, 'updateBranding'])->middleware('permission:settings.update')->name('settings.branding');
+        Route::put('settings/products', [AdminSettingsController::class, 'updateProducts'])->middleware('permission:settings.update')->name('settings.products');
 
         // Page settings
         Route::get('page-settings/contact', [AdminPageSettingsController::class, 'editContact'])->middleware('permission:settings.view')->name('page-settings.contact.edit');

@@ -24,8 +24,6 @@ class JobCard extends Model
         'delivered',
     ];
 
-    public const TASK_STATUSES = ['pending', 'in_progress', 'done'];
-
     protected $fillable = [
         'booking_id',
         'job_card_id',
@@ -96,7 +94,6 @@ class JobCard extends Model
             ? [[
                 'id' => 'booking-service',
                 'name' => Localized::pair($service->title),
-                'status' => 'pending',
             ]]
             : [];
 
@@ -266,7 +263,6 @@ class JobCard extends Model
             'tasks' => array_map(fn (array $task): array => [
                 'id' => (string) ($task['id'] ?? ''),
                 'name' => Localized::pair($task['name'] ?? ''),
-                'status' => (string) ($task['status'] ?? 'pending'),
             ], $this->tasks ?? []),
         ];
     }
@@ -295,7 +291,6 @@ class JobCard extends Model
             'tasks' => array_map(fn (array $task): array => [
                 'id' => (string) ($task['id'] ?? ''),
                 'name' => Localized::raw($task['name'] ?? ''),
-                'status' => (string) ($task['status'] ?? 'pending'),
             ], $this->tasks ?? []),
             'notes' => $this->notes,
         ];

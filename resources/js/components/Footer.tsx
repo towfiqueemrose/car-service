@@ -28,14 +28,17 @@ import { index as shopIndex } from '@/routes/shop';
 
 export function Footer() {
     const { copy, contact: contactSettings } = useLanguage();
-    const { props } = usePage<{ branding?: unknown }>();
+    const { props } = usePage<{ branding?: unknown; productsEnabled?: boolean }>();
     const brandName = resolveBranding(props.branding).name;
+    const productsEnabled = props.productsEnabled !== false;
 
     const quickLinks = [
         { href: home(), label: copy.nav.home },
         { href: services(), label: copy.nav.services },
         { href: booking(), label: copy.nav.book },
-        { href: shopIndex(), label: copy.nav.shop },
+        ...(productsEnabled
+            ? [{ href: shopIndex(), label: copy.nav.shop }]
+            : []),
         { href: about(), label: copy.nav.about },
         { href: contact(), label: copy.nav.contact },
         { href: trackService(), label: copy.nav.track },

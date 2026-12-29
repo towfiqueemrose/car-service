@@ -10,10 +10,9 @@ import {
 
 type Props = {
     stages: string[];
-    taskStatuses: string[];
 };
 
-function JobCardCreate({ stages, taskStatuses }: Props) {
+function JobCardCreate({ stages }: Props) {
     return (
         <>
             <Head title="New Job Card — Admin" />
@@ -25,7 +24,6 @@ function JobCardCreate({ stages, taskStatuses }: Props) {
             <JobCardForm
                 card={null}
                 stages={stages}
-                taskStatuses={taskStatuses}
                 storeUrl={jobCardsStore().url}
                 cancelUrl={jobCardsIndex().url}
             />

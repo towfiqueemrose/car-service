@@ -69,6 +69,7 @@ class HandleInertiaRequests extends Middleware
             'contactPage' => fn () => Setting::contactPage(),
             'locale' => $locale,
             'defaultLocale' => $defaultLocale,
+            'productsEnabled' => fn () => Setting::productsEnabled(),
             'auth' => [
                 'user' => $authUser,
             ],

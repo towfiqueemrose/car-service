@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
@@ -6,6 +7,9 @@ import { LanguageProvider } from '@/lib/i18n';
 import { ShopProvider } from '@/lib/shopStore';
 
 export function SiteLayout({ children }: { children: ReactNode }) {
+    const { props } = usePage<{ productsEnabled?: boolean }>();
+    const productsEnabled = props.productsEnabled !== false;
+
     return (
         <LanguageProvider>
             <ShopProvider>
@@ -13,7 +17,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                     <Navbar />
                     <main className="flex-1">{children}</main>
                     <Footer />
-                    <CartDrawer />
+                    {productsEnabled ? <CartDrawer /> : null}
                 </div>
             </ShopProvider>
         </LanguageProvider>

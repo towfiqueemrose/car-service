@@ -53,10 +53,10 @@ class JobCardSeeder extends Seeder
                 'advisor' => $advisors['nusrat'],
                 'estimate_id' => 'EST-8841',
                 'tasks' => [
-                    ['id' => 'oil-change', 'name' => $loc('ইঞ্জিন অয়েল ও ফিল্টার চেঞ্জ', 'Engine Oil Change'), 'status' => 'done'],
-                    ['id' => 'brake-pads', 'name' => $loc('ব্রেক প্যাড রিপ্লেসমেন্ট', 'Brake Pad Replacement'), 'status' => 'in_progress'],
-                    ['id' => 'ac-gas', 'name' => $loc('এসি গ্যাস রিফিল', 'AC Gas Refill'), 'status' => 'pending'],
-                    ['id' => 'suspension-check', 'name' => $loc('সামনের সাসপেনশন চেক', 'Front Suspension Check'), 'status' => 'pending'],
+                    ['id' => 'oil-change', 'name' => $loc('ইঞ্জিন অয়েল ও ফিল্টার চেঞ্জ', 'Engine Oil Change')],
+                    ['id' => 'brake-pads', 'name' => $loc('ব্রেক প্যাড রিপ্লেসমেন্ট', 'Brake Pad Replacement')],
+                    ['id' => 'ac-gas', 'name' => $loc('এসি গ্যাস রিফিল', 'AC Gas Refill')],
+                    ['id' => 'suspension-check', 'name' => $loc('সামনের সাসপেনশন চেক', 'Front Suspension Check')],
                 ],
             ],
             [
@@ -80,9 +80,9 @@ class JobCardSeeder extends Seeder
                 'advisor' => $advisors['kamrul'],
                 'estimate_id' => null,
                 'tasks' => [
-                    ['id' => 'oil-change', 'name' => $loc('ইঞ্জিন অয়েল ও ফিল্টার চেঞ্জ', 'Engine Oil Change'), 'status' => 'done'],
-                    ['id' => 'brake-pads', 'name' => $loc('ব্রেক প্যাড রিপ্লেসমেন্ট', 'Brake Pad Replacement'), 'status' => 'in_progress'],
-                    ['id' => 'ac-gas', 'name' => $loc('এসি গ্যাস রিফিল', 'AC Gas Refill'), 'status' => 'pending'],
+                    ['id' => 'oil-change', 'name' => $loc('ইঞ্জিন অয়েল ও ফিল্টার চেঞ্জ', 'Engine Oil Change')],
+                    ['id' => 'brake-pads', 'name' => $loc('ব্রেক প্যাড রিপ্লেসমেন্ট', 'Brake Pad Replacement')],
+                    ['id' => 'ac-gas', 'name' => $loc('এসি গ্যাস রিফিল', 'AC Gas Refill')],
                 ],
             ],
             [
@@ -108,9 +108,9 @@ class JobCardSeeder extends Seeder
                 'advisor' => $advisors['tanvir'],
                 'estimate_id' => null,
                 'tasks' => [
-                    ['id' => 'brake-pads', 'name' => $loc('ব্রেক প্যাড রিপ্লেসমেন্ট', 'Brake Pad Replacement'), 'status' => 'done'],
-                    ['id' => 'wheel-balance', 'name' => $loc('হুইল অ্যালাইনমেন্ট ও ব্যালান্সিং', 'Wheel Alignment & Balancing'), 'status' => 'done'],
-                    ['id' => 'wash-detail', 'name' => $loc('ফুল ওয়াশ ও ইন্টেরিয়র ক্লিন', 'Full Wash & Interior Clean'), 'status' => 'done'],
+                    ['id' => 'brake-pads', 'name' => $loc('ব্রেক প্যাড রিপ্লেসমেন্ট', 'Brake Pad Replacement')],
+                    ['id' => 'wheel-balance', 'name' => $loc('হুইল অ্যালাইনমেন্ট ও ব্যালেন্সিং', 'Wheel Alignment & Balancing')],
+                    ['id' => 'wash-detail', 'name' => $loc('ফুল ওয়াশ ও ইন্টেরিয়র ক্লিন', 'Full Wash & Interior Clean')],
                 ],
             ],
             [
@@ -137,9 +137,9 @@ class JobCardSeeder extends Seeder
                 'advisor' => $advisors['nusrat'],
                 'estimate_id' => null,
                 'tasks' => [
-                    ['id' => 'diagnostics', 'name' => $loc('ইঞ্জিন ডায়াগনস্টিকস', 'Engine Diagnostics'), 'status' => 'done'],
-                    ['id' => 'oil-change', 'name' => $loc('ইঞ্জিন অয়েল ও ফিল্টার চেঞ্জ', 'Engine Oil Change'), 'status' => 'done'],
-                    ['id' => 'wash-detail', 'name' => $loc('ফুল ওয়াশ ও ইন্টেরিয়র ক্লিন', 'Full Wash & Interior Clean'), 'status' => 'done'],
+                    ['id' => 'diagnostics', 'name' => $loc('ইঞ্জিন ডায়াগনস্টিকস', 'Engine Diagnostics')],
+                    ['id' => 'oil-change', 'name' => $loc('ইঞ্জিন অয়েল ও ফিল্টার চেঞ্জ', 'Engine Oil Change')],
+                    ['id' => 'wash-detail', 'name' => $loc('ফুল ওয়াশ ও ইন্টেরিয়র ক্লিন', 'Full Wash & Interior Clean')],
                 ],
             ],
         ];

@@ -14,7 +14,6 @@ import {
     ChevronDownIcon,
     CloseIcon,
     FileTextIcon,
-    GearIcon,
     MenuIcon,
     PhoneIcon,
     ShieldIcon,
@@ -44,18 +43,20 @@ type AdminPageProps = {
     flash: AdminFlash;
 };
 
-type NavChild = {
+type NavItem = {
+    key: string;
     label: string;
-    href: string;
-    match: string;
-    permission: string;
+    href?: string;
+    match?: string;
+    permission?: string;
+    children?: NavItem[];
 };
 
 type NavGroup = {
     key: string;
     label: string;
     Icon: ComponentType<SVGProps<SVGSVGElement>>;
-    children: NavChild[];
+    children: NavItem[];
 };
 
 const dashboardLink = {
@@ -64,48 +65,91 @@ const dashboardLink = {
     match: '/admin',
 };
 
+function isPathActive(pathname: string, match: string, exact = false): boolean {
+    return exact
+        ? pathname === match
+        : pathname === match || pathname.startsWith(`${match}/`);
+}
+
+function hasActivePath(item: NavItem, pathname: string): boolean {
+    if (item.children && item.children.length > 0) {
+        return item.children.some((child) => hasActivePath(child, pathname));
+    }
+
+    return Boolean(item.match && isPathActive(pathname, item.match));
+}
+
+function filterNavItems(
+    items: NavItem[],
+    can: (permission: string) => boolean,
+): NavItem[] {
+    return items.flatMap((item) => {
+        if (item.permission && !can(item.permission)) {
+            return [];
+        }
+
+        if (item.children) {
+            const children = filterNavItems(item.children, can);
+
+            return children.length > 0 ? [{ ...item, children }] : [];
+        }
+
+        return item.href ? [item] : [];
+    });
+}
+
 const navGroups: NavGroup[] = [
     {
-        key: 'catalog',
-        label: 'Catalog',
-        Icon: GearIcon,
+        key: 'catalog-services',
+        label: 'Catalog & Services',
+        Icon: WrenchIcon,
         children: [
             {
+                key: 'products',
                 label: 'Products',
-                href: productsIndex().url,
-                match: '/admin/products',
-                permission: 'products.view',
+                children: [
+                    {
+                        key: 'products-index',
+                        label: 'All Products',
+                        href: productsIndex().url,
+                        match: '/admin/products',
+                        permission: 'products.view',
+                    },
+                ],
             },
             {
+                key: 'services',
                 label: 'Services',
-                href: servicesIndex().url,
-                match: '/admin/services',
-                permission: 'services.view',
+                children: [
+                    {
+                        key: 'services-index',
+                        label: 'All Services',
+                        href: servicesIndex().url,
+                        match: '/admin/services',
+                        permission: 'services.view',
+                    },
+                    {
+                        key: 'bookings',
+                        label: 'Bookings',
+                        href: bookingsIndex().url,
+                        match: '/admin/bookings',
+                        permission: 'bookings.view',
+                    },
+                    {
+                        key: 'job-cards',
+                        label: 'Job Cards',
+                        href: jobCardsIndex().url,
+                        match: '/admin/job-cards',
+                        permission: 'job-cards.view',
+                    },
+                ],
             },
             {
+                key: 'catalog-setup',
                 label: 'Catalog Setup',
                 href: taxonomy().url,
                 match: '/admin/taxonomy',
                 permission: 'taxonomy.view',
-            },
-        ],
-    },
-    {
-        key: 'operations',
-        label: 'Operations',
-        Icon: WrenchIcon,
-        children: [
-            {
-                label: 'Bookings',
-                href: bookingsIndex().url,
-                match: '/admin/bookings',
-                permission: 'bookings.view',
-            },
-            {
-                label: 'Job Cards',
-                href: jobCardsIndex().url,
-                match: '/admin/job-cards',
-                permission: 'job-cards.view',
             },
         ],
     },
@@ -115,12 +159,14 @@ const navGroups: NavGroup[] = [
         Icon: PhoneIcon,
         children: [
             {
+                key: 'messages',
                 label: 'Messages',
                 href: messagesIndex().url,
                 match: '/admin/messages',
                 permission: 'messages.view',
             },
             {
+                key: 'contact-details',
                 label: 'Contact Details',
                 href: contactDetailsEdit().url,
                 match: '/admin/contact',
@@ -134,18 +180,21 @@ const navGroups: NavGroup[] = [
         Icon: FileTextIcon,
         children: [
             {
+                key: 'contact-page',
                 label: 'Contact Page',
                 href: contactSettingsEdit().url,
                 match: '/admin/page-settings/contact',
                 permission: 'settings.view',
             },
             {
+                key: 'service-detail',
                 label: 'Service Detail',
                 href: serviceDetailSettingsEdit().url,
                 match: '/admin/page-settings/service-detail',
                 permission: 'settings.view',
             },
             {
+                key: 'product-detail',
                 label: 'Product Detail',
                 href: productDetailSettingsEdit().url,
                 match: '/admin/page-settings/product-detail',
@@ -159,18 +208,21 @@ const navGroups: NavGroup[] = [
         Icon: ShieldIcon,
         children: [
             {
+                key: 'users',
                 label: 'Users',
                 href: usersIndex().url,
                 match: '/admin/users',
                 permission: 'users.view',
             },
             {
+                key: 'roles',
                 label: 'Roles',
                 href: rolesIndex().url,
                 match: '/admin/roles',
                 permission: 'roles.view',
             },
             {
+                key: 'settings',
                 label: 'Settings',
                 href: settingsEdit().url,
                 match: '/admin/settings',
@@ -179,6 +231,88 @@ const navGroups: NavGroup[] = [
         ],
     },
 ];
+
+function SidebarNavItem({
+    item,
+    pathname,
+    collapsedItems,
+    onToggle,
+    onNavigate,
+}: {
+    item: NavItem;
+    pathname: string;
+    collapsedItems: Record<string, boolean>;
+    onToggle: (key: string) => void;
+    onNavigate?: () => void;
+}) {
+    if (item.children && item.children.length > 0) {
+        const open = !collapsedItems[item.key];
+        const branchActive = hasActivePath(item, pathname);
+
+        return (
+            <li>
+                <button
+                    type="button"
+                    onClick={() => onToggle(item.key)}
+                    aria-expanded={open}
+                    aria-controls={`admin-nav-${item.key}`}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm transition-colors ${
+                        branchActive
+                            ? 'font-semibold text-white'
+                            : 'text-white/60 hover:bg-white/5 hover:text-white'
+                    }`}
+                >
+                    {item.label}
+                    <ChevronDownIcon
+                        className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                            open ? '' : '-rotate-90'
+                        }`}
+                        aria-hidden="true"
+                    />
+                </button>
+                <ul
+                    id={`admin-nav-${item.key}`}
+                    hidden={!open}
+                    className="mt-0.5 ml-3 space-y-0.5 border-l border-white/10 pl-2"
+                >
+                    {item.children.map((child) => (
+                        <SidebarNavItem
+                            key={child.key}
+                            item={child}
+                            pathname={pathname}
+                            collapsedItems={collapsedItems}
+                            onToggle={onToggle}
+                            onNavigate={onNavigate}
+                        />
+                    ))}
+                </ul>
+            </li>
+        );
+    }
+
+    if (!item.href) {
+        return null;
+    }
+
+    const active = Boolean(item.match && isPathActive(pathname, item.match));
+
+    return (
+        <li>
+            <Link
+                href={item.href}
+                onClick={onNavigate}
+                aria-current={active ? 'page' : undefined}
+                className={`flex items-center px-3 py-2 text-sm transition-colors ${
+                    active
+                        ? 'bg-brand font-semibold text-white'
+                        : 'text-white/60 hover:bg-white/5 hover:text-white'
+                }`}
+            >
+                {item.label}
+            </Link>
+        </li>
+    );
+}
 
 function SidebarContent({
     pathname,
@@ -194,25 +328,36 @@ function SidebarContent({
         Record<string, boolean>
     >({});
 
-    const isActive = (match: string, exact = false) =>
-        exact
-            ? pathname === match
-            : pathname === match || pathname.startsWith(`${match}/`);
-
     const visibleGroups = navGroups
         .map((group) => ({
             ...group,
-            children: group.children.filter((child) => can(child.permission)),
+            children: filterNavItems(group.children, can),
         }))
         .filter((group) => group.children.length > 0);
 
-    // Always reveal the group that contains the current page.
+    // Always reveal every group and submenu that contains the current page.
     useEffect(() => {
-        const activeKeys = visibleGroups
-            .filter((group) =>
-                group.children.some((child) => isActive(child.match)),
-            )
-            .map((group) => group.key);
+        const activeKeys: string[] = [];
+
+        const collectActiveKeys = (item: NavItem): boolean => {
+            if (item.children && item.children.length > 0) {
+                const childActive = item.children.some(collectActiveKeys);
+
+                if (childActive) {
+                    activeKeys.push(item.key);
+                }
+
+                return childActive;
+            }
+
+            return Boolean(item.match && isPathActive(pathname, item.match));
+        };
+
+        visibleGroups.forEach((group) => {
+            if (group.children.some(collectActiveKeys)) {
+                activeKeys.push(group.key);
+            }
+        });
 
         if (activeKeys.length === 0) {
             return;
@@ -291,7 +436,7 @@ function SidebarContent({
                         const GroupIcon = group.Icon;
                         const open = !collapsedGroups[group.key];
                         const groupActive = group.children.some((child) =>
-                            isActive(child.match),
+                            hasActivePath(child, pathname),
                         );
 
                         return (
@@ -327,30 +472,16 @@ function SidebarContent({
                                     hidden={!open}
                                     className="mt-0.5 ml-4 space-y-0.5 border-l border-white/10 pl-2"
                                 >
-                                    {group.children.map((child) => {
-                                        const active = isActive(child.match);
-
-                                        return (
-                                            <li key={child.href}>
-                                                <Link
-                                                    href={child.href}
-                                                    onClick={onNavigate}
-                                                    aria-current={
-                                                        active
-                                                            ? 'page'
-                                                            : undefined
-                                                    }
-                                                    className={`flex items-center px-3 py-2 text-sm transition-colors ${
-                                                        active
-                                                            ? 'bg-brand font-semibold text-white'
-                                                            : 'text-white/60 hover:bg-white/5 hover:text-white'
-                                                    }`}
-                                                >
-                                                    {child.label}
-                                                </Link>
-                                            </li>
-                                        );
-                                    })}
+                                    {group.children.map((child) => (
+                                        <SidebarNavItem
+                                            key={child.key}
+                                            item={child}
+                                            pathname={pathname}
+                                            collapsedItems={collapsedGroups}
+                                            onToggle={toggleGroup}
+                                            onNavigate={onNavigate}
+                                        />
+                                    ))}
                                 </ul>
                             </div>
                         );

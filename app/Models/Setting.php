@@ -8,6 +8,8 @@ class Setting extends Model
 {
     public const DEFAULT_LOCALE_KEY = 'default_locale';
 
+    public const PRODUCTS_ENABLED_KEY = 'products_enabled';
+
     public const SERVICE_PAGE_KEY = 'page.service_detail';
 
     public const PRODUCT_PAGE_KEY = 'page.product_detail';
@@ -39,6 +41,16 @@ class Setting extends Model
             ['key' => self::DEFAULT_LOCALE_KEY],
             ['value' => $locale],
         );
+    }
+
+    public static function productsEnabled(): bool
+    {
+        return static::get(self::PRODUCTS_ENABLED_KEY, '1') !== '0';
+    }
+
+    public static function setProductsEnabled(bool $enabled): void
+    {
+        static::setValue(self::PRODUCTS_ENABLED_KEY, $enabled ? '1' : '0');
     }
 
     /**

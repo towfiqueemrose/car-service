@@ -32,7 +32,7 @@ class JobCardFactory extends Factory
             'advisor_phone' => '+8801712345678',
             'estimate_id' => null,
             'tasks' => [
-                ['id' => 'oil-change', 'name' => $loc('Engine Oil Change'), 'status' => 'pending'],
+                ['id' => 'oil-change', 'name' => $loc('Engine Oil Change')],
             ],
             'notes' => null,
         ];

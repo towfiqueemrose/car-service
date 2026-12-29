@@ -227,39 +227,22 @@ function Home({ services: dbServices }: HomeProps) {
                 <div className="shell grid gap-4 md:grid-cols-3">
                     {copy.strip.items.map((item, index) => {
                         const Icon = iconMap[item.icon];
-                        const highlighted = index === 2;
 
                         return (
                             <div
                                 key={item.title}
                                 data-reveal
                                 data-reveal-delay={String(index * 0.08)}
-                                className={`flex items-start gap-4 p-6 shadow-[0_22px_50px_-30px_rgba(14,16,19,0.45)] sm:p-7 ${
-                                    highlighted
-                                        ? 'bg-brand text-white'
-                                        : 'border border-line bg-white text-ink'
-                                }`}
+                                className="flex items-start gap-4 border border-line bg-white p-6 text-ink shadow-[0_22px_50px_-30px_rgba(14,16,19,0.45)] sm:p-7"
                             >
-                                <span
-                                    className={`flex h-12 w-12 shrink-0 items-center justify-center ${
-                                        highlighted
-                                            ? 'bg-white/15 text-white'
-                                            : 'bg-brand-soft text-brand'
-                                    }`}
-                                >
+                                <span className="flex h-12 w-12 shrink-0 items-center justify-center bg-brand-soft text-brand">
                                     <Icon className="h-6 w-6" />
                                 </span>
                                 <div>
                                     <h3 className="headline text-lg">
                                         {item.title}
                                     </h3>
-                                    <p
-                                        className={`mt-1.5 text-sm leading-relaxed ${
-                                            highlighted
-                                                ? 'text-white/85'
-                                                : 'text-muted'
-                                        }`}
-                                    >
+                                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
                                         {item.text}
                                     </p>
                                 </div>

@@ -16,6 +16,7 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { home } from '@/routes';
 import {
     branding as settingsBrandingUpdate,
+    products as settingsProductsUpdate,
     update as settingsUpdate,
 } from '@/routes/admin/settings';
 
@@ -35,6 +36,7 @@ type BrandingSettings = {
 type Props = {
     defaultLocale: 'bn' | 'en';
     branding: BrandingSettings;
+    productsEnabled: boolean;
     coverage: {
         products: CoverageStats;
         services: CoverageStats;
@@ -60,7 +62,12 @@ const localeOptions: {
     },
 ];
 
-function SettingsPage({ defaultLocale, branding, coverage }: Props) {
+function SettingsPage({
+    defaultLocale,
+    branding,
+    productsEnabled,
+    coverage,
+}: Props) {
     const { can } = useAdminPermissions();
     const canUpdate = can('settings.update');
     const form = useForm({
@@ -71,6 +78,9 @@ function SettingsPage({ defaultLocale, branding, coverage }: Props) {
         logo: branding.logo ?? '',
         favicon: branding.favicon ?? '',
     });
+    const productForm = useForm({
+        enabled: productsEnabled,
+    });
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -80,6 +90,13 @@ function SettingsPage({ defaultLocale, branding, coverage }: Props) {
     const submitBranding = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         brandForm.put(settingsBrandingUpdate().url, {
+            preserveScroll: true,
+        });
+    };
+
+    const submitProducts = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        productForm.put(settingsProductsUpdate().url, {
             preserveScroll: true,
         });
     };
@@ -386,6 +403,82 @@ function SettingsPage({ defaultLocale, branding, coverage }: Props) {
                             {form.processing
                                 ? 'Saving…'
                                 : 'Save default language'}
+                        </button>
+                        {!canUpdate ? (
+                            <p className="text-sm text-muted">
+                                You have view-only access to site settings.
+                            </p>
+                        ) : null}
+                    </div>
+                </div>
+            </form>
+
+            <form onSubmit={submitProducts} className={`${cardClass} mt-6`}>
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
+                    <div>
+                        <h2 className="headline text-xl text-ink">
+                            Products section
+                        </h2>
+                        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
+                            Turn the public Shop on or off. When disabled, all
+                            public shop routes return 404 and Shop links are
+                            hidden from the website. Admin product management
+                            stays available.
+                        </p>
+                    </div>
+                    <Badge
+                        tone={productForm.data.enabled ? 'green' : 'slate'}
+                    >
+                        {productForm.data.enabled ? 'Enabled' : 'Disabled'}
+                    </Badge>
+                </div>
+
+                <div className="space-y-4 p-5">
+                    <label
+                        className={`flex items-start gap-3 border p-4 transition-colors ${
+                            productForm.data.enabled
+                                ? 'border-brand bg-brand-soft/40'
+                                : 'border-line bg-white'
+                        } ${canUpdate ? 'cursor-pointer' : 'cursor-not-allowed opacity-75'}`}
+                    >
+                        <input
+                            type="checkbox"
+                            checked={productForm.data.enabled}
+                            disabled={!canUpdate}
+                            onChange={(event) =>
+                                productForm.setData(
+                                    'enabled',
+                                    event.target.checked,
+                                )
+                            }
+                            className="mt-1 h-4 w-4 accent-brand"
+                        />
+                        <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-ink">
+                                Show products on the public website
+                            </span>
+                            <span className="mt-1 block text-sm leading-relaxed text-muted">
+                                Disabling hides Shop from the navbar and footer
+                                and disables every public /shop route.
+                            </span>
+                        </span>
+                    </label>
+
+                    {productForm.errors.enabled ? (
+                        <p className="text-sm text-red-600">
+                            {productForm.errors.enabled}
+                        </p>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center gap-3">
+                        <button
+                            type="submit"
+                            disabled={!canUpdate || productForm.processing}
+                            className={btnPrimary}
+                        >
+                            {productForm.processing
+                                ? 'Saving…'
+                                : 'Save products visibility'}
                         </button>
                         {!canUpdate ? (
                             <p className="text-sm text-muted">

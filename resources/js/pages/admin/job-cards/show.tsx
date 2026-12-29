@@ -6,6 +6,7 @@ import {
     cardClass,
     type ActionMenuItem,
 } from '@/components/admin/AdminUi';
+import { JobCardTrackingCard } from '@/components/admin/JobCardTrackingCard';
 import {
     ArrowLeftIcon,
     CalendarIcon,
@@ -30,7 +31,6 @@ import {
 type Task = {
     id: string;
     name: Localized;
-    status: string;
 };
 
 type JobCardDetails = {
@@ -59,13 +59,6 @@ type JobCardDetails = {
 type Props = {
     jobCard: JobCardDetails;
     stages: string[];
-    taskStatuses: string[];
-};
-
-const taskTones: Record<string, string> = {
-    pending: 'slate',
-    in_progress: 'blue',
-    done: 'green',
 };
 
 function localizedLabel(
@@ -149,9 +142,6 @@ function JobCardShow({ jobCard, stages }: Props) {
     const vehicleLabel = [jobCard.vehicleBrand, jobCard.vehicleModel]
         .filter(Boolean)
         .join(' ');
-    const completedTasks = jobCard.tasks.filter(
-        (task) => task.status === 'done',
-    ).length;
 
     return (
         <>
@@ -283,6 +273,14 @@ function JobCardShow({ jobCard, stages }: Props) {
                 </div>
             </section>
 
+            <div className="mt-6">
+                <JobCardTrackingCard
+                    jobCardId={jobCard.jobCardId}
+                    phone={jobCard.phone}
+                    registration={jobCard.registration}
+                />
+            </div>
+
             <div className="mt-6 grid gap-6 xl:grid-cols-[1.55fr_1fr]">
                 <div className="space-y-6">
                     <section className={cardClass}>
@@ -358,24 +356,16 @@ function JobCardShow({ jobCard, stages }: Props) {
                     </section>
 
                     <section className={cardClass}>
-                        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-                            <div className="flex items-center gap-2.5">
-                                <span className="flex h-8 w-8 items-center justify-center bg-brand-soft text-brand">
-                                    <WrenchIcon
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                </span>
-                                <h2 className="headline text-xl text-ink">
-                                    Tasks
-                                </h2>
-                            </div>
-                            {jobCard.tasks.length > 0 ? (
-                                <span className="text-xs font-semibold text-muted">
-                                    {completedTasks}/{jobCard.tasks.length}{' '}
-                                    completed
-                                </span>
-                            ) : null}
+                        <div className="flex items-center gap-2.5 border-b border-line px-5 py-4">
+                            <span className="flex h-8 w-8 items-center justify-center bg-brand-soft text-brand">
+                                <WrenchIcon
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                />
+                            </span>
+                            <h2 className="headline text-xl text-ink">
+                                Tasks
+                            </h2>
                         </div>
 
                         {jobCard.tasks.length === 0 ? (
@@ -387,37 +377,24 @@ function JobCardShow({ jobCard, stages }: Props) {
                                 {jobCard.tasks.map((task, index) => (
                                     <li
                                         key={`${task.id}-${index}`}
-                                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+                                        className="flex items-center gap-3 px-5 py-3.5"
                                     >
-                                        <div className="flex min-w-0 items-start gap-3">
-                                            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border border-line bg-mist font-en text-[10px] font-semibold text-muted">
-                                                {String(index + 1).padStart(
-                                                    2,
-                                                    '0',
+                                        <span className="flex h-6 w-6 shrink-0 items-center justify-center border border-line bg-mist font-en text-[10px] font-semibold text-muted">
+                                            {String(index + 1).padStart(2, '0')}
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold text-ink">
+                                                {localizedLabel(
+                                                    task.name,
+                                                    'Untitled task',
                                                 )}
-                                            </span>
-                                            <div className="min-w-0">
-                                                <p className="text-sm font-semibold text-ink">
-                                                    {localizedLabel(
-                                                        task.name,
-                                                        'Untitled task',
-                                                    )}
+                                            </p>
+                                            {task.id ? (
+                                                <p className="mt-0.5 font-mono text-[11px] text-muted">
+                                                    {task.id}
                                                 </p>
-                                                {task.id ? (
-                                                    <p className="mt-0.5 font-mono text-[11px] text-muted">
-                                                        {task.id}
-                                                    </p>
-                                                ) : null}
-                                            </div>
+                                            ) : null}
                                         </div>
-                                        <Badge
-                                            tone={
-                                                (taskTones[task.status] ??
-                                                    'slate') as never
-                                            }
-                                        >
-                                            {humanize(task.status)}
-                                        </Badge>
                                     </li>
                                 ))}
                             </ul>

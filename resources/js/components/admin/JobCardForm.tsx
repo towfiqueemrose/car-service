@@ -10,7 +10,7 @@ import {
 } from '@/components/admin/AdminUi';
 import type { Localized } from '@/lib/adminTypes';
 
-type Task = { id: string; name: Localized; status: string };
+type Task = { id: string; name: Localized };
 
 export type AdminJobCard = {
     id: number;
@@ -77,7 +77,7 @@ function blankData(stages: string[]): JobCardFormData {
         advisorRole: empty(),
         advisorPhone: '',
         estimateId: '',
-        tasks: [{ id: '', name: empty(), status: 'pending' }],
+        tasks: [{ id: '', name: empty() }],
         notes: '',
     };
 }
@@ -101,7 +101,6 @@ function fromJobCard(card: AdminJobCard): JobCardFormData {
         tasks: card.tasks.map((task) => ({
             id: task.id ?? '',
             name: { ...task.name },
-            status: task.status ?? 'pending',
         })),
         notes: card.notes ?? '',
     };
@@ -132,14 +131,12 @@ function Section({
 export function JobCardForm({
     card,
     stages,
-    taskStatuses,
     storeUrl,
     updateUrl,
     cancelUrl,
 }: {
     card: AdminJobCard | null;
     stages: string[];
-    taskStatuses: string[];
     storeUrl: string;
     updateUrl?: string;
     cancelUrl: string;
@@ -442,46 +439,23 @@ export function JobCardForm({
                                     Remove
                                 </button>
                             </div>
-                            <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
-                                <Field
-                                    label="Task ID (optional)"
-                                    error={errorOf(`tasks.${index}.id`)}
-                                >
-                                    <input
-                                        type="text"
-                                        value={task.id}
-                                        onChange={(e) =>
-                                            updateTask(index, {
-                                                ...task,
-                                                id: e.target.value,
-                                            })
-                                        }
-                                        placeholder="oil-change"
-                                        className={inputClass}
-                                    />
-                                </Field>
-                                <Field
-                                    label="Status"
-                                    error={errorOf(`tasks.${index}.status`)}
-                                >
-                                    <select
-                                        value={task.status}
-                                        onChange={(e) =>
-                                            updateTask(index, {
-                                                ...task,
-                                                status: e.target.value,
-                                            })
-                                        }
-                                        className={inputClass}
-                                    >
-                                        {taskStatuses.map((status) => (
-                                            <option key={status} value={status}>
-                                                {status.replace(/_/g, ' ')}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </Field>
-                            </div>
+                            <Field
+                                label="Task ID (optional)"
+                                error={errorOf(`tasks.${index}.id`)}
+                            >
+                                <input
+                                    type="text"
+                                    value={task.id}
+                                    onChange={(e) =>
+                                        updateTask(index, {
+                                            ...task,
+                                            id: e.target.value,
+                                        })
+                                    }
+                                    placeholder="oil-change"
+                                    className={inputClass}
+                                />
+                            </Field>
                             <LocalizedPair
                                 label="Task name"
                                 value={task.name}
@@ -500,7 +474,7 @@ export function JobCardForm({
                         onClick={() =>
                             setData('tasks', [
                                 ...data.tasks,
-                                { id: '', name: empty(), status: 'pending' },
+                                { id: '', name: empty() },
                             ])
                         }
                         className="cursor-pointer text-sm font-semibold text-brand hover:text-ink"

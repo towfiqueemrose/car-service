@@ -67,6 +67,20 @@ class ServiceController extends Controller
         return redirect()->route('admin.services.index')->with('success', 'Service created successfully.');
     }
 
+    public function show(Service $service): Response
+    {
+        $service->load('category');
+
+        return Inertia::render('admin/services/show', [
+            'service' => [
+                ...$service->toAdminArray(),
+                'category' => $service->category?->localizedName(),
+                'createdAt' => $service->created_at?->toDateTimeString(),
+                'updatedAt' => $service->updated_at?->toDateTimeString(),
+            ],
+        ]);
+    }
+
     public function edit(Service $service): Response
     {
         return Inertia::render('admin/services/edit', [

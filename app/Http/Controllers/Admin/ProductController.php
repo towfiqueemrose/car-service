@@ -78,6 +78,24 @@ class ProductController extends Controller
         return redirect()->route('admin.products.index')->with('success', 'Product created successfully.');
     }
 
+    public function show(Product $product): Response
+    {
+        $product->load(['category', 'brand']);
+
+        return Inertia::render('admin/products/show', [
+            'product' => [
+                ...$product->toAdminArray(),
+                'category' => $product->category?->localizedName(),
+                'brand' => $product->brand?->name,
+                'pendingStockNotifications' => $product->stockNotifications()
+                    ->whereNull('notified_at')
+                    ->count(),
+                'createdAt' => $product->created_at?->toDateTimeString(),
+                'updatedAt' => $product->updated_at?->toDateTimeString(),
+            ],
+        ]);
+    }
+
     public function edit(Product $product): Response
     {
         return Inertia::render('admin/products/edit', [

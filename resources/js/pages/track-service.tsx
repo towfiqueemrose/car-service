@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     useEffect,
     useRef,
@@ -6,36 +6,24 @@ import {
     type FormEvent,
     type ReactNode,
 } from 'react';
-import { ApprovalAlert } from '@/components/track-service/ApprovalAlert';
-import { ClientPortalPrompt } from '@/components/track-service/ClientPortalPrompt';
-import { JobStatusStepper } from '@/components/track-service/JobStatusStepper';
-import { JobSummaryCard } from '@/components/track-service/JobSummaryCard';
-import { TaskList } from '@/components/track-service/TaskList';
-import { TrackActions } from '@/components/track-service/TrackActions';
 import {
     TrackSearchForm,
     type TrackFieldErrors,
 } from '@/components/track-service/TrackSearchForm';
 import { TrackSkeleton } from '@/components/track-service/TrackSkeleton';
-import {
-    statusPillClasses,
-    toneDot,
-} from '@/components/track-service/toneStyles';
-import { RotateCcwIcon } from '@/components/icons';
+import { toneDot } from '@/components/track-service/toneStyles';
 import { useReveal } from '@/hooks/useReveal';
 import { SiteLayout } from '@/layouts/SiteLayout';
-import { formatDateTime } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { trackServiceCopy } from '@/lib/trackServiceCopy';
 import {
     JOB_CARD_PATTERN,
-    getStageTone,
     isValidVerificationFormat,
     trackJobCard,
-    type PublicJob,
 } from '@/lib/trackService';
+import { trackService } from '@/routes';
 
-type Phase = 'idle' | 'loading' | 'success';
+type Phase = 'idle' | 'loading';
 
 function TrackService({
     initialJobCardId = '',
@@ -53,43 +41,14 @@ function TrackService({
     const [fieldErrors, setFieldErrors] = useState<TrackFieldErrors>({});
     const [error, setError] = useState<string | null>(null);
     const [phase, setPhase] = useState<Phase>('idle');
-    const [job, setJob] = useState<PublicJob | null>(null);
 
     const requestIdRef = useRef(0);
-    const resultRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         return () => {
             requestIdRef.current += 1;
         };
     }, []);
-
-    // Move focus + scroll to the result once a job loads.
-    useEffect(() => {
-        if (phase !== 'success' || !job) {
-            return;
-        }
-
-        const element = resultRef.current;
-
-        if (!element) {
-            return;
-        }
-
-        const reduce = window.matchMedia(
-            '(prefers-reduced-motion: reduce)',
-        ).matches;
-
-        const frame = window.requestAnimationFrame(() => {
-            element.focus({ preventScroll: true });
-            element.scrollIntoView({
-                behavior: reduce ? 'auto' : 'smooth',
-                block: 'start',
-            });
-        });
-
-        return () => window.cancelAnimationFrame(frame);
-    }, [phase, job]);
 
     const runTrack = async (rawJob: string, rawVerification: string) => {
         const errors: TrackFieldErrors = {};
@@ -112,7 +71,6 @@ function TrackService({
 
         if (errors.jobCardId || errors.verification) {
             setPhase('idle');
-            setJob(null);
 
             return;
         }
@@ -121,7 +79,6 @@ function TrackService({
         requestIdRef.current = requestId;
 
         setPhase('loading');
-        setJob(null);
 
         const result = await trackJobCard(normalizedJob, rawVerification);
 
@@ -130,46 +87,25 @@ function TrackService({
         }
 
         if (result.ok) {
-            setJob(result.job);
-            setPhase('success');
-
-            const url = new URL(window.location.href);
-            url.search = '';
-            url.searchParams.set('jc', result.job.jobCardId);
-            url.searchParams.set('c', rawVerification);
-            window.history.replaceState(
-                window.history.state,
-                '',
-                url.toString(),
+            router.visit(
+                trackService({
+                    query: {
+                        jc: result.job.jobCardId,
+                        c: rawVerification,
+                    },
+                }).url,
             );
-        } else {
-            setPhase('idle');
-            setError(t.search.errors.notFound);
+
+            return;
         }
+
+        setPhase('idle');
+        setError(t.search.errors.notFound);
     };
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         void runTrack(jobCardId, verification);
-    };
-
-    const handleReset = () => {
-        setPhase('idle');
-        setJob(null);
-        setError(null);
-        setFieldErrors({});
-        setVerification('');
-        setJobCardId('');
-
-        const url = new URL(window.location.href);
-        url.searchParams.delete('jc');
-        url.searchParams.delete('c');
-        url.searchParams.delete('job');
-        window.history.replaceState(window.history.state, '', url.toString());
-
-        window.requestAnimationFrame(() => {
-            document.getElementById('track-job-card')?.focus();
-        });
     };
 
     const handleJobChange = (value: string) => {
@@ -281,75 +217,6 @@ function TrackService({
                 >
                     <div className="shell">
                         <TrackSkeleton label={t.loading.checking} />
-                    </div>
-                </section>
-            ) : null}
-
-            {phase === 'success' && job ? (
-                <section className="bg-mist/30 py-12 sm:py-14 lg:py-16">
-                    <div
-                        ref={resultRef}
-                        tabIndex={-1}
-                        className="track-in shell scroll-mt-28 outline-none"
-                    >
-                        <div className="flex flex-col gap-5 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
-                            <div>
-                                <p className="text-brand overline">
-                                    {t.result.jobCardLabel}
-                                </p>
-                                <div className="mt-2 flex flex-wrap items-center gap-3">
-                                    <h2 className="headline font-en text-2xl tracking-[0.04em] text-ink sm:text-3xl">
-                                        {job.jobCardId}
-                                    </h2>
-                                    <span
-                                        className={`inline-flex items-center gap-2 border px-3 py-1 text-xs font-semibold ${statusPillClasses(job.status)}`}
-                                    >
-                                        <span
-                                            className={`h-1.5 w-1.5 rounded-full ${toneDot[getStageTone(job.status)]}`}
-                                            aria-hidden="true"
-                                        />
-                                        {t.status[job.status]}
-                                    </span>
-                                </div>
-                                <p className="mt-2 text-xs text-muted">
-                                    {t.result.lastUpdated}:{' '}
-                                    {formatDateTime(job.updatedAt, lang)}
-                                </p>
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={handleReset}
-                                className="inline-flex w-fit cursor-pointer items-center gap-2 border border-line bg-white px-4 py-2.5 text-xs font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
-                            >
-                                <RotateCcwIcon
-                                    className="h-3.5 w-3.5"
-                                    aria-hidden="true"
-                                />
-                                {t.result.reset}
-                            </button>
-                        </div>
-
-                        <div className="mt-8 space-y-8">
-                            <ApprovalAlert job={job} />
-
-                            <JobStatusStepper job={job} />
-
-                            <div className="grid gap-8 lg:grid-cols-12">
-                                <div className="order-2 min-w-0 space-y-8 lg:order-1 lg:col-span-8">
-                                    <TaskList tasks={job.tasks} />
-                                    <TrackActions
-                                        job={job}
-                                        verification={verification}
-                                    />
-                                    <ClientPortalPrompt />
-                                </div>
-
-                                <div className="order-1 min-w-0 lg:sticky lg:top-[104px] lg:order-2 lg:col-span-4 lg:self-start">
-                                    <JobSummaryCard job={job} />
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </section>
             ) : null}
