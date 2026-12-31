@@ -27,18 +27,19 @@ export type PublicJob = {
     vehicle: {
         brand: string;
         model: string;
-        year: number;
+        year: number | null;
         registration: string;
     };
     maskedPhone: string;
-    checkInAt: string;
-    eta: string;
+    checkInAt: string | null;
+    eta: string | null;
     advisor: {
         name: Localized;
         role: Localized;
         phone: string;
     };
     estimateId?: string | null;
+    pendingApproval: boolean;
     tasks: PublicTask[];
 };
 

@@ -6,6 +6,12 @@ import {
     cardClass,
     type ActionMenuItem,
 } from '@/components/admin/AdminUi';
+import {
+    JobCardApprovalsCard,
+    type AdminApprovalRequest,
+    type ApprovalServiceCategory,
+    type ApprovalServiceOption,
+} from '@/components/admin/JobCardApprovalsCard';
 import { JobCardTrackingCard } from '@/components/admin/JobCardTrackingCard';
 import {
     ArrowLeftIcon,
@@ -70,6 +76,12 @@ type JobCardDetails = {
 type Props = {
     jobCard: JobCardDetails;
     stages: string[];
+    approvalRequests: AdminApprovalRequest[];
+    clientLinked: boolean;
+    approvalClientName: string | null;
+    serviceOptions: ApprovalServiceOption[];
+    serviceCategories: ApprovalServiceCategory[];
+    bookingVehicleType: string | null;
 };
 
 function localizedLabel(
@@ -119,7 +131,16 @@ function initialsOf(name: string): string {
     );
 }
 
-function JobCardShow({ jobCard, stages }: Props) {
+function JobCardShow({
+    jobCard,
+    stages,
+    approvalRequests,
+    clientLinked,
+    approvalClientName,
+    serviceOptions,
+    serviceCategories,
+    bookingVehicleType,
+}: Props) {
     const { can } = useAdminPermissions();
 
     const actionItems: ActionMenuItem[] = [];
@@ -157,6 +178,9 @@ function JobCardShow({ jobCard, stages }: Props) {
     const vehicleLabel = [jobCard.vehicleBrand, jobCard.vehicleModel]
         .filter(Boolean)
         .join(' ');
+    const existingServiceIds = jobCard.services
+        .map((service) => service.serviceId)
+        .filter((id): id is number => id !== null);
 
     return (
         <>
@@ -466,9 +490,7 @@ function JobCardShow({ jobCard, stages }: Props) {
                                     aria-hidden="true"
                                 />
                             </span>
-                            <h2 className="headline text-xl text-ink">
-                                Tasks
-                            </h2>
+                            <h2 className="headline text-xl text-ink">Tasks</h2>
                         </div>
 
                         {jobCard.tasks.length === 0 ? (
@@ -503,6 +525,20 @@ function JobCardShow({ jobCard, stages }: Props) {
                             </ul>
                         )}
                     </section>
+
+                    <JobCardApprovalsCard
+                        jobCardId={jobCard.id}
+                        jobCardCode={jobCard.jobCardId}
+                        clientLinked={clientLinked}
+                        clientName={approvalClientName}
+                        requests={approvalRequests}
+                        canManage={can('job-cards.update')}
+                        serviceOptions={serviceOptions}
+                        serviceCategories={serviceCategories}
+                        existingServiceIds={existingServiceIds}
+                        vehicleType={bookingVehicleType}
+                        canCreateService={can('services.create')}
+                    />
 
                     <section className={cardClass}>
                         <div className="flex items-center gap-2.5 border-b border-line px-5 py-4">

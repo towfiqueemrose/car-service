@@ -61,7 +61,7 @@ export const legalCopy: Record<Lang, LegalCopy> = {
             summaryPoints: [
                 'আপনার গাড়ির সার্ভিস, অর্ডার ও ডেলিভারির জন্য যা দরকার, শুধু তা-ই আমরা সংগ্রহ করি।',
                 'আপনার ব্যক্তিগত তথ্য আমরা কখনো বিক্রি বা ভাড়া করি না।',
-                'এই ডেমো সাইটে কার্ট ও উইশলিস্ট শুধু আপনার ব্রাউজারে থাকে এবং ফর্মের তথ্য সংরক্ষণ করা হয় না।',
+                'কার্ট ও উইশলিস্ট শুধু আপনার ব্রাউজারে থাকে; সার্ভিস বুকিং, যোগাযোগ ও ক্লায়েন্ট অ্যাকাউন্টের তথ্য আমাদের সিস্টেমে সংরক্ষিত হয়।',
             ],
             sections: [
                 {
@@ -163,14 +163,14 @@ export const legalCopy: Record<Lang, LegalCopy> = {
                 },
                 {
                     id: 'demo-site',
-                    title: 'এই ডেমো ওয়েবসাইট সম্পর্কে',
+                    title: 'কোন তথ্য এখন সংরক্ষিত হয়',
                     paragraphs: [
-                        'এই ওয়েবসাইটের বর্তমান সংস্করণটি একটি ডেমো। বুকিং, যোগাযোগ, সার্ভিস ট্র্যাকিং, সাইন-ইন ও রেজিস্ট্রেশন ফর্মগুলো আসল অ্যাকাউন্ট তৈরি করে না বা আপনার দেওয়া তথ্য কোনো ডাটাবেসে পাঠায় ও সংরক্ষণ করে না।',
-                        'ডেমো ফর্মে আপনি যা লেখেন তা শুধু আপনার ব্রাউজারেই আপনার ভিজিটের সময়টুকু থাকে এবং আপনাকে যোগাযোগ করার কাজে ব্যবহৃত হয় না। কার্ট ও উইশলিস্টের তথ্য উপরে বর্ণিত উপায়ে আপনার ব্রাউজারে থাকে।',
+                        'সার্ভিস বুকিং, যোগাযোগ ফর্ম, লাইভ ট্র্যাকিং ও ক্লায়েন্ট অ্যাকাউন্ট (নিবন্ধন, সাইন-ইন ও প্রোফাইল)-এ প্রদত্ত তথ্য আমাদের ডাটাবেসে সংরক্ষিত হয় এবং সার্ভিস পরিচালনার কাজে ব্যবহৃত হয়।',
+                        'শপের কার্ট ও উইশলিস্ট শুধু আপনার ব্রাউজারে থাকে; এই সাইট থেকে এখনো শপ অর্ডার বা অনলাইন পেমেন্ট সম্পন্ন হয় না।',
                     ],
                     note: {
-                        title: 'আসল সেবা চালু হলে',
-                        text: 'যখন বুকিং ও অ্যাকাউন্ট সত্যিকার অর্থে চালু হবে, তখন সেই তথ্যের ক্ষেত্রেও এই নীতি প্রযোজ্য হবে এবং আমরা “সর্বশেষ হালনাগাদ” তারিখটি বদলে জানিয়ে দেব।',
+                        title: 'শপ অর্ডার ও পেমেন্ট প্রসঙ্গে',
+                        text: 'শপ চেকআউট ও অনলাইন পেমেন্ট চালু না হওয়া পর্যন্ত কার্ট বা উইশলিস্টের তথ্য অর্ডার হিসেবে গণ্য হবে না।',
                     },
                 },
                 {
@@ -212,7 +212,7 @@ export const legalCopy: Record<Lang, LegalCopy> = {
                 'আমাদের টিম নিশ্চিত করার পরেই বুকিং বা অর্ডার চূড়ান্ত হয়।',
                 'অতিরিক্ত যেকোনো কাজের আগে আমরা এস্টিমেট দিই এবং আপনার অনুমোদন নিই।',
                 'জেনুইন পার্টসে প্রস্তুতকারকের ওয়ারেন্টি থাকে; ব্যবহৃত, ফিট করা বা বিশেষ অর্ডারের পণ্য ফেরত নেওয়া যায় না।',
-                'এই ডেমো সাইটে আসল বুকিং, অর্ডার বা পেমেন্ট সম্পন্ন হয় না।',
+                'সার্ভিস বুকিং ও ক্লায়েন্ট অ্যাকাউন্ট চালু আছে; এই সাইট থেকে শপ অর্ডার বা অনলাইন পেমেন্ট এখনো সম্পন্ন হয় না।',
             ],
             sections: [
                 {
@@ -299,10 +299,10 @@ export const legalCopy: Record<Lang, LegalCopy> = {
                 },
                 {
                     id: 'demo-site',
-                    title: 'ডেমো ওয়েবসাইট সম্পর্কে নোটিশ',
+                    title: 'অনলাইন সেবা ও শপ সম্পর্কে নোটিশ',
                     paragraphs: [
-                        'এই ওয়েবসাইটটি বর্তমানে একটি ডেমো সংস্করণ। বুকিং, যোগাযোগ, ট্র্যাকিং, সাইন-ইন ও রেজিস্ট্রেশন ফর্ম দেখায় যে সম্পূর্ণ পোর্টালটি কীভাবে কাজ করবে; কিন্তু এগুলো আসল বুকিং, অ্যাকাউন্ট, অর্ডার বা পেমেন্ট তৈরি করে না।',
-                        'প্রোডাক্ট তালিকা, দাম, রিভিউ, স্টকের পরিমাণ ও ডেমো ছবিগুলো শুধু উদাহরণ হিসেবে দেওয়া এবং আজকের প্রকৃত স্টকের সাথে মিল না-ও থাকতে পারে। আসল অর্ডার বা সার্ভিস বুক করতে সরাসরি আমাদের টিমকে কল বা হোয়াটসঅ্যাপ করুন।',
+                        'সার্ভিস বুকিং, যোগাযোগ, লাইভ ট্র্যাকিং ও ক্লায়েন্ট অ্যাকাউন্টের নিবন্ধন/সাইন-ইন এখন সক্রিয় এবং এগুলোর তথ্য আমাদের সিস্টেমে সংরক্ষিত হয়। বুকিং চূড়ান্ত হয় আমাদের টিম নিশ্চিত করার পর।',
+                        'শপের কার্ট, উইশলিস্ট ও প্রদর্শিত পণ্যের তথ্য শুধু সহায়ক; এই সাইটে এখনো শপ চেকআউট, অর্ডার বা অনলাইন পেমেন্ট চালু হয়নি। পার্টস কিনতে সরাসরি আমাদের টিমকে কল বা হোয়াটসঅ্যাপ করুন।',
                     ],
                     note: {
                         title: 'সত্যিকার বুকিং করতে চান?',
@@ -364,7 +364,7 @@ export const legalCopy: Record<Lang, LegalCopy> = {
             summaryPoints: [
                 'We collect only what we need to service your car, fulfil orders and deliver them.',
                 'We never sell or rent your personal information.',
-                'On this demo site, your cart and wishlist stay in your browser and form entries are not saved.',
+                'Your cart and wishlist stay in your browser only; service bookings, contact messages and client account details are saved in our system.',
             ],
             sections: [
                 {
@@ -466,14 +466,14 @@ export const legalCopy: Record<Lang, LegalCopy> = {
                 },
                 {
                     id: 'demo-site',
-                    title: 'About this demo website',
+                    title: 'What is saved right now',
                     paragraphs: [
-                        'The current version of this website is a demonstration build. Booking, contact, service tracking, sign-in and registration forms do not create real accounts or send and save your details to a database.',
-                        'Anything you type into a demo form stays in your browser for the length of your visit and is not used to contact you. Cart and wishlist data stays in your browser as described above.',
+                        'Service bookings, contact form messages, live tracking records and client account details (registration, sign-in and profile) are stored in our database and used to manage your services.',
+                        'The shop cart and wishlist stay only in your browser; shop orders and online payments are not yet processed through this website.',
                     ],
                     note: {
-                        title: 'When live services launch',
-                        text: 'When real bookings and accounts go live, this policy will apply to that information too, and we will update the “last updated” date above.',
+                        title: 'Shop orders and payments',
+                        text: 'Until shop checkout and online payments launch, items in your cart or wishlist are not treated as an order.',
                     },
                 },
                 {
@@ -515,7 +515,7 @@ export const legalCopy: Record<Lang, LegalCopy> = {
                 'A booking or order is confirmed only after our team accepts it and contacts you.',
                 'We always share an estimate and get your approval before extra work begins.',
                 'Genuine parts carry the manufacturer’s warranty; used, fitted or special-order items can’t be returned.',
-                'This demo site does not process real bookings, orders or payments.',
+                'Service bookings and client accounts are live; shop orders and online payments are not yet processed through this site.',
             ],
             sections: [
                 {
@@ -602,10 +602,10 @@ export const legalCopy: Record<Lang, LegalCopy> = {
                 },
                 {
                     id: 'demo-site',
-                    title: 'Demo website notice',
+                    title: 'Online services and shop notice',
                     paragraphs: [
-                        'This website is currently a demonstration build. Booking, contact, tracking, sign-in and registration forms show how the finished portal will work, but they do not create real bookings, accounts, orders or payments.',
-                        'Product listings, prices, reviews, stock levels and demo illustrations are examples only and may not reflect today’s availability. To place a real order or book a service, call or WhatsApp our team directly.',
+                        'Service booking, contact messages, live tracking and client account registration/sign-in are now live, and their information is stored in our system. A booking is confirmed only after our team accepts it and contacts you.',
+                        'Shop cart, wishlist and product listings are informational only; shop checkout, orders and online payments are not yet enabled on this site. To buy parts, call or WhatsApp our team directly.',
                     ],
                     note: {
                         title: 'Ready to book for real?',

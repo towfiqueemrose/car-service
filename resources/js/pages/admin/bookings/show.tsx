@@ -40,7 +40,10 @@ type BookingDetails = {
     vehicleType: string;
     vehicleLabel: Localized | string | null;
     serviceSlug: string | null;
+    serviceSlugs: string[];
     serviceTitle: Localized | null;
+    services: { slug: string | null; name: Localized; price: number }[];
+    totalPrice: number;
     serviceEstimatedTime: Localized | null;
     servicePrice: number | null;
     serviceBannerImage: string | null;
@@ -208,10 +211,25 @@ function BookingShow({ booking, statuses }: Props) {
     const serviceName = booking.serviceSlug
         ? localizedLabel(booking.serviceTitle, booking.serviceSlug)
         : null;
+    const serviceLines =
+        booking.services.length > 0
+            ? booking.services
+            : serviceName
+              ? [
+                    {
+                        slug: booking.serviceSlug,
+                        name: booking.serviceTitle as Localized,
+                        price: booking.servicePrice ?? 0,
+                    },
+                ]
+              : [];
+    const serviceNames = serviceLines
+        .map((line) => localizedLabel(line.name, line.slug ?? 'Service'))
+        .join(' · ');
     const serviceDuration = booking.serviceEstimatedTime
         ? localizedLabel(booking.serviceEstimatedTime, '')
         : '';
-    const servicePrice = formatPrice(booking.servicePrice);
+    const servicePrice = formatPrice(booking.totalPrice);
     const initials =
         booking.name
             .split(/\s+/)
@@ -338,7 +356,7 @@ function BookingShow({ booking, statuses }: Props) {
                                 Service
                             </p>
                             <p className="mt-1 text-sm font-semibold text-white">
-                                {serviceName ?? 'Not selected'}
+                                {serviceNames || 'Not selected'}
                             </p>
                             {serviceDuration || servicePrice ? (
                                 <p className="mt-0.5 text-xs text-white/45">
@@ -485,10 +503,10 @@ function BookingShow({ booking, statuses }: Props) {
 
                             <div className="border-t border-line p-5 md:border-t-0 md:border-l">
                                 <p className="text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
-                                    Service
+                                    Services
                                 </p>
-                                {serviceName ? (
-                                    <div className="mt-3 flex gap-4">
+                                {serviceLines.length > 0 ? (
+                                    <div className="mt-3 space-y-4">
                                         {booking.serviceBannerImage ? (
                                             <img
                                                 src={booking.serviceBannerImage}
@@ -496,27 +514,48 @@ function BookingShow({ booking, statuses }: Props) {
                                                 className="h-20 w-24 shrink-0 border border-line object-cover"
                                             />
                                         ) : null}
-                                        <div className="min-w-0">
-                                            <p className="text-[15px] font-semibold text-ink">
-                                                {serviceName}
-                                            </p>
-                                            <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                                                {serviceDuration ? (
-                                                    <span className="inline-flex items-center gap-1.5 border border-line bg-mist px-2 py-1 text-muted">
-                                                        <ClockIcon
-                                                            className="h-3.5 w-3.5 text-brand"
-                                                            aria-hidden="true"
-                                                        />
-                                                        {serviceDuration}
+                                        <ul className="divide-y divide-line border-y border-line">
+                                            {serviceLines.map((line, index) => (
+                                                <li
+                                                    key={`${line.slug ?? 'service'}-${index}`}
+                                                    className="flex items-start justify-between gap-4 py-2.5"
+                                                >
+                                                    <span className="text-[15px] font-semibold text-ink">
+                                                        {localizedLabel(
+                                                            line.name,
+                                                            line.slug ??
+                                                                'Service',
+                                                        )}
                                                     </span>
-                                                ) : null}
-                                                {servicePrice ? (
-                                                    <span className="inline-flex items-center border border-brand/20 bg-brand-soft px-2 py-1 font-semibold text-brand">
-                                                        {servicePrice}
-                                                    </span>
-                                                ) : null}
-                                            </div>
+                                                    {line.price > 0 ? (
+                                                        <span className="shrink-0 font-en text-sm font-semibold text-ink tabular-nums">
+                                                            {formatPrice(
+                                                                line.price,
+                                                            )}
+                                                        </span>
+                                                    ) : null}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">
+                                                Estimated total
+                                            </span>
+                                            <span className="headline text-lg text-ink tabular-nums">
+                                                {formatPrice(
+                                                    booking.totalPrice,
+                                                )}
+                                            </span>
                                         </div>
+                                        {serviceDuration ? (
+                                            <span className="inline-flex items-center gap-1.5 border border-line bg-mist px-2 py-1 text-xs text-muted">
+                                                <ClockIcon
+                                                    className="h-3.5 w-3.5 text-brand"
+                                                    aria-hidden="true"
+                                                />
+                                                {serviceDuration}
+                                            </span>
+                                        ) : null}
                                     </div>
                                 ) : (
                                     <p className="mt-3 text-sm text-muted">

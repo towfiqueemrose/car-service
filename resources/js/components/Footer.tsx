@@ -11,6 +11,7 @@ import {
     PinIcon,
     YoutubeIcon,
 } from '@/components/icons';
+import type { ClientUser } from '@/lib/clientTypes';
 import { contactWhatsAppHref } from '@/lib/contactSettings';
 import { useLanguage } from '@/lib/i18n';
 import {
@@ -24,13 +25,19 @@ import {
     terms,
     trackService,
 } from '@/routes';
+import { dashboard as clientDashboard } from '@/routes/client';
 import { index as shopIndex } from '@/routes/shop';
 
 export function Footer() {
     const { copy, contact: contactSettings } = useLanguage();
-    const { props } = usePage<{ branding?: unknown; productsEnabled?: boolean }>();
+    const { props } = usePage<{
+        branding?: unknown;
+        productsEnabled?: boolean;
+        auth?: { user?: ClientUser | null };
+    }>();
     const brandName = resolveBranding(props.branding).name;
     const productsEnabled = props.productsEnabled !== false;
+    const user = props.auth?.user ?? null;
 
     const quickLinks = [
         { href: home(), label: copy.nav.home },
@@ -42,7 +49,9 @@ export function Footer() {
         { href: about(), label: copy.nav.about },
         { href: contact(), label: copy.nav.contact },
         { href: trackService(), label: copy.nav.track },
-        { href: login(), label: copy.nav.signIn },
+        user
+            ? { href: clientDashboard(), label: copy.nav.clientPanel }
+            : { href: login(), label: copy.nav.signIn },
         { href: privacy(), label: copy.footer.privacy },
         { href: terms(), label: copy.footer.terms },
     ];

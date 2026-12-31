@@ -23,7 +23,7 @@ class JobCardFactory extends Factory
             'vehicle_model' => 'Corolla 2018',
             'vehicle_year' => 2018,
             'status' => 'inspection',
-            'timestamps' => null,
+            'stage_timestamps' => null,
             'check_in_at' => now()->subHour(),
             'eta' => now()->addHours(2),
             'status_updated_at' => now()->subMinutes(20),

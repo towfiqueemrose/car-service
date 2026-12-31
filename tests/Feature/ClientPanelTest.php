@@ -1,0 +1,332 @@
+<?php
+
+use App\Models\Booking;
+use App\Models\JobCard;
+use App\Models\JobCardService;
+use App\Models\Service;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(RefreshDatabase::class);
+
+test('guests are redirected from every client panel page', function () {
+    foreach (['/client', '/client/bookings', '/client/services', '/client/profile'] as $path) {
+        $this->get($path)->assertRedirect('/login');
+    }
+});
+
+test('the dashboard shows only the signed in client data', function () {
+    $client = User::factory()->create(['name' => 'Rahim Uddin']);
+    $other = User::factory()->create();
+
+    Service::factory()->create([
+        'slug' => 'full-synthetic-engine-oil-change',
+        'title' => ['bn' => 'ইঞ্জিন অয়েল', 'en' => 'Engine Oil'],
+    ]);
+
+    $booking = Booking::factory()->for($client)->create([
+        'preferred_date' => now()->addDays(2)->format('Y-m-d'),
+        'status' => 'pending',
+    ]);
+    $jobCard = JobCard::factory()->for($booking)->create([
+        'job_card_id' => 'JC-2026-1001',
+        'status' => 'inspection',
+        'check_in_at' => now()->subHour(),
+        'eta' => now()->addHours(2),
+        'status_updated_at' => now()->subMinutes(10),
+    ]);
+    JobCardService::factory()->for($jobCard)->create([
+        'name' => ['bn' => 'ইঞ্জিন অয়েল', 'en' => 'Engine Oil'],
+        'price' => 2500,
+    ]);
+
+    $otherBooking = Booking::factory()->for($other)->create([
+        'preferred_date' => now()->addDay()->format('Y-m-d'),
+    ]);
+    JobCard::factory()->for($otherBooking)->create(['status' => 'work_in_progress']);
+
+    $this->actingAs($client)
+        ->get('/client')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('client/dashboard')
+            ->where('stats.totalBookings', 1)
+            ->where('stats.upcomingBookings', 1)
+            ->where('stats.activeServices', 1)
+            ->where('stats.completedServices', 0)
+            ->where('upcomingBooking.id', $booking->id)
+            ->where('upcomingBooking.reference', $booking->reference)
+            ->where('activeJob.jobCardId', 'JC-2026-1001')
+            ->where('activeJob.status', 'inspection')
+            ->where('activeJob.totalCost', 2500)
+            ->has('recentJobs', 1)
+            ->where('recentJobs.0.jobCardId', 'JC-2026-1001')
+            ->where('rebook.id', $booking->id));
+});
+
+test('bookings index only lists the clients own bookings and hides other records', function () {
+    $client = User::factory()->create();
+    $other = User::factory()->create();
+
+    Service::factory()->create(['slug' => 'full-synthetic-engine-oil-change']);
+
+    $ownBooking = Booking::factory()->for($client)->create();
+    $ownJobCard = JobCard::factory()->for($ownBooking)->create([
+        'job_card_id' => 'JC-2026-2001',
+        'status' => 'checked_in',
+    ]);
+    $foreignBooking = Booking::factory()->for($other)->create();
+    JobCard::factory()->for($foreignBooking)->create([
+        'job_card_id' => 'JC-2026-2002',
+    ]);
+    Booking::factory()->create(); // guest booking without an owner
+
+    $this->actingAs($client)
+        ->get('/client/bookings')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('client/bookings/index')
+            ->has('bookings.data', 1)
+            ->where('bookings.data.0.id', $ownBooking->id)
+            ->where('bookings.data.0.reference', $ownBooking->reference)
+            ->where('bookings.data.0.jobCardId', 'JC-2026-2001'));
+
+    $this->actingAs($client)
+        ->get("/client/bookings/{$ownBooking->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('client/bookings/show')
+            ->where('booking.id', $ownBooking->id)
+            ->where('booking.reference', $ownBooking->reference)
+            ->where('booking.jobCard.id', $ownJobCard->id)
+            ->where('booking.jobCard.jobCardId', 'JC-2026-2001')
+            ->missing('booking.adminNotes'));
+
+    $this->actingAs($client)
+        ->get("/client/bookings/{$foreignBooking->id}")
+        ->assertNotFound();
+
+    $this->actingAs($client)->get('/client/bookings/not-a-number')->assertNotFound();
+});
+
+test('service history only shows the clients own job cards with customer safe fields', function () {
+    $client = User::factory()->create();
+    $other = User::factory()->create();
+
+    Service::factory()->create(['slug' => 'full-synthetic-engine-oil-change']);
+
+    $ownBooking = Booking::factory()->for($client)->create();
+    $ownJobCard = JobCard::factory()->for($ownBooking)->create([
+        'job_card_id' => 'JC-2026-3001',
+        'status' => 'work_in_progress',
+        'notes' => 'Internal staff note',
+    ]);
+    JobCardService::factory()->for($ownJobCard)->create([
+        'name' => ['bn' => 'ব্রেক সার্ভিস', 'en' => 'Brake service'],
+        'price' => 3000,
+    ]);
+
+    $foreignBooking = Booking::factory()->for($other)->create();
+    $foreignJobCard = JobCard::factory()->for($foreignBooking)->create([
+        'job_card_id' => 'JC-2026-3002',
+    ]);
+
+    $this->actingAs($client)
+        ->get('/client/services')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('client/services/index')
+            ->has('jobs.data', 1)
+            ->where('jobs.data.0.id', $ownJobCard->id)
+            ->where('jobs.data.0.jobCardId', 'JC-2026-3001')
+            ->where('jobs.data.0.totalCost', 3000));
+
+    $this->actingAs($client)
+        ->get("/client/services/{$ownJobCard->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('client/services/show')
+            ->where('job.id', $ownJobCard->id)
+            ->where('job.jobCardId', 'JC-2026-3001')
+            ->where('job.bookingReference', $ownBooking->reference)
+            ->where('job.services.0.price', 3000)
+            ->where('job.totalCost', 3000)
+            ->missing('job.notes'));
+
+    $this->actingAs($client)
+        ->get("/client/services/{$foreignJobCard->id}")
+        ->assertNotFound();
+});
+
+test('a client can update their profile without changing staff privileges', function () {
+    $client = User::factory()->create([
+        'name' => 'Old Name',
+        'email' => 'client@example.com',
+        'phone' => '01700000000',
+    ]);
+    User::factory()->create(['email' => 'taken@example.com']);
+
+    $this->actingAs($client)
+        ->get('/client/profile')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('client/profile')
+            ->where('profile.name', 'Old Name')
+            ->where('profile.email', 'client@example.com'));
+
+    $this->actingAs($client)
+        ->from('/client/profile')
+        ->put('/client/profile', [
+            'name' => '  New Name  ',
+            'email' => ' New.Email@Example.com ',
+            'phone' => '+880 1812-345678',
+            'is_admin' => true,
+            'roles' => [1],
+        ])
+        ->assertRedirect('/client/profile')
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', 'profile-updated');
+
+    $client->refresh();
+
+    expect($client->name)->toBe('New Name')
+        ->and($client->email)->toBe('new.email@example.com')
+        ->and($client->phone)->toBe('01812345678')
+        ->and($client->is_admin)->toBeFalse()
+        ->and($client->roles()->count())->toBe(0);
+
+    $this->actingAs($client)
+        ->from('/client/profile')
+        ->put('/client/profile', [
+            'name' => '',
+            'email' => 'taken@example.com',
+            'phone' => '12345',
+        ])
+        ->assertRedirect('/client/profile')
+        ->assertSessionHasErrors(['name', 'email', 'phone']);
+});
+
+test('a client can change their password after confirming the current one', function () {
+    $client = User::factory()->create(['password' => 'OldPass123']);
+
+    $this->actingAs($client)
+        ->from('/client/profile')
+        ->put('/client/profile/password', [
+            'current_password' => 'WrongPass123',
+            'password' => 'NewPass123',
+            'password_confirmation' => 'NewPass123',
+        ])
+        ->assertRedirect('/client/profile')
+        ->assertSessionHasErrors('current_password');
+
+    expect(Hash::check('OldPass123', $client->fresh()->password))->toBeTrue();
+
+    $this->actingAs($client)
+        ->from('/client/profile')
+        ->put('/client/profile/password', [
+            'current_password' => 'OldPass123',
+            'password' => 'short',
+            'password_confirmation' => 'different',
+        ])
+        ->assertRedirect('/client/profile')
+        ->assertSessionHasErrors('password');
+
+    $this->actingAs($client)
+        ->from('/client/profile')
+        ->put('/client/profile/password', [
+            'current_password' => 'OldPass123',
+            'password' => 'NewPass123',
+            'password_confirmation' => 'NewPass123',
+        ])
+        ->assertRedirect('/client/profile')
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', 'password-updated');
+
+    $client->refresh();
+
+    expect(Hash::check('NewPass123', $client->password))->toBeTrue()
+        ->and(Hash::check('OldPass123', $client->password))->toBeFalse();
+});
+
+test('only bookings made while signed in are linked to the client account', function () {
+    $client = User::factory()->create([
+        'email' => 'driver@example.com',
+        'phone' => '01712345678',
+    ]);
+    $other = User::factory()->create();
+
+    Service::factory()->create([
+        'slug' => 'full-synthetic-engine-oil-change',
+        'is_active' => true,
+    ]);
+
+    $payload = [
+        'name' => 'Guest Driver',
+        'phone' => '01712345678',
+        'car' => 'Toyota Corolla 2018',
+        'service' => 'full-synthetic-engine-oil-change',
+        'vehicleType' => 'sedan',
+        'date' => now()->addDay()->format('Y-m-d'),
+        'slot' => '10:00 AM – 12:00 PM',
+        'notes' => 'First visit',
+    ];
+
+    $this->from('/book-appointment')
+        ->post('/book-appointment', $payload)
+        ->assertRedirect('/book-appointment')
+        ->assertSessionHas('booking');
+
+    $guestBooking = Booking::query()->firstOrFail();
+
+    expect($guestBooking->user_id)->toBeNull()
+        ->and($guestBooking->email)->toBeNull();
+
+    $this->actingAs($client)
+        ->from('/book-appointment')
+        ->post('/book-appointment', [
+            ...$payload,
+            'name' => 'Account Driver',
+            'user_id' => $other->id,
+            'email' => 'spoofed@example.com',
+        ])
+        ->assertRedirect('/book-appointment')
+        ->assertSessionHas('booking');
+
+    $ownedBooking = Booking::query()
+        ->where('user_id', $client->id)
+        ->firstOrFail();
+
+    expect($ownedBooking->name)->toBe('Account Driver')
+        ->and($ownedBooking->email)->toBe('driver@example.com')
+        ->and($ownedBooking->jobCard)->not->toBeNull();
+
+    $this->actingAs($client)
+        ->get('/client/bookings')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('client/bookings/index')
+            ->has('bookings.data', 1)
+            ->where('bookings.data.0.reference', $ownedBooking->reference));
+});
+
+test('the booking form prefills account details and rebook values', function () {
+    $client = User::factory()->create([
+        'name' => 'Rahim Uddin',
+        'phone' => '01712345678',
+    ]);
+
+    Service::factory()->create(['slug' => 'full-synthetic-engine-oil-change']);
+
+    $this->actingAs($client)
+        ->get('/book-appointment?service=full-synthetic-engine-oil-change&vehicle_type=sedan&car=Toyota%20Corolla%202018')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('booking')
+            ->where('selectedService', 'full-synthetic-engine-oil-change')
+            ->where('selectedVehicle', 'sedan')
+            ->where('prefill.name', 'Rahim Uddin')
+            ->where('prefill.phone', '01712345678')
+            ->where('prefill.car', 'Toyota Corolla 2018'));
+});

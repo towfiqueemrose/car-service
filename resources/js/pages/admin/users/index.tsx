@@ -92,7 +92,7 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
             <AdminPageHeader
                 eyebrow="Access"
                 title="Users"
-                description="Manage customer records, staff accounts and their roles."
+                description="Manage client accounts, staff accounts and their roles."
                 actions={
                     can('users.create') ? (
                         <Link href={usersCreate().url} className={btnPrimary}>
@@ -130,7 +130,7 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                             {role.name}
                         </option>
                     ))}
-                    <option value="none">No role (customer)</option>
+                    <option value="none">Clients (no staff role)</option>
                 </select>
                 <button type="submit" className={btnPrimary}>
                     Apply
@@ -188,66 +188,66 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                                 const actions = userActions(user);
 
                                 return (
-                                <tr key={user.id} className="align-middle">
-                                    <td className="px-4 py-3">
-                                        <p className="text-sm font-semibold text-ink">
-                                            {user.name}
-                                            {user.id === currentUserId ? (
-                                                <span className="ml-2 text-sm font-normal text-muted">
-                                                    (you)
-                                                </span>
-                                            ) : null}
-                                        </p>
-                                        <p className="text-sm text-muted">
-                                            {user.email}
-                                        </p>
-                                    </td>
-                                    <td
-                                        className="px-4 py-3 text-sm text-muted"
-                                        dir="ltr"
-                                    >
-                                        {user.phone ?? '—'}
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <div className="flex max-w-[280px] flex-wrap gap-1.5">
-                                            {user.roles.map((role) => (
-                                                <Badge
-                                                    key={role.id}
-                                                    tone={
-                                                        role.slug ===
-                                                        'super-admin'
-                                                            ? 'brand'
-                                                            : 'blue'
-                                                    }
-                                                >
-                                                    {role.name}
-                                                </Badge>
-                                            ))}
-                                            {user.roles.length === 0 ? (
-                                                <Badge tone="slate">
-                                                    No role (customer)
-                                                </Badge>
-                                            ) : null}
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-3 text-sm text-muted">
-                                        {user.createdAt}
-                                    </td>
-                                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                                        <div className="inline-flex justify-end">
-                                            {actions.length > 0 ? (
-                                                <ActionMenu
-                                                    items={actions}
-                                                    label={`Actions for ${user.name}`}
-                                                />
-                                            ) : (
-                                                <span className="text-sm text-muted/60">
-                                                    —
-                                                </span>
-                                            )}
-                                        </div>
-                                    </td>
-                                </tr>
+                                    <tr key={user.id} className="align-middle">
+                                        <td className="px-4 py-3">
+                                            <p className="text-sm font-semibold text-ink">
+                                                {user.name}
+                                                {user.id === currentUserId ? (
+                                                    <span className="ml-2 text-sm font-normal text-muted">
+                                                        (you)
+                                                    </span>
+                                                ) : null}
+                                            </p>
+                                            <p className="text-sm text-muted">
+                                                {user.email}
+                                            </p>
+                                        </td>
+                                        <td
+                                            className="px-4 py-3 text-sm text-muted"
+                                            dir="ltr"
+                                        >
+                                            {user.phone ?? '—'}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <div className="flex max-w-[280px] flex-wrap gap-1.5">
+                                                {user.roles.map((role) => (
+                                                    <Badge
+                                                        key={role.id}
+                                                        tone={
+                                                            role.slug ===
+                                                            'super-admin'
+                                                                ? 'brand'
+                                                                : 'blue'
+                                                        }
+                                                    >
+                                                        {role.name}
+                                                    </Badge>
+                                                ))}
+                                                {user.roles.length === 0 ? (
+                                                    <Badge tone="brand">
+                                                        Client account
+                                                    </Badge>
+                                                ) : null}
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-3 text-sm text-muted">
+                                            {user.createdAt}
+                                        </td>
+                                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                                            <div className="inline-flex justify-end">
+                                                {actions.length > 0 ? (
+                                                    <ActionMenu
+                                                        items={actions}
+                                                        label={`Actions for ${user.name}`}
+                                                    />
+                                                ) : (
+                                                    <span className="text-sm text-muted/60">
+                                                        —
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
                                 );
                             })}
                         </tbody>
@@ -264,65 +264,66 @@ function UsersIndex({ users, filters, roles, currentUserId }: Props) {
                         const actions = userActions(user);
 
                         return (
-                        <div key={user.id} className="p-4">
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                    <p className="text-sm font-semibold break-words text-ink">
-                                        {user.name}
-                                        {user.id === currentUserId ? (
-                                            <span className="ml-2 text-sm font-normal text-muted">
-                                                (you)
-                                            </span>
-                                        ) : null}
-                                    </p>
-                                    <p className="text-sm break-all text-muted">
-                                        {user.email}
-                                    </p>
+                            <div key={user.id} className="p-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold break-words text-ink">
+                                            {user.name}
+                                            {user.id === currentUserId ? (
+                                                <span className="ml-2 text-sm font-normal text-muted">
+                                                    (you)
+                                                </span>
+                                            ) : null}
+                                        </p>
+                                        <p className="text-sm break-all text-muted">
+                                            {user.email}
+                                        </p>
+                                    </div>
+                                    {actions.length > 0 ? (
+                                        <ActionMenu
+                                            items={actions}
+                                            label={`Actions for ${user.name}`}
+                                        />
+                                    ) : null}
                                 </div>
-                                {actions.length > 0 ? (
-                                    <ActionMenu
-                                        items={actions}
-                                        label={`Actions for ${user.name}`}
-                                    />
-                                ) : null}
+                                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+                                    <div>
+                                        <dt className="text-muted">Phone</dt>
+                                        <dd className="text-ink" dir="ltr">
+                                            {user.phone ?? '—'}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-muted">Added</dt>
+                                        <dd className="text-ink">
+                                            {user.createdAt}
+                                        </dd>
+                                    </div>
+                                    <div className="col-span-2">
+                                        <dt className="text-muted">Roles</dt>
+                                        <dd className="mt-1 flex flex-wrap gap-1.5">
+                                            {user.roles.map((role) => (
+                                                <Badge
+                                                    key={role.id}
+                                                    tone={
+                                                        role.slug ===
+                                                        'super-admin'
+                                                            ? 'brand'
+                                                            : 'blue'
+                                                    }
+                                                >
+                                                    {role.name}
+                                                </Badge>
+                                            ))}
+                                            {user.roles.length === 0 ? (
+                                                <Badge tone="brand">
+                                                    Client account
+                                                </Badge>
+                                            ) : null}
+                                        </dd>
+                                    </div>
+                                </dl>
                             </div>
-                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
-                                <div>
-                                    <dt className="text-muted">Phone</dt>
-                                    <dd className="text-ink" dir="ltr">
-                                        {user.phone ?? '—'}
-                                    </dd>
-                                </div>
-                                <div>
-                                    <dt className="text-muted">Added</dt>
-                                    <dd className="text-ink">
-                                        {user.createdAt}
-                                    </dd>
-                                </div>
-                                <div className="col-span-2">
-                                    <dt className="text-muted">Roles</dt>
-                                    <dd className="mt-1 flex flex-wrap gap-1.5">
-                                        {user.roles.map((role) => (
-                                            <Badge
-                                                key={role.id}
-                                                tone={
-                                                    role.slug === 'super-admin'
-                                                        ? 'brand'
-                                                        : 'blue'
-                                                }
-                                            >
-                                                {role.name}
-                                            </Badge>
-                                        ))}
-                                        {user.roles.length === 0 ? (
-                                            <Badge tone="slate">
-                                                No role (customer)
-                                            </Badge>
-                                        ) : null}
-                                    </dd>
-                                </div>
-                            </dl>
-                        </div>
                         );
                     })}
                 </div>

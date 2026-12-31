@@ -63,7 +63,13 @@ export type TrackServiceUiCopy = {
         callAdvisor: string;
         privacyNote: string;
     };
-    approval: { eyebrow: string; title: string; text: string; cta: string };
+    approval: {
+        eyebrow: string;
+        title: string;
+        text: string;
+        cta: string;
+        ctaAuthenticated: string;
+    };
     tasks: {
         eyebrow: string;
         title: string;
@@ -80,7 +86,7 @@ export type TrackServiceUiCopy = {
         copyError: string;
         whatsappText: string;
     };
-    portal: { text: string; cta: string };
+    portal: { text: string; cta: string; ctaAuthenticated: string };
     loading: { checking: string };
     placeholders: {
         estimate: {
@@ -180,6 +186,7 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             title: 'অতিরিক্ত পার্টস বা কাজের এস্টিমেট অনুমোদনের অপেক্ষায়',
             text: 'কাজ শুরু করার আগে এস্টিমেটটি দেখে অনুমোদন দিন—অনুমোদন ছাড়া কোনো অতিরিক্ত কাজ করা হবে না।',
             cta: 'লগইন করে দেখুন ও অনুমোদন দিন',
+            ctaAuthenticated: 'ক্লায়েন্ট প্যানেলে দেখুন',
         },
         tasks: {
             eyebrow: 'কাজের তালিকা',
@@ -199,8 +206,9 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             whatsappText: 'আসসালামু আলাইকুম, জব কার্ড {job} এর সর্বশেষ অবস্থা জানতে চাই।',
         },
         portal: {
-            text: 'পূর্ণ সার্ভিস হিস্ট্রি, ইন্সপেকশনের ছবি আর পিডিএফ ইনভয়েস দেখতে চান?',
+            text: 'আপনার সব বুকিং ও সার্ভিস হিস্ট্রি এক জায়গায় দেখতে চান?',
             cta: 'ক্লায়েন্ট পোর্টালে সাইন ইন করুন',
+            ctaAuthenticated: 'ক্লায়েন্ট প্যানেলে যান',
         },
         loading: {
             checking: 'আপনার গাড়ির অবস্থা দেখা হচ্ছে…',
@@ -305,6 +313,7 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
             title: 'Additional parts or service estimate is waiting for your approval',
             text: 'Review and approve the estimate before work begins — no extra work happens without your approval.',
             cta: 'Login to Review & Approve',
+            ctaAuthenticated: 'Open Client Panel',
         },
         tasks: {
             eyebrow: 'Work breakdown',
@@ -325,8 +334,9 @@ export const trackServiceCopy: Record<Lang, TrackServiceUiCopy> = {
                 'Hello, could you share the latest status for job card {job}?',
         },
         portal: {
-            text: 'Want full service history, inspection photos and PDF invoices?',
+            text: 'Want all your bookings and service history in one place?',
             cta: 'Sign in to Client Portal',
+            ctaAuthenticated: 'Open Client Panel',
         },
         loading: {
             checking: 'Checking your vehicle status…',

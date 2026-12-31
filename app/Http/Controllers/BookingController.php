@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Booking;
-use App\Models\JobCard;
-use App\Models\Service;
 use App\Support\BdPhone;
+use App\Support\BookingCreator;
+use App\Support\BookingForm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,66 +15,48 @@ class BookingController extends Controller
 {
     public function create(Request $request): Response
     {
-        $services = Service::query()
-            ->with('category')
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get()
-            ->map(fn (Service $service): array => $service->toSummary())
-            ->all();
+        $services = BookingForm::services();
+        $selection = BookingForm::resolveMultiSelection(
+            $services,
+            $request->query('services', $request->query('service', '')),
+            (string) $request->query('vehicle_type', 'sedan'),
+        );
+        $selectedServices = $selection['services'];
+        $selectedService = $selectedServices[0] ?? '';
+        $selectedVehicle = $selection['vehicle'];
+        $prefillCar = mb_substr(trim((string) $request->query('car', '')), 0, 150);
 
-        $selectedService = (string) $request->query('service', '');
-        $selectedVehicle = (string) $request->query('vehicle_type', 'sedan');
+        $user = $request->user();
+        $prefill = [
+            'name' => '',
+            'phone' => '',
+            'car' => $prefillCar,
+        ];
 
-        $allVehicleIds = collect($services)
-            ->flatMap(fn (array $service): array => array_column($service['pricingByVehicle'], 'id'))
-            ->unique()
-            ->values()
-            ->all();
-
-        if (! in_array($selectedVehicle, $allVehicleIds, true)) {
-            $selectedVehicle = in_array('sedan', $allVehicleIds, true)
-                ? 'sedan'
-                : ($allVehicleIds[0] ?? 'sedan');
-        }
-
-        if (! in_array($selectedService, array_column($services, 'slug'), true)) {
-            $selectedService = '';
-        }
-
-        if ($selectedService !== '') {
-            $service = collect($services)->firstWhere('slug', $selectedService);
-            $serviceVehicleIds = array_column($service['pricingByVehicle'] ?? [], 'id');
-
-            if (! in_array($selectedVehicle, $serviceVehicleIds, true)) {
-                $selectedVehicle = $serviceVehicleIds[0] ?? $selectedVehicle;
-            }
+        if ($user !== null) {
+            $prefill['name'] = $user->name;
+            $prefill['phone'] = $user->phone ?? '';
         }
 
         return Inertia::render('booking', [
             'services' => $services,
             'selectedService' => $selectedService,
+            'selectedServices' => $selectedServices,
             'selectedVehicle' => $selectedVehicle,
+            'prefill' => $prefill,
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $service = Service::query()
-            ->where('slug', (string) $request->input('service'))
-            ->where('is_active', true)
-            ->first();
+        $usesServiceList = $request->exists('services');
+        $slugs = BookingForm::normalizeSlugs(
+            $usesServiceList ? $request->input('services') : null,
+            $usesServiceList ? null : $request->input('service'),
+        );
+        $vehicleIds = BookingForm::vehicleIdsForSlugs($slugs);
 
-        $vehicleIds = $service
-            ? collect($service->pricing_by_vehicle ?? [])
-                ->pluck('id')
-                ->filter()
-                ->values()
-                ->all()
-            : [];
-
-        $validated = $request->validate([
+        $rules = [
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['required', 'string', 'max:30', function (string $attribute, mixed $value, \Closure $fail) {
                 if (! BdPhone::isValid((string) $value)) {
@@ -84,31 +64,31 @@ class BookingController extends Controller
                 }
             }],
             'car' => ['required', 'string', 'min:2', 'max:150'],
-            'service' => ['required', 'string', Rule::exists('services', 'slug')->where('is_active', true)],
             'vehicleType' => ['required', 'string', Rule::in($vehicleIds)],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'slot' => ['required', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:1500'],
-        ]);
+        ];
 
-        $booking = DB::transaction(function () use ($validated): Booking {
-            $booking = Booking::query()->create([
-                'reference' => Booking::nextReference(),
-                'name' => trim($validated['name']),
-                'phone' => BdPhone::normalize($validated['phone']),
-                'car' => trim($validated['car']),
-                'vehicle_type' => $validated['vehicleType'],
-                'service_slug' => $validated['service'],
-                'preferred_date' => $validated['date'],
-                'slot' => $validated['slot'],
-                'notes' => $validated['notes'] ?? null,
-                'status' => 'pending',
-            ]);
+        if ($usesServiceList) {
+            $rules['services'] = ['required', 'array', 'min:1'];
+            $rules['services.*'] = [
+                'required',
+                'string',
+                'distinct',
+                Rule::exists('services', 'slug')->where('is_active', true),
+            ];
+        } else {
+            $rules['service'] = [
+                'required',
+                'string',
+                Rule::exists('services', 'slug')->where('is_active', true),
+            ];
+        }
 
-            JobCard::createForBooking($booking);
+        $validated = $request->validate($rules);
 
-            return $booking->load('jobCard');
-        });
+        $booking = BookingCreator::create($validated, $request->user());
 
         return back()
             ->with('booking', $booking->toPublicArray())

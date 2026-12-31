@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\JobCard;
+use App\Models\JobCardChangeRequest;
 use App\Models\Service;
 use App\Support\BdPhone;
 use App\Support\Localized;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -63,6 +65,7 @@ class JobCardController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate($this->rules());
+        $this->assertUniqueServiceLines($data['services'] ?? []);
 
         DB::transaction(function () use ($data): void {
             $jobCard = JobCard::query()->create($this->attributes($data));
@@ -74,7 +77,21 @@ class JobCardController extends Controller
 
     public function show(JobCard $jobCard): Response
     {
-        $jobCard->load(['services', 'booking']);
+        $jobCard->load([
+            'services',
+            'booking.user',
+            'booking.service',
+            'booking.serviceItems',
+            'changeRequests.items',
+            'changeRequests.requester',
+            'changeRequests.responder',
+        ]);
+
+        $approvalRequests = $jobCard->changeRequests
+            ->sortByDesc('id')
+            ->values()
+            ->map(fn (JobCardChangeRequest $request): array => $request->toAdminArray())
+            ->all();
 
         return Inertia::render('admin/job-cards/show', [
             'jobCard' => [
@@ -84,6 +101,12 @@ class JobCardController extends Controller
                 'updatedAt' => $jobCard->updated_at?->toDateTimeString(),
             ],
             'stages' => JobCard::STAGES,
+            'approvalRequests' => $approvalRequests,
+            'clientLinked' => $jobCard->booking?->user_id !== null,
+            'approvalClientName' => $jobCard->booking?->user?->name,
+            'serviceOptions' => $this->approvalServiceOptions(),
+            'serviceCategories' => $this->serviceCategories(),
+            'bookingVehicleType' => $jobCard->booking?->vehicle_type,
         ]);
     }
 
@@ -103,6 +126,7 @@ class JobCardController extends Controller
     public function update(Request $request, JobCard $jobCard): RedirectResponse
     {
         $data = $request->validate($this->rules($jobCard));
+        $this->assertUniqueServiceLines($data['services'] ?? []);
 
         DB::transaction(function () use ($data, $jobCard): void {
             $jobCard->update($this->attributes($data, $jobCard));
@@ -120,6 +144,36 @@ class JobCardController extends Controller
         $jobCard->delete();
 
         return back()->with('success', 'Job card deleted.');
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $services
+     */
+    private function assertUniqueServiceLines(array $services): void
+    {
+        $seenServiceIds = [];
+
+        foreach (array_values($services) as $index => $service) {
+            if (! is_array($service)) {
+                continue;
+            }
+
+            $serviceId = filled($service['serviceId'] ?? null)
+                ? (int) $service['serviceId']
+                : null;
+
+            if ($serviceId === null) {
+                continue;
+            }
+
+            if (in_array($serviceId, $seenServiceIds, true)) {
+                throw ValidationException::withMessages([
+                    "services.{$index}.serviceId" => 'This service is already added to the job card.',
+                ]);
+            }
+
+            $seenServiceIds[] = $serviceId;
+        }
     }
 
     /**
@@ -249,6 +303,20 @@ class JobCardController extends Controller
     private function serviceOptions(): array
     {
         return Service::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Service $service): array => $service->toAdminOption())
+            ->all();
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function approvalServiceOptions(): array
+    {
+        return Service::query()
+            ->where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get()

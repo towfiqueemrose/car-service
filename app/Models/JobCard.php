@@ -80,6 +80,27 @@ class JobCard extends Model
         return $this->hasMany(JobCardService::class);
     }
 
+    /**
+     * @return HasMany<JobCardChangeRequest, $this>
+     */
+    public function changeRequests(): HasMany
+    {
+        return $this->hasMany(JobCardChangeRequest::class);
+    }
+
+    public function hasPendingApproval(): bool
+    {
+        if ($this->relationLoaded('changeRequests')) {
+            return $this->changeRequests->contains(
+                fn (JobCardChangeRequest $request): bool => $request->isPending(),
+            );
+        }
+
+        return $this->changeRequests()
+            ->where('status', JobCardChangeRequest::STATUS_PENDING)
+            ->exists();
+    }
+
     public static function nextJobCardId(): string
     {
         $year = now()->format('Y');
@@ -93,18 +114,19 @@ class JobCard extends Model
 
     public static function createForBooking(Booking $booking): self
     {
-        $service = $booking->service_slug
-            ? Service::query()->where('slug', $booking->service_slug)->first()
-            : null;
+        $booking->loadMissing(['vehicle', 'serviceItems', 'service']);
+        $lines = $booking->serviceLines();
 
         [$brand, $model, $year] = self::parseVehicle($booking->car);
 
-        $tasks = $service?->title
-            ? [[
-                'id' => 'booking-service',
-                'name' => Localized::pair($service->title),
-            ]]
-            : [];
+        $tasks = [];
+
+        foreach ($lines as $index => $line) {
+            $tasks[] = [
+                'id' => $index === 0 ? 'booking-service' : 'booking-service-'.($index + 1),
+                'name' => Localized::raw($line['name']),
+            ];
+        }
 
         $contactPhone = Setting::contactDetails()['phone'] ?? null;
 
@@ -120,7 +142,7 @@ class JobCard extends Model
             'job_card_id' => self::nextJobCardId(),
             'customer_name' => $booking->name,
             'phone' => $booking->phone,
-            'registration' => '',
+            'registration' => $booking->vehicle?->registration ?? '',
             'vehicle_brand' => $brand,
             'vehicle_model' => $model,
             'vehicle_year' => $year,
@@ -145,12 +167,12 @@ class JobCard extends Model
             'notes' => 'Auto-created from booking '.$booking->reference,
         ]);
 
-        if ($service !== null) {
+        foreach ($lines as $line) {
             $jobCard->services()->create([
-                'service_id' => $service->id,
-                'name' => Localized::raw($service->title),
-                'price' => $service->priceForVehicleType($booking->vehicle_type),
-                'vehicle_type' => $booking->vehicle_type,
+                'service_id' => $line['service_id'],
+                'name' => Localized::raw($line['name']),
+                'price' => $line['price'],
+                'vehicle_type' => $line['vehicle_type'] ?? $booking->vehicle_type,
             ]);
         }
 
@@ -280,10 +302,87 @@ class JobCard extends Model
                 'phone' => $this->advisor_phone ?? '',
             ],
             'estimateId' => $this->estimate_id,
+            'pendingApproval' => $this->hasPendingApproval(),
             'tasks' => array_map(fn (array $task): array => [
                 'id' => (string) ($task['id'] ?? ''),
                 'name' => Localized::pair($task['name'] ?? ''),
             ], $this->tasks ?? []),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toClientSummary(): array
+    {
+        $services = $this->services
+            ->map(fn (JobCardService $service): array => [
+                'id' => $service->id,
+                'serviceId' => $service->service_id,
+                'name' => Localized::pair($service->name),
+                'price' => (int) $service->price,
+                'vehicleType' => $service->vehicle_type,
+            ])
+            ->values()
+            ->all();
+
+        $bookingLines = $this->booking !== null ? $this->booking->serviceLines() : [];
+
+        return [
+            'id' => $this->id,
+            'jobCardId' => $this->job_card_id,
+            'status' => $this->status,
+            'vehicle' => [
+                'brand' => $this->vehicle_brand,
+                'model' => $this->vehicle_model,
+                'year' => $this->vehicle_year,
+                'registration' => $this->registration,
+            ],
+            'bookingId' => $this->booking?->id,
+            'bookingReference' => $this->booking?->reference,
+            'serviceTitle' => $services[0]['name']
+                ?? ($bookingLines[0]['name'] ?? Localized::pair($this->booking?->service?->title)),
+            'services' => $services,
+            'checkInAt' => $this->check_in_at?->toIso8601String(),
+            'eta' => $this->eta?->toIso8601String(),
+            'updatedAt' => ($this->status_updated_at ?? $this->updated_at)?->toIso8601String(),
+            'totalCost' => (int) $this->services->sum('price'),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toClientArray(): array
+    {
+        $services = $this->services
+            ->map(fn (JobCardService $service): array => [
+                'id' => $service->id,
+                'serviceId' => $service->service_id,
+                'name' => Localized::pair($service->name),
+                'price' => (int) $service->price,
+                'vehicleType' => $service->vehicle_type,
+            ])
+            ->values()
+            ->all();
+
+        $bookingLines = $this->booking !== null ? $this->booking->serviceLines() : [];
+
+        return [
+            ...$this->toPublicArray(),
+            'id' => $this->id,
+            'bookingId' => $this->booking?->id,
+            'bookingReference' => $this->booking?->reference,
+            'serviceSlug' => $this->booking?->service_slug,
+            'serviceSlugs' => array_values(array_filter(
+                array_column($bookingLines, 'slug'),
+                fn (mixed $slug): bool => is_string($slug) && $slug !== '',
+            )),
+            'vehicleType' => $this->booking?->vehicle_type,
+            'serviceTitle' => $services[0]['name']
+                ?? ($bookingLines[0]['name'] ?? Localized::pair($this->booking?->service?->title)),
+            'services' => $services,
+            'totalCost' => (int) $this->services->sum('price'),
         ];
     }
 

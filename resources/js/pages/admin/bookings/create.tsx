@@ -6,14 +6,14 @@ import {
     type VehicleTypeOption,
 } from '@/components/admin/BookingForm';
 import { AdminLayout } from '@/layouts/AdminLayout';
-import type { Localized } from '@/lib/adminTypes';
+import type { ServiceSummary } from '@/lib/serviceTypes';
 import {
     index as bookingsIndex,
     store as bookingsStore,
 } from '@/routes/admin/bookings';
 
 type Props = {
-    services: { slug: string; title: Localized }[];
+    services: ServiceSummary[];
     statuses: string[];
     vehicleTypes: VehicleTypeOption[];
 };

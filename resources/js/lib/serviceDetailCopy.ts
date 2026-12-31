@@ -72,6 +72,9 @@ export type BookingUiCopy = {
     viewServices: string;
     successVehicle: string;
     fixErrors: string;
+    servicesHint: string;
+    incompatibleService: string;
+    totalLabel: string;
     formTitle: string;
     formText: string;
     fields: {
@@ -310,6 +313,10 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
         viewServices: 'সব সার্ভিস দেখুন',
         successVehicle: 'গাড়ির ধরন',
         fixErrors: 'ফর্মে চিহ্নিত তথ্যগুলো ঠিক করে আবার চেষ্টা করুন।',
+        servicesHint: 'একাধিক সার্ভিস বেছে নিতে পারবেন—সবগুলো একই বুকিংয়ে যাবে।',
+        incompatibleService:
+            'এই সার্ভিসটি বর্তমান নির্বাচনের সাথে একই গাড়ির ধরনে পাওয়া যায় না। অন্য সার্ভিস বাদ দিয়ে আবার চেষ্টা করুন।',
+        totalLabel: 'আনুমানিক মোট খরচ',
         formTitle: 'সার্ভিস বুক করুন',
         formText: 'নিচের তথ্যগুলো দিলে আমাদের টিম ফোন করে আপনার সময় নিশ্চিত করবে।',
         fields: {
@@ -320,8 +327,8 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
                 placeholder: 'যেমন: Toyota Corolla 2018',
             },
             service: {
-                label: 'কোন সার্ভিস দরকার?',
-                placeholder: 'সার্ভিস নির্বাচন করুন',
+                label: 'কোন কোন সার্ভিস দরকার?',
+                placeholder: 'একটি বা একাধিক সার্ভিস নির্বাচন করুন',
                 other: 'অন্য কিছু / এখনো নিশ্চিত নই',
             },
             date: { label: 'পছন্দের তারিখ' },
@@ -347,7 +354,7 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
             name: 'অনুগ্রহ করে আপনার নাম লিখুন।',
             phone: 'সঠিক মোবাইল নম্বর দিন (যেমন ০১৭XXXXXXXX)।',
             car: 'গাড়ির মডেল লিখুন।',
-            service: 'একটি সার্ভিস নির্বাচন করুন।',
+            service: 'কমপক্ষে একটি সার্ভিস নির্বাচন করুন।',
             vehicleType: 'গাড়ির ধরন নির্বাচন করুন।',
             date: 'পছন্দের তারিখ নির্বাচন করুন।',
             slot: 'সময় নির্বাচন করুন।',
@@ -384,6 +391,11 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
         viewServices: 'View all services',
         successVehicle: 'Vehicle type',
         fixErrors: 'Please fix the highlighted fields and try again.',
+        servicesHint:
+            'You can select more than one service — all of them will be included in this booking.',
+        incompatibleService:
+            'This service is not available for the same vehicle type as your current selection. Remove another service and try again.',
+        totalLabel: 'Estimated total',
         formTitle: 'Book a service',
         formText:
             'Share a few details and our team will call you to confirm your slot.',
@@ -395,8 +407,8 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
                 placeholder: 'e.g. Toyota Corolla 2018',
             },
             service: {
-                label: 'Which service do you need?',
-                placeholder: 'Select a service',
+                label: 'Which services do you need?',
+                placeholder: 'Select one or more services',
                 other: 'Something else / not sure yet',
             },
             date: { label: 'Preferred date' },
@@ -422,7 +434,7 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
             name: 'Please enter your name.',
             phone: 'Enter a valid mobile number (e.g. 017XXXXXXXX).',
             car: 'Enter your car model.',
-            service: 'Choose a service.',
+            service: 'Choose at least one service.',
             vehicleType: 'Choose a vehicle type.',
             date: 'Pick a preferred date.',
             slot: 'Pick a time slot.',

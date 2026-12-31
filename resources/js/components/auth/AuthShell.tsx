@@ -6,8 +6,14 @@ import { useLanguage } from '@/lib/i18n';
 import { authCopy } from '@/lib/authCopy';
 import { home } from '@/routes';
 
+export type AuthPage =
+    | 'login'
+    | 'register'
+    | 'forgotPassword'
+    | 'resetPassword';
+
 type AuthShellProps = {
-    current: 'login' | 'register';
+    current: AuthPage;
     children: ReactNode;
 };
 
@@ -15,6 +21,7 @@ export function AuthShell({ current, children }: AuthShellProps) {
     const { lang, copy } = useLanguage();
     const t = authCopy[lang];
     const panel = t.common.panel;
+    const breadcrumb = t[current].breadcrumb;
 
     return (
         <section className="relative overflow-hidden border-b border-line bg-mist/50 py-8 sm:py-12 lg:py-16">
@@ -40,7 +47,7 @@ export function AuthShell({ current, children }: AuthShellProps) {
                             aria-current="page"
                             className="font-medium text-ink"
                         >
-                            {t[current].breadcrumb}
+                            {breadcrumb}
                         </li>
                     </ol>
                 </nav>

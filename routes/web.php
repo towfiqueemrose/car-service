@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Admin\ContactSettingsController as AdminContactSettingsController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\JobCardApprovalController as AdminJobCardApprovalController;
 use App\Http\Controllers\Admin\JobCardController as AdminJobCardController;
 use App\Http\Controllers\Admin\PageSettingsController as AdminPageSettingsController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
@@ -16,7 +17,17 @@ use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\TaxonomyController as AdminTaxonomyController;
 use App\Http\Controllers\Admin\UploadController as AdminUploadController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\Client\ApprovalController as ClientApprovalController;
+use App\Http\Controllers\Client\BookingController as ClientBookingController;
+use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
+use App\Http\Controllers\Client\ProfileController as ClientProfileController;
+use App\Http\Controllers\Client\ServiceHistoryController as ClientServiceHistoryController;
+use App\Http\Controllers\Client\VehicleController as ClientVehicleController;
 use App\Http\Controllers\ClientEstimateController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
@@ -43,12 +54,61 @@ Route::post('/book-appointment', [BookingController::class, 'store'])->name('boo
 Route::get('/track-service', [TrackServiceController::class, 'index'])->name('trackService');
 Route::post('/track-service/lookup', [TrackServiceController::class, 'lookup'])->name('trackService.lookup');
 Route::get('/track-service/{jobCardId}/{verification?}', [TrackServiceController::class, 'legacy'])->name('trackService.job');
-Route::inertia('/login', 'login')->name('login');
-Route::inertia('/register', 'register')->name('register');
 Route::inertia('/privacy-policy', 'privacy-policy')->name('privacy');
 Route::inertia('/terms-and-conditions', 'terms-and-conditions')->name('terms');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:6,1');
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:5,1');
+    Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('password.email');
+    Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('password.store');
+});
+
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('logout');
+
 Route::get('/client/estimates/{id}', [ClientEstimateController::class, 'show'])
     ->name('client.estimates.show');
+
+Route::middleware('auth')->prefix('client')->name('client.')->group(function () {
+    Route::get('/', [ClientDashboardController::class, 'index'])->name('dashboard');
+    Route::get('bookings', [ClientBookingController::class, 'index'])->name('bookings.index');
+    Route::get('bookings/create', [ClientBookingController::class, 'create'])->name('bookings.create');
+    Route::post('bookings', [ClientBookingController::class, 'store'])->name('bookings.store');
+    Route::get('bookings/{booking}', [ClientBookingController::class, 'show'])
+        ->whereNumber('booking')
+        ->name('bookings.show');
+    Route::get('vehicles', [ClientVehicleController::class, 'index'])->name('vehicles.index');
+    Route::post('vehicles', [ClientVehicleController::class, 'store'])->name('vehicles.store');
+    Route::put('vehicles/{vehicle}', [ClientVehicleController::class, 'update'])
+        ->whereNumber('vehicle')
+        ->name('vehicles.update');
+    Route::delete('vehicles/{vehicle}', [ClientVehicleController::class, 'destroy'])
+        ->whereNumber('vehicle')
+        ->name('vehicles.destroy');
+    Route::get('services', [ClientServiceHistoryController::class, 'index'])->name('services.index');
+    Route::get('services/{jobCard}', [ClientServiceHistoryController::class, 'show'])
+        ->whereNumber('jobCard')
+        ->name('services.show');
+    Route::post('approvals/{approvalRequest}/approve', [ClientApprovalController::class, 'approve'])
+        ->name('approvals.approve');
+    Route::post('approvals/{approvalRequest}/reject', [ClientApprovalController::class, 'reject'])
+        ->name('approvals.reject');
+    Route::get('profile', [ClientProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('profile', [ClientProfileController::class, 'update'])->name('profile.update');
+    Route::put('profile/password', [ClientProfileController::class, 'updatePassword'])->name('profile.password');
+});
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [AdminAuthController::class, 'showLogin'])->name('login');
@@ -104,6 +164,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('job-cards/{jobCard}/edit', [AdminJobCardController::class, 'edit'])->middleware('permission:job-cards.update')->name('job-cards.edit');
         Route::put('job-cards/{jobCard}', [AdminJobCardController::class, 'update'])->middleware('permission:job-cards.update')->name('job-cards.update');
         Route::delete('job-cards/{jobCard}', [AdminJobCardController::class, 'destroy'])->middleware('permission:job-cards.delete')->name('job-cards.destroy');
+        Route::post('job-cards/{jobCard}/approval-requests', [AdminJobCardApprovalController::class, 'store'])
+            ->middleware('permission:job-cards.update')
+            ->name('job-cards.approval-requests.store');
+        Route::post('approval-requests/{approvalRequest}/cancel', [AdminJobCardApprovalController::class, 'cancel'])
+            ->middleware('permission:job-cards.update')
+            ->name('approval-requests.cancel');
+        Route::post('approval-requests/{approvalRequest}/approve', [AdminJobCardApprovalController::class, 'approveByPhone'])
+            ->middleware('permission:job-cards.update')
+            ->name('approval-requests.approve');
 
         // Catalog setup (categories & brands)
         Route::get('taxonomy', [AdminTaxonomyController::class, 'index'])->middleware('permission:taxonomy.view')->name('taxonomy');

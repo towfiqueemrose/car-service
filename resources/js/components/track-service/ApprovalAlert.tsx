@@ -1,9 +1,11 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { AlertIcon, ArrowRightIcon } from '@/components/icons';
+import type { ClientUser } from '@/lib/clientTypes';
 import { useLanguage } from '@/lib/i18n';
 import { trackServiceCopy } from '@/lib/trackServiceCopy';
 import type { PublicJob } from '@/lib/trackService';
-import { show as estimateShow } from '@/routes/client/estimates';
+import { login } from '@/routes';
+import { dashboard as clientDashboard } from '@/routes/client';
 
 type ApprovalAlertProps = {
     job: PublicJob;
@@ -12,8 +14,12 @@ type ApprovalAlertProps = {
 export function ApprovalAlert({ job }: ApprovalAlertProps) {
     const { lang } = useLanguage();
     const t = trackServiceCopy[lang].approval;
+    const { props } = usePage<{
+        auth?: { user?: ClientUser | null };
+    }>();
+    const user = props.auth?.user ?? null;
 
-    if (job.status !== 'waiting_approval' || !job.estimateId) {
+    if (!job.pendingApproval) {
         return null;
     }
 
@@ -41,10 +47,10 @@ export function ApprovalAlert({ job }: ApprovalAlertProps) {
             </div>
 
             <Link
-                href={estimateShow(job.estimateId)}
+                href={user ? clientDashboard() : login()}
                 className="inline-flex shrink-0 items-center justify-center gap-2 bg-amber-500 px-5 py-3 text-sm font-semibold text-amber-950 transition-colors hover:bg-amber-400"
             >
-                {t.cta}
+                {user ? t.ctaAuthenticated : t.cta}
                 <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
             </Link>
         </section>

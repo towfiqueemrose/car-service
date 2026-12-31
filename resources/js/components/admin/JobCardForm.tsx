@@ -289,10 +289,7 @@ export function JobCardForm({
         ]);
     };
 
-    const updateService = (
-        index: number,
-        service: JobCardServiceFormLine,
-    ) => {
+    const updateService = (index: number, service: JobCardServiceFormLine) => {
         setData(
             'services',
             data.services.map((item, i) => (i === index ? service : item)),
@@ -425,9 +422,7 @@ export function JobCardForm({
                 {
                     serviceId: String(created.id),
                     name: { ...created.title },
-                    price: String(
-                        servicePriceFor(created, bookingVehicleType),
-                    ),
+                    price: String(servicePriceFor(created, bookingVehicleType)),
                     vehicleType: bookingVehicleType ?? '',
                 },
             ]);
@@ -701,9 +696,7 @@ export function JobCardForm({
                                             errorOf(
                                                 `services.${index}.serviceId`,
                                             ) ??
-                                            errorOf(
-                                                `services.${index}.name`,
-                                            )
+                                            errorOf(`services.${index}.name`)
                                         }
                                     >
                                         <select
@@ -719,20 +712,40 @@ export function JobCardForm({
                                             <option value="">
                                                 Select service
                                             </option>
-                                            {availableServices.map(
-                                                (option) => (
+                                            {availableServices.map((option) => {
+                                                const selectedElsewhere =
+                                                    data.services.some(
+                                                        (
+                                                            otherService,
+                                                            otherIndex,
+                                                        ) =>
+                                                            otherIndex !==
+                                                                index &&
+                                                            otherService.serviceId ===
+                                                                String(
+                                                                    option.id,
+                                                                ),
+                                                    );
+
+                                                return (
                                                     <option
                                                         key={option.id}
                                                         value={String(
                                                             option.id,
                                                         )}
+                                                        disabled={
+                                                            selectedElsewhere
+                                                        }
                                                     >
                                                         {serviceOptionLabel(
                                                             option,
                                                         )}
+                                                        {selectedElsewhere
+                                                            ? ' (already selected)'
+                                                            : ''}
                                                     </option>
-                                                ),
-                                            )}
+                                                );
+                                            })}
                                             <option value="__create_new__">
                                                 + Create new service…
                                             </option>
@@ -766,9 +779,7 @@ export function JobCardForm({
                                     </Field>
                                     <button
                                         type="button"
-                                        onClick={() =>
-                                            removeService(index)
-                                        }
+                                        onClick={() => removeService(index)}
                                         className="h-10 cursor-pointer text-sm font-semibold text-red-600 hover:text-red-800"
                                     >
                                         Remove

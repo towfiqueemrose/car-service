@@ -35,6 +35,8 @@ type BookingRow = {
     vehicleType: string;
     serviceSlug: string | null;
     serviceTitle: Localized | null;
+    services: { slug: string | null; name: Localized; price: number }[];
+    totalPrice: number;
     preferredDate: string | null;
     slot: string;
     status: string;
@@ -50,6 +52,21 @@ type Props = {
 function BookingsIndex({ bookings, filters, statuses }: Props) {
     const [values, setValues] = useState(filters);
     const { can } = useAdminPermissions();
+    const serviceNames = (booking: BookingRow): string => {
+        const names = booking.services
+            .map((line) => line.name.en?.trim() || line.name.bn?.trim() || '')
+            .filter((name) => name !== '');
+
+        if (names.length > 0) {
+            return names.join(' · ');
+        }
+
+        return (
+            booking.serviceTitle?.en ??
+            booking.serviceSlug ??
+            'No service selected'
+        );
+    };
 
     const bookingActions = (booking: BookingRow): ActionMenuItem[] => {
         const items: ActionMenuItem[] = [];
@@ -219,10 +236,16 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
                                                 {booking.car}
                                             </p>
                                             <p className="mt-0.5 text-sm text-muted">
-                                                {booking.serviceTitle?.en ??
-                                                    booking.serviceSlug ??
-                                                    'No service selected'}
+                                                {serviceNames(booking)}
                                             </p>
+                                            {booking.totalPrice > 0 ? (
+                                                <p className="mt-0.5 text-xs font-semibold text-ink tabular-nums">
+                                                    ৳
+                                                    {booking.totalPrice.toLocaleString(
+                                                        'en-US',
+                                                    )}
+                                                </p>
+                                            ) : null}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-muted">
                                             <p className="font-semibold text-ink">
@@ -315,10 +338,16 @@ function BookingsIndex({ bookings, filters, statuses }: Props) {
                                             {booking.car}
                                         </dd>
                                         <dd className="text-muted">
-                                            {booking.serviceTitle?.en ??
-                                                booking.serviceSlug ??
-                                                'No service selected'}
+                                            {serviceNames(booking)}
                                         </dd>
+                                        {booking.totalPrice > 0 ? (
+                                            <dd className="font-semibold text-ink tabular-nums">
+                                                ৳
+                                                {booking.totalPrice.toLocaleString(
+                                                    'en-US',
+                                                )}
+                                            </dd>
+                                        ) : null}
                                     </div>
                                     <div className="col-span-2">
                                         <dt className="text-muted">Schedule</dt>

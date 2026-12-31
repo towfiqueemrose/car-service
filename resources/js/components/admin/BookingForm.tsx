@@ -8,6 +8,12 @@ import {
     inputClass,
 } from '@/components/admin/AdminUi';
 import type { Localized } from '@/lib/adminTypes';
+import {
+    servicePriceForVehicle,
+    toggleServiceSelection,
+    vehicleRowsForServices,
+} from '@/lib/bookingServices';
+import type { ServiceSummary } from '@/lib/serviceTypes';
 
 export type AdminBooking = {
     id?: number;
@@ -18,6 +24,7 @@ export type AdminBooking = {
     car: string;
     vehicleType: string;
     serviceSlug: string | null;
+    serviceSlugs?: string[];
     preferredDate: string | null;
     slot: string;
     notes: string | null;
@@ -36,7 +43,7 @@ type BookingFormData = {
     email: string;
     car: string;
     vehicleType: string;
-    serviceSlug: string;
+    services: string[];
     preferredDate: string;
     slot: string;
     notes: string;
@@ -62,7 +69,7 @@ export function BookingForm({
     cancelUrl,
 }: {
     booking: AdminBooking | null;
-    services: { slug: string; title: Localized }[];
+    services: ServiceSummary[];
     statuses: string[];
     vehicleTypes: VehicleTypeOption[];
     storeUrl: string;
@@ -75,7 +82,12 @@ export function BookingForm({
         email: booking?.email ?? '',
         car: booking?.car ?? '',
         vehicleType: booking?.vehicleType ?? vehicleTypes[0]?.id ?? 'sedan',
-        serviceSlug: booking?.serviceSlug ?? '',
+        services:
+            booking?.serviceSlugs && booking.serviceSlugs.length > 0
+                ? booking.serviceSlugs
+                : booking?.serviceSlug
+                  ? [booking.serviceSlug]
+                  : [],
         preferredDate: booking?.preferredDate ?? '',
         slot: booking?.slot ?? '',
         notes: booking?.notes ?? '',
@@ -83,11 +95,23 @@ export function BookingForm({
         adminNotes: booking?.adminNotes ?? '',
     });
     const { data, setData } = form;
+    const serviceErrors = form.errors as Record<string, string | undefined>;
+    const availableVehicleRows = vehicleRowsForServices(
+        services,
+        data.services,
+    );
+    const baseVehicleOptions: VehicleTypeOption[] =
+        availableVehicleRows.length > 0
+            ? availableVehicleRows.map((row) => ({
+                  id: row.id,
+                  label: row.label,
+              }))
+            : vehicleTypes;
     const vehicleOptions: VehicleTypeOption[] =
         data.vehicleType &&
-        !vehicleTypes.some((option) => option.id === data.vehicleType)
+        !baseVehicleOptions.some((option) => option.id === data.vehicleType)
             ? [
-                  ...vehicleTypes,
+                  ...baseVehicleOptions,
                   {
                       id: data.vehicleType,
                       label: {
@@ -96,7 +120,21 @@ export function BookingForm({
                       },
                   },
               ]
-            : vehicleTypes;
+            : baseVehicleOptions;
+    const toggleService = (slug: string) => {
+        const result = toggleServiceSelection(
+            services,
+            data.services,
+            slug,
+            data.vehicleType,
+        );
+
+        setData({
+            ...data,
+            services: result.slugs,
+            vehicleType: result.vehicleType,
+        });
+    };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -207,25 +245,64 @@ export function BookingForm({
                 </div>
                 <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
                     <Field
-                        label="Service"
-                        htmlFor="booking-service"
-                        error={form.errors.serviceSlug}
+                        label="Services"
+                        htmlFor="booking-services"
+                        required
+                        error={serviceErrors.services}
+                        className="md:col-span-2 xl:col-span-3"
                     >
-                        <select
-                            id="booking-service"
-                            value={data.serviceSlug}
-                            onChange={(e) =>
-                                setData('serviceSlug', e.target.value)
-                            }
-                            className={inputClass}
+                        <p className="mb-2 text-xs text-muted">
+                            Select one or more services for this booking.
+                        </p>
+                        <div
+                            id="booking-services"
+                            tabIndex={-1}
+                            className="grid gap-2 md:grid-cols-2 xl:grid-cols-3"
                         >
-                            <option value="">Not selected</option>
-                            {services.map((service) => (
-                                <option key={service.slug} value={service.slug}>
-                                    {service.title.en}
-                                </option>
-                            ))}
-                        </select>
+                            {services.map((service) => {
+                                const checked = data.services.includes(
+                                    service.slug,
+                                );
+
+                                return (
+                                    <label
+                                        key={service.slug}
+                                        className={`flex items-start gap-3 border p-3 transition-colors ${
+                                            checked
+                                                ? 'cursor-pointer border-brand bg-brand-soft/50'
+                                                : 'cursor-pointer border-line bg-white hover:border-brand/60'
+                                        }`}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            name="services"
+                                            value={service.slug}
+                                            checked={checked}
+                                            onChange={() =>
+                                                toggleService(service.slug)
+                                            }
+                                            className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-sm font-semibold text-ink">
+                                                {service.title.en}
+                                            </span>
+                                            <span className="mt-1 block text-xs text-muted">
+                                                {service.category.en} ·{' '}
+                                                {service.estimatedTime.en}
+                                            </span>
+                                            <span className="mt-1 block text-sm font-semibold text-ink tabular-nums">
+                                                ৳
+                                                {servicePriceForVehicle(
+                                                    service,
+                                                    data.vehicleType,
+                                                ).toLocaleString('en-US')}
+                                            </span>
+                                        </span>
+                                    </label>
+                                );
+                            })}
+                        </div>
                     </Field>
                     <Field
                         label="Preferred date"

@@ -19,6 +19,11 @@ import {
 } from '@/components/icons';
 import { useReveal } from '@/hooks/useReveal';
 import { SiteLayout } from '@/layouts/SiteLayout';
+import {
+    servicePriceForVehicle,
+    toggleServiceSelection,
+    vehicleRowsForServices,
+} from '@/lib/bookingServices';
 import { formatTaka } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { bookingCopy, serviceDetailCopy } from '@/lib/serviceDetailCopy';
@@ -33,14 +38,20 @@ import { store as bookingStore } from '@/routes/booking';
 type BookingPageProps = {
     services: ServiceSummary[];
     selectedService: string;
+    selectedServices: string[];
     selectedVehicle: VehicleId;
+    prefill?: {
+        name: string;
+        phone: string;
+        car: string;
+    };
 };
 
 type FormValues = {
     name: string;
     phone: string;
     car: string;
-    service: string;
+    services: string[];
     vehicleType: VehicleId;
     date: string;
     slot: string;
@@ -51,7 +62,7 @@ type BookingField =
     | 'name'
     | 'phone'
     | 'car'
-    | 'service'
+    | 'services'
     | 'vehicleType'
     | 'date'
     | 'slot'
@@ -63,7 +74,7 @@ const BOOKING_FIELD_ORDER: BookingField[] = [
     'name',
     'phone',
     'car',
-    'service',
+    'services',
     'vehicleType',
     'date',
     'slot',
@@ -71,6 +82,10 @@ const BOOKING_FIELD_ORDER: BookingField[] = [
 ];
 
 function bookingFieldId(field: BookingField): string {
+    if (field === 'services') {
+        return 'booking-services';
+    }
+
     return field === 'vehicleType' ? 'booking-vehicle' : `booking-${field}`;
 }
 
@@ -106,7 +121,9 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 function Booking({
     services,
     selectedService,
+    selectedServices,
     selectedVehicle,
+    prefill,
 }: BookingPageProps) {
     const { lang, copy } = useLanguage();
     const scopeRef = useReveal<HTMLDivElement>();
@@ -115,17 +132,15 @@ function Booking({
     const emailText = copy.contactPage.emailText;
     const fields = t.fields;
 
-    const initialService = services.some(
-        (service) => service.slug === selectedService,
-    )
-        ? selectedService
-        : '';
+    const initialServices = (
+        selectedServices.length > 0 ? selectedServices : [selectedService]
+    ).filter((slug) => services.some((service) => service.slug === slug));
 
     const [values, setValues] = useState<FormValues>(() => ({
-        name: '',
-        phone: '',
-        car: '',
-        service: initialService,
+        name: prefill?.name ?? '',
+        phone: prefill?.phone ?? '',
+        car: prefill?.car ?? '',
+        services: initialServices,
         vehicleType: selectedVehicle,
         date: '',
         slot: '',
@@ -162,28 +177,26 @@ function Booking({
             });
         };
 
-    const handleServiceChange = (event: ChangeEvent<HTMLSelectElement>) => {
-        const serviceSlug = event.target.value;
-        const nextService = services.find(
-            (service) => service.slug === serviceSlug,
+    const handleServiceToggle = (slug: string) => {
+        const result = toggleServiceSelection(
+            services,
+            values.services,
+            slug,
+            values.vehicleType,
         );
-        const rows = nextService?.pricingByVehicle ?? [];
-        const nextVehicle = rows.some((row) => row.id === values.vehicleType)
-            ? values.vehicleType
-            : (rows[0]?.id ?? values.vehicleType);
 
         setValues((current) => ({
             ...current,
-            service: serviceSlug,
-            vehicleType: nextVehicle,
+            services: result.slugs,
+            vehicleType: result.vehicleType,
         }));
         setErrors((current) => {
-            if (!current.service) {
+            if (!current.services) {
                 return current;
             }
 
             const next = { ...current };
-            delete next.service;
+            delete next.services;
 
             return next;
         });
@@ -204,8 +217,8 @@ function Booking({
             next.car = t.errors.car;
         }
 
-        if (!data.service) {
-            next.service = t.errors.service;
+        if (data.services.length === 0) {
+            next.services = t.errors.service;
         }
 
         if (!data.vehicleType) {
@@ -269,7 +282,7 @@ function Booking({
                 name: values.name.trim(),
                 phone: values.phone,
                 car: values.car.trim(),
-                service: values.service,
+                services: values.services,
                 vehicleType: values.vehicleType,
                 date: values.date,
                 slot: values.slot,
@@ -289,6 +302,7 @@ function Booking({
                                     phone?: string;
                                     car?: string;
                                     service?: string;
+                                    services?: { slug?: string | null }[];
                                     vehicleType?: VehicleId;
                                     date?: string;
                                     slot?: string;
@@ -299,11 +313,26 @@ function Booking({
                     ).flash?.booking;
 
                     if (flash?.reference) {
+                        const serverServices = Array.isArray(flash.services)
+                            ? flash.services
+                                  .map((item) => item.slug)
+                                  .filter(
+                                      (slug): slug is string =>
+                                          typeof slug === 'string' &&
+                                          slug !== '',
+                                  )
+                            : [];
+
                         setSubmitted({
                             name: flash.name ?? values.name.trim(),
                             phone: flash.phone ?? values.phone,
                             car: flash.car ?? values.car.trim(),
-                            service: flash.service ?? values.service,
+                            services:
+                                serverServices.length > 0
+                                    ? serverServices
+                                    : flash.service
+                                      ? [flash.service]
+                                      : values.services,
                             vehicleType:
                                 flash.vehicleType ?? values.vehicleType,
                             date: flash.date ?? values.date,
@@ -315,7 +344,20 @@ function Booking({
                     }
                 },
                 onError: (serverErrors) => {
-                    const fieldErrors = serverErrors as FormErrors;
+                    const raw = serverErrors as Record<string, string>;
+                    const fieldErrors: FormErrors = {
+                        ...(raw as FormErrors),
+                    };
+                    const servicesError =
+                        raw.services ??
+                        raw.service ??
+                        Object.entries(raw).find(([key]) =>
+                            key.startsWith('services.'),
+                        )?.[1];
+
+                    if (servicesError) {
+                        fieldErrors.services = servicesError;
+                    }
 
                     setErrors(fieldErrors);
                     focusFirstInvalid(fieldErrors);
@@ -327,10 +369,10 @@ function Booking({
 
     const resetForm = () => {
         setValues({
-            name: '',
-            phone: '',
-            car: '',
-            service: initialService,
+            name: prefill?.name ?? '',
+            phone: prefill?.phone ?? '',
+            car: prefill?.car ?? '',
+            services: initialServices,
             vehicleType: selectedVehicle,
             date: '',
             slot: '',
@@ -354,18 +396,17 @@ function Booking({
         });
     };
 
-    const activeService =
-        services.find((service) => service.slug === values.service) ?? null;
-    const activeVehicleRow =
-        activeService?.pricingByVehicle.find(
-            (row) => row.id === values.vehicleType,
-        ) ?? null;
-    const activePrice = activeService
-        ? (activeVehicleRow?.price ?? activeService.priceFrom)
-        : null;
+    const activeServices = values.services
+        .map((slug) => services.find((service) => service.slug === slug))
+        .filter((service): service is ServiceSummary => Boolean(service));
+    const activeService = activeServices[0] ?? null;
+    const availableVehicleRows = vehicleRowsForServices(
+        services,
+        values.services,
+    );
     const vehicleOptions = (
-        activeService?.pricingByVehicle?.length
-            ? activeService.pricingByVehicle
+        availableVehicleRows.length > 0
+            ? availableVehicleRows
             : vehicleIds.map((id) => ({
                   id,
                   label: {
@@ -374,14 +415,36 @@ function Booking({
                   },
               }))
     ).map((row) => ({ id: row.id, label: row.label[lang] }));
+    const selectedVehicleRow =
+        availableVehicleRows.find((row) => row.id === values.vehicleType) ??
+        activeServices
+            .map((service) =>
+                service.pricingByVehicle.find(
+                    (row) => row.id === values.vehicleType,
+                ),
+            )
+            .find(Boolean);
+    const selectedVehicleLabel =
+        selectedVehicleRow?.label[lang] ??
+        detail.vehicleTypes[values.vehicleType] ??
+        values.vehicleType;
+    const totalPrice = activeServices.reduce(
+        (total, service) =>
+            total + servicePriceForVehicle(service, values.vehicleType),
+        0,
+    );
 
-    const submittedService = submitted
-        ? services.find((service) => service.slug === submitted.service)
-        : null;
+    const submittedServices = submitted
+        ? submitted.services
+              .map((slug) => services.find((service) => service.slug === slug))
+              .filter((service): service is ServiceSummary => Boolean(service))
+        : [];
+    const submittedVehicleRows = submitted
+        ? vehicleRowsForServices(services, submitted.services)
+        : [];
     const submittedVehicleLabel = submitted
-        ? (submittedService?.pricingByVehicle.find(
-              (row) => row.id === submitted.vehicleType,
-          )?.label[lang] ??
+        ? (submittedVehicleRows.find((row) => row.id === submitted.vehicleType)
+              ?.label[lang] ??
           detail.vehicleTypes[submitted.vehicleType] ??
           submitted.vehicleType)
         : '';
@@ -425,53 +488,59 @@ function Booking({
                                         />
                                     </figure>
                                     <p className="mt-5 text-muted overline">
-                                        {activeService.category[lang]}
+                                        {t.serviceLabel}
                                     </p>
-                                    <h2 className="headline mt-2 text-xl text-ink sm:text-2xl">
-                                        {activeService.title[lang]}
-                                    </h2>
+                                    <ul className="mt-3 divide-y divide-line border-y border-line">
+                                        {activeServices.map((service) => (
+                                            <li
+                                                key={service.slug}
+                                                className="flex items-start justify-between gap-3 py-3"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="text-sm font-semibold text-ink">
+                                                        {service.title[lang]}
+                                                    </p>
+                                                    <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted">
+                                                        <ClockIcon
+                                                            className="h-3.5 w-3.5 text-brand"
+                                                            aria-hidden="true"
+                                                        />
+                                                        {
+                                                            service
+                                                                .estimatedTime[
+                                                                lang
+                                                            ]
+                                                        }
+                                                    </p>
+                                                </div>
+                                                <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">
+                                                    {formatTaka(
+                                                        servicePriceForVehicle(
+                                                            service,
+                                                            values.vehicleType,
+                                                        ),
+                                                        lang,
+                                                    )}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
 
-                                    <dl className="mt-5 grid grid-cols-2 gap-5 border-y border-line py-4">
+                                    <dl className="mt-4 grid grid-cols-2 gap-5 border-b border-line pb-4">
                                         <div>
                                             <dt className="text-xs text-muted">
-                                                {t.priceLabel}
+                                                {t.totalLabel}
                                             </dt>
                                             <dd className="headline mt-1 text-2xl text-ink tabular-nums">
-                                                {formatTaka(
-                                                    activePrice ??
-                                                        activeService.priceFrom,
-                                                    lang,
-                                                )}
+                                                {formatTaka(totalPrice, lang)}
                                             </dd>
                                         </div>
                                         <div>
-                                            <dt className="text-xs text-muted">
-                                                {t.durationLabel}
-                                            </dt>
-                                            <dd className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-ink">
-                                                <ClockIcon
-                                                    className="h-4 w-4 text-brand"
-                                                    aria-hidden="true"
-                                                />
-                                                {
-                                                    activeService.estimatedTime[
-                                                        lang
-                                                    ]
-                                                }
-                                            </dd>
-                                        </div>
-                                        <div className="col-span-2">
                                             <dt className="text-xs text-muted">
                                                 {t.vehicleLabel}
                                             </dt>
                                             <dd className="mt-1.5 inline-flex border border-line bg-mist/60 px-3 py-1.5 text-sm font-medium text-ink">
-                                                {activeVehicleRow?.label[
-                                                    lang
-                                                ] ??
-                                                    detail.vehicleTypes[
-                                                        values.vehicleType
-                                                    ] ??
-                                                    values.vehicleType}
+                                                {selectedVehicleLabel}
                                             </dd>
                                         </div>
                                     </dl>
@@ -580,10 +649,15 @@ function Booking({
                                                 {t.successService}
                                             </dt>
                                             <dd className="mt-1 text-[15px] font-semibold text-ink">
-                                                {submittedService
-                                                    ? submittedService.title[
-                                                          lang
-                                                      ]
+                                                {submittedServices.length > 0
+                                                    ? submittedServices
+                                                          .map(
+                                                              (service) =>
+                                                                  service.title[
+                                                                      lang
+                                                                  ],
+                                                          )
+                                                          .join(' · ')
                                                     : fields.service.other}
                                             </dd>
                                         </div>
@@ -754,64 +828,103 @@ function Booking({
                                             />
                                         </div>
 
-                                        <div>
-                                            <label
-                                                htmlFor="booking-service"
-                                                className="field-label"
-                                            >
+                                        <fieldset
+                                            id="booking-services"
+                                            tabIndex={-1}
+                                            aria-invalid={Boolean(
+                                                errors.services,
+                                            )}
+                                            aria-describedby={
+                                                errors.services
+                                                    ? 'booking-services-error'
+                                                    : 'booking-services-hint'
+                                            }
+                                            className="sm:col-span-2"
+                                        >
+                                            <legend className="field-label">
                                                 {t.serviceLabel}
-                                            </label>
-                                            <div className="relative">
-                                                <select
-                                                    id="booking-service"
-                                                    name="service"
-                                                    value={values.service}
-                                                    onChange={
-                                                        handleServiceChange
-                                                    }
-                                                    aria-invalid={Boolean(
-                                                        errors.service,
-                                                    )}
-                                                    aria-describedby={
-                                                        errors.service
-                                                            ? 'booking-service-error'
-                                                            : undefined
-                                                    }
-                                                    className={`field appearance-none pr-10 ${
-                                                        values.service
-                                                            ? ''
-                                                            : 'text-muted/70'
-                                                    }`}
-                                                >
-                                                    <option value="" disabled>
-                                                        {
-                                                            fields.service
-                                                                .placeholder
-                                                        }
-                                                    </option>
-                                                    {services.map((service) => (
-                                                        <option
+                                            </legend>
+                                            <p
+                                                id="booking-services-hint"
+                                                className="mt-1 text-xs leading-relaxed text-muted"
+                                            >
+                                                {t.servicesHint}
+                                            </p>
+                                            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                                {services.map((service) => {
+                                                    const checked =
+                                                        values.services.includes(
+                                                            service.slug,
+                                                        );
+
+                                                    return (
+                                                        <label
                                                             key={service.slug}
-                                                            value={service.slug}
+                                                            className={`flex items-start gap-3 border p-3 transition-colors ${
+                                                                checked
+                                                                    ? 'cursor-pointer border-brand bg-brand-soft/50'
+                                                                    : 'cursor-pointer border-line bg-white hover:border-brand/60'
+                                                            }`}
                                                         >
-                                                            {
-                                                                service.title[
-                                                                    lang
-                                                                ]
-                                                            }
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                                <ChevronDownIcon
-                                                    className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-muted"
-                                                    aria-hidden="true"
-                                                />
+                                                            <input
+                                                                type="checkbox"
+                                                                name="services"
+                                                                value={
+                                                                    service.slug
+                                                                }
+                                                                checked={
+                                                                    checked
+                                                                }
+                                                                onChange={() =>
+                                                                    handleServiceToggle(
+                                                                        service.slug,
+                                                                    )
+                                                                }
+                                                                className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
+                                                            />
+                                                            <span className="min-w-0 flex-1">
+                                                                <span className="block text-sm font-semibold text-ink">
+                                                                    {
+                                                                        service
+                                                                            .title[
+                                                                            lang
+                                                                        ]
+                                                                    }
+                                                                </span>
+                                                                <span className="mt-1 block text-xs text-muted">
+                                                                    {
+                                                                        service
+                                                                            .category[
+                                                                            lang
+                                                                        ]
+                                                                    }{' '}
+                                                                    ·{' '}
+                                                                    {
+                                                                        service
+                                                                            .estimatedTime[
+                                                                            lang
+                                                                        ]
+                                                                    }
+                                                                </span>
+                                                                <span className="mt-1 block text-sm font-semibold text-ink tabular-nums">
+                                                                    {formatTaka(
+                                                                        servicePriceForVehicle(
+                                                                            service,
+                                                                            values.vehicleType,
+                                                                        ),
+                                                                        lang,
+                                                                    )}
+                                                                </span>
+                                                            </span>
+                                                        </label>
+                                                    );
+                                                })}
                                             </div>
                                             <FieldError
-                                                id="booking-service"
-                                                message={errors.service}
+                                                id="booking-services"
+                                                message={errors.services}
                                             />
-                                        </div>
+                                        </fieldset>
 
                                         <div>
                                             <label

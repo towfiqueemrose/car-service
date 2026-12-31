@@ -11,6 +11,7 @@ import {
     PinIcon,
     UserIcon,
 } from '@/components/icons';
+import type { ClientUser } from '@/lib/clientTypes';
 import { useLanguage } from '@/lib/i18n';
 import {
     about,
@@ -18,21 +19,28 @@ import {
     contact,
     home,
     login,
+    logout,
     services,
     trackService,
 } from '@/routes';
+import { dashboard as clientDashboard } from '@/routes/client';
 import { index as shopIndex } from '@/routes/shop';
 
 export function Navbar() {
     const { copy } = useLanguage();
-    const { url, props } = usePage<{ productsEnabled?: boolean }>();
+    const { url, props } = usePage<{
+        productsEnabled?: boolean;
+        auth?: { user?: ClientUser | null };
+    }>();
     const productsEnabled = props.productsEnabled !== false;
+    const user = props.auth?.user ?? null;
     const [open, setOpen] = useState(false);
 
     const pathname = (url.split('?')[0] || '/').replace(/\/+$/, '') || '/';
     const isActive = (match: string) =>
         pathname === match || pathname.startsWith(`${match}/`);
     const isAuthRoute = pathname === '/login' || pathname === '/register';
+    const isClientRoute = isActive('/client');
 
     const links = [
         { href: home(), match: '/', label: copy.nav.home },
@@ -89,19 +97,53 @@ export function Navbar() {
                         </span>
                     </div>
                     <div className="flex items-center gap-5">
-                        <Link
-                            href={login()}
-                            aria-current={isAuthRoute ? 'page' : undefined}
-                            className={`inline-flex items-center gap-2 font-medium transition-colors hover:text-brand ${
-                                isAuthRoute ? 'text-brand' : 'text-white/75'
-                            }`}
-                        >
-                            <UserIcon
-                                className="h-3.5 w-3.5 text-brand"
-                                aria-hidden="true"
-                            />
-                            {copy.nav.signIn}
-                        </Link>
+                        {user ? (
+                            <>
+                                <Link
+                                    href={clientDashboard()}
+                                    aria-current={
+                                        isClientRoute ? 'page' : undefined
+                                    }
+                                    className={`inline-flex items-center gap-2 font-medium transition-colors hover:text-brand ${
+                                        isClientRoute
+                                            ? 'text-brand'
+                                            : 'text-white/75'
+                                    }`}
+                                >
+                                    <UserIcon
+                                        className="h-3.5 w-3.5 text-brand"
+                                        aria-hidden="true"
+                                    />
+                                    {copy.nav.clientPanel}
+                                </Link>
+                                <span
+                                    className="h-3.5 w-px bg-white/15"
+                                    aria-hidden="true"
+                                />
+                                <Link
+                                    href={logout().url}
+                                    method="post"
+                                    as="button"
+                                    className="inline-flex cursor-pointer items-center gap-2 font-medium text-white/75 transition-colors hover:text-brand"
+                                >
+                                    {copy.nav.signOut}
+                                </Link>
+                            </>
+                        ) : (
+                            <Link
+                                href={login()}
+                                aria-current={isAuthRoute ? 'page' : undefined}
+                                className={`inline-flex items-center gap-2 font-medium transition-colors hover:text-brand ${
+                                    isAuthRoute ? 'text-brand' : 'text-white/75'
+                                }`}
+                            >
+                                <UserIcon
+                                    className="h-3.5 w-3.5 text-brand"
+                                    aria-hidden="true"
+                                />
+                                {copy.nav.signIn}
+                            </Link>
+                        )}
                         <span
                             className="h-3.5 w-px bg-white/15"
                             aria-hidden="true"
@@ -230,32 +272,74 @@ export function Navbar() {
                             {copy.nav.book}
                             <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                         </Link>
-                        <Link
-                            href={login()}
-                            onClick={() => setOpen(false)}
-                            aria-current={isAuthRoute ? 'page' : undefined}
-                            className={`flex h-11 w-full items-center justify-between border px-4 text-sm transition-colors ${
-                                isAuthRoute
-                                    ? 'border-brand bg-brand text-white'
-                                    : 'border-white/15 text-white hover:border-brand'
-                            }`}
-                        >
-                            <span className="inline-flex items-center gap-2">
-                                <UserIcon
-                                    className={`h-4 w-4 ${
-                                        isAuthRoute
-                                            ? 'text-white'
-                                            : 'text-brand'
+                        {user ? (
+                            <>
+                                <Link
+                                    href={clientDashboard()}
+                                    onClick={() => setOpen(false)}
+                                    aria-current={
+                                        isClientRoute ? 'page' : undefined
+                                    }
+                                    className={`flex h-11 w-full items-center justify-between border px-4 text-sm transition-colors ${
+                                        isClientRoute
+                                            ? 'border-brand bg-brand text-white'
+                                            : 'border-white/15 text-white hover:border-brand'
                                     }`}
+                                >
+                                    <span className="inline-flex items-center gap-2">
+                                        <UserIcon
+                                            className={`h-4 w-4 ${
+                                                isClientRoute
+                                                    ? 'text-white'
+                                                    : 'text-brand'
+                                            }`}
+                                            aria-hidden="true"
+                                        />
+                                        {copy.nav.clientPanel}
+                                    </span>
+                                    <ArrowRightIcon
+                                        className="h-4 w-4 opacity-50"
+                                        aria-hidden="true"
+                                    />
+                                </Link>
+                                <Link
+                                    href={logout().url}
+                                    method="post"
+                                    as="button"
+                                    onClick={() => setOpen(false)}
+                                    className="flex h-11 w-full cursor-pointer items-center justify-center border border-white/15 px-4 text-sm text-white transition-colors hover:border-brand"
+                                >
+                                    {copy.nav.signOut}
+                                </Link>
+                            </>
+                        ) : (
+                            <Link
+                                href={login()}
+                                onClick={() => setOpen(false)}
+                                aria-current={isAuthRoute ? 'page' : undefined}
+                                className={`flex h-11 w-full items-center justify-between border px-4 text-sm transition-colors ${
+                                    isAuthRoute
+                                        ? 'border-brand bg-brand text-white'
+                                        : 'border-white/15 text-white hover:border-brand'
+                                }`}
+                            >
+                                <span className="inline-flex items-center gap-2">
+                                    <UserIcon
+                                        className={`h-4 w-4 ${
+                                            isAuthRoute
+                                                ? 'text-white'
+                                                : 'text-brand'
+                                        }`}
+                                        aria-hidden="true"
+                                    />
+                                    {copy.nav.signIn}
+                                </span>
+                                <ArrowRightIcon
+                                    className="h-4 w-4 opacity-50"
                                     aria-hidden="true"
                                 />
-                                {copy.nav.signIn}
-                            </span>
-                            <ArrowRightIcon
-                                className="h-4 w-4 opacity-50"
-                                aria-hidden="true"
-                            />
-                        </Link>
+                            </Link>
+                        )}
                         <div className="flex items-center justify-between gap-3">
                             <a
                                 href={`tel:${copy.topbar.phoneHref}`}

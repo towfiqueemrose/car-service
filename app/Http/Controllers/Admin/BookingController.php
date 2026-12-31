@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\JobCard;
 use App\Models\Service;
 use App\Support\BdPhone;
+use App\Support\BookingCreator;
+use App\Support\BookingForm;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,9 +23,8 @@ class BookingController extends Controller
             'status' => (string) $request->query('status', ''),
         ];
 
-        $serviceTitles = Service::query()->pluck('title', 'slug');
-
         $bookings = Booking::query()
+            ->with(['service', 'serviceItems'])
             ->when($filters['q'] !== '', function ($query) use ($filters) {
                 $term = '%'.$filters['q'].'%';
                 $query->where(function ($inner) use ($term) {
@@ -39,10 +38,12 @@ class BookingController extends Controller
             ->latest()
             ->paginate(12)
             ->withQueryString()
-            ->through(fn (Booking $booking): array => [
-                ...$booking->toAdminArray(),
-                'serviceTitle' => $booking->service_slug ? $serviceTitles->get($booking->service_slug) : null,
-            ]);
+            ->through(function (Booking $booking): array {
+                $data = $booking->toAdminArray();
+                $data['serviceTitle'] = $data['services'][0]['name'] ?? null;
+
+                return $data;
+            });
 
         return Inertia::render('admin/bookings/index', [
             'bookings' => $bookings,
@@ -63,47 +64,56 @@ class BookingController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate($this->rules());
+        $data = $request->validate($this->rules($request));
+        $slugs = BookingForm::normalizeSlugs(
+            $data['services'] ?? null,
+            $data['serviceSlug'] ?? null,
+        );
 
-        DB::transaction(function () use ($data): void {
-            $booking = Booking::query()->create([
-                'reference' => Booking::nextReference(),
-                ...$this->attributes($data),
-            ]);
-
-            JobCard::createForBooking($booking);
-        });
+        BookingCreator::create([
+            'name' => $data['name'],
+            'phone' => $data['phone'],
+            'email' => $data['email'] ?? null,
+            'car' => $data['car'],
+            'vehicleType' => $data['vehicleType'],
+            'services' => $slugs,
+            'preferredDate' => $data['preferredDate'],
+            'slot' => $data['slot'],
+            'notes' => $data['notes'] ?? null,
+            'status' => $data['status'],
+            'adminNotes' => $data['adminNotes'] ?? null,
+        ]);
 
         return redirect()->route('admin.bookings.index')->with('success', 'Booking created successfully.');
     }
 
     public function show(Booking $booking): Response
     {
-        $service = $booking->service_slug
-            ? Service::query()->where('slug', $booking->service_slug)->first()
+        $booking->loadMissing(['service', 'serviceItems', 'jobCard']);
+        $admin = $booking->toAdminArray();
+        $firstSlug = $admin['services'][0]['slug'] ?? $booking->service_slug;
+        $service = $firstSlug
+            ? Service::query()->where('slug', $firstSlug)->first()
             : null;
 
         $vehicleLabel = null;
-        $vehiclePrice = null;
+        $pricingRows = $service instanceof Service
+            ? (array) ($service->toSummary()['pricingByVehicle'] ?? [])
+            : [];
 
-        foreach ($service?->pricing_by_vehicle ?? [] as $row) {
-            if (($row['id'] ?? null) === $booking->vehicle_type) {
+        foreach ($pricingRows as $row) {
+            if (is_array($row) && ($row['id'] ?? null) === $booking->vehicle_type) {
                 $vehicleLabel = $row['label'] ?? null;
-
-                if (isset($row['price']) && is_numeric($row['price'])) {
-                    $vehiclePrice = (int) $row['price'];
-                }
-
                 break;
             }
         }
 
         return Inertia::render('admin/bookings/show', [
             'booking' => [
-                ...$booking->toAdminArray(),
-                'serviceTitle' => $service?->title,
+                ...$admin,
+                'serviceTitle' => $admin['services'][0]['name'] ?? $service?->title,
                 'serviceEstimatedTime' => $service?->estimated_time,
-                'servicePrice' => $vehiclePrice ?? $service?->price_from,
+                'servicePrice' => $admin['totalPrice'],
                 'serviceBannerImage' => $service?->banner_image,
                 'vehicleLabel' => $vehicleLabel,
                 'jobCardId' => $booking->jobCard?->job_card_id,
@@ -150,12 +160,18 @@ class BookingController extends Controller
      */
     private function serviceOptions(): array
     {
-        return Service::query()
+        $options = [];
+
+        foreach (Service::query()
+            ->with('category')
+            ->where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get()
-            ->map(fn (Service $service): array => ['slug' => $service->slug, 'title' => $service->title])
-            ->all();
+            ->get() as $service) {
+            $options[] = $service->toSummary();
+        }
+
+        return $options;
     }
 
     /**
@@ -163,10 +179,17 @@ class BookingController extends Controller
      */
     private function vehicleTypeOptions(): array
     {
+        /** @var array<string, array<string, mixed>> $options */
         $options = [];
 
-        foreach (Service::query()->orderBy('sort_order')->orderBy('id')->get() as $service) {
-            foreach ($service->pricing_by_vehicle ?? [] as $row) {
+        foreach (Service::query()->with('category')->orderBy('sort_order')->orderBy('id')->get() as $service) {
+            $pricingRows = (array) ($service->toSummary()['pricingByVehicle'] ?? []);
+
+            foreach ($pricingRows as $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+
                 $id = $row['id'] ?? null;
 
                 if (! is_string($id) || $id === '' || isset($options[$id])) {
@@ -186,9 +209,15 @@ class BookingController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function rules(): array
+    private function rules(Request $request): array
     {
-        return [
+        $usesServiceList = $request->exists('services');
+        $slugs = BookingForm::normalizeSlugs(
+            $usesServiceList ? $request->input('services') : null,
+            $usesServiceList ? null : $request->input('serviceSlug'),
+        );
+
+        $rules = [
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'phone' => ['required', 'string', 'max:30', function (string $attribute, mixed $value, \Closure $fail) {
                 if (! BdPhone::isValid((string) $value)) {
@@ -197,34 +226,34 @@ class BookingController extends Controller
             }],
             'email' => ['nullable', 'email', 'max:190'],
             'car' => ['required', 'string', 'max:150'],
-            'vehicleType' => ['required', 'string', 'max:60'],
-            'serviceSlug' => ['nullable', 'string', Rule::exists('services', 'slug')],
+            'vehicleType' => ['required', 'string', 'max:60', function (string $attribute, mixed $value, \Closure $fail) use ($slugs) {
+                if ($slugs !== [] && ! in_array((string) $value, BookingForm::vehicleIdsForSlugs($slugs), true)) {
+                    $fail('The selected vehicle type is not available for all selected services.');
+                }
+            }],
             'preferredDate' => ['required', 'date_format:Y-m-d'],
             'slot' => ['required', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:1500'],
             'status' => ['required', Rule::in(Booking::STATUSES)],
             'adminNotes' => ['nullable', 'string', 'max:2000'],
         ];
-    }
 
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    private function attributes(array $data): array
-    {
-        return [
-            'name' => trim($data['name']),
-            'phone' => BdPhone::normalize($data['phone']),
-            'email' => $data['email'] ?? null,
-            'car' => trim($data['car']),
-            'vehicle_type' => $data['vehicleType'],
-            'service_slug' => $data['serviceSlug'] ?? null,
-            'preferred_date' => $data['preferredDate'],
-            'slot' => $data['slot'],
-            'notes' => $data['notes'] ?? null,
-            'status' => $data['status'],
-            'admin_notes' => $data['adminNotes'] ?? null,
-        ];
+        if ($usesServiceList) {
+            $rules['services'] = ['required', 'array', 'min:1'];
+            $rules['services.*'] = [
+                'required',
+                'string',
+                'distinct',
+                Rule::exists('services', 'slug')->where('is_active', true),
+            ];
+        } else {
+            $rules['serviceSlug'] = [
+                'required',
+                'string',
+                Rule::exists('services', 'slug')->where('is_active', true),
+            ];
+        }
+
+        return $rules;
     }
 }
