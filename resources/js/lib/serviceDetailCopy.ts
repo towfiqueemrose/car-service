@@ -32,16 +32,6 @@ export type ServiceDetailUiCopy = {
         warrantyNote: string;
     };
     faq: { eyebrow: string; title: string; subtitle: string };
-    reviews: {
-        eyebrow: string;
-        title: string;
-        subtitle: string;
-        outOf: string;
-        verified: string;
-        basedOn: string;
-        starsLabel: string;
-        empty: string;
-    };
     sidebar: {
         eyebrow: string;
         startingFrom: string;
@@ -175,16 +165,6 @@ export const serviceDetailCopy: Record<Lang, ServiceDetailUiCopy> = {
             title: 'এই সার্ভিস নিয়ে সাধারণ প্রশ্ন',
             subtitle: 'উত্তর না পেলে সরাসরি কল করুন—আমরা সাহায্য করব।',
         },
-        reviews: {
-            eyebrow: 'গ্রাহক রিভিউ',
-            title: 'যাঁরা এই সার্ভিস নিয়েছেন',
-            subtitle: 'যাচাই করা গ্রাহকদের বাস্তব অভিজ্ঞতা।',
-            outOf: '/৫',
-            verified: 'যাচাইকৃত',
-            basedOn: '{count}+ যাচাইকৃত রিভিউ',
-            starsLabel: '৫ এর মধ্যে {rating} রেটিং',
-            empty: 'এখনো কোনো রিভিউ নেই।',
-        },
         sidebar: {
             eyebrow: 'বুকিং সারসংক্ষেপ',
             startingFrom: 'শুরুর মূল্য',
@@ -270,16 +250,6 @@ export const serviceDetailCopy: Record<Lang, ServiceDetailUiCopy> = {
             eyebrow: 'FAQ',
             title: 'Common questions about this service',
             subtitle: 'Didn’t find your answer? Call us and we’ll help.',
-        },
-        reviews: {
-            eyebrow: 'Customer reviews',
-            title: 'What customers say',
-            subtitle: 'Real experiences from verified customers.',
-            outOf: '/5',
-            verified: 'Verified',
-            basedOn: '{count}+ verified reviews',
-            starsLabel: 'Rated {rating} out of 5',
-            empty: 'No reviews yet.',
         },
         sidebar: {
             eyebrow: 'Booking summary',

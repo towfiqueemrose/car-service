@@ -23,15 +23,12 @@ class Service extends Model
         'estimated_time',
         'warranty',
         'price_from',
-        'rating_average',
-        'rating_count',
         'included_items',
         'pricing_by_vehicle',
         'process_steps',
         'brands',
         'warranty_policy',
         'faqs',
-        'reviews',
         'related_slugs',
         'meta_title',
         'meta_description',
@@ -52,15 +49,12 @@ class Service extends Model
             'estimated_time' => 'array',
             'warranty' => 'array',
             'price_from' => 'integer',
-            'rating_average' => 'float',
-            'rating_count' => 'integer',
             'included_items' => 'array',
             'pricing_by_vehicle' => 'array',
             'process_steps' => 'array',
             'brands' => 'array',
             'warranty_policy' => 'array',
             'faqs' => 'array',
-            'reviews' => 'array',
             'related_slugs' => 'array',
             'meta_title' => 'array',
             'meta_description' => 'array',
@@ -173,27 +167,6 @@ class Service extends Model
     }
 
     /**
-     * @return list<array<string, mixed>>
-     */
-    private function resolveReviews(bool $fallback): array
-    {
-        return array_map(function (array $review) use ($fallback): array {
-            return [
-                'name' => $fallback
-                    ? Localized::pair($review['name'] ?? '')
-                    : Localized::raw($review['name'] ?? ''),
-                'car' => $fallback
-                    ? Localized::pair($review['car'] ?? '')
-                    : Localized::raw($review['car'] ?? ''),
-                'rating' => (int) ($review['rating'] ?? 0),
-                'comment' => $fallback
-                    ? Localized::pair($review['comment'] ?? '')
-                    : Localized::raw($review['comment'] ?? ''),
-            ];
-        }, $this->reviews ?? []);
-    }
-
-    /**
      * @return array<string, mixed>
      */
     public function toSummary(): array
@@ -229,19 +202,7 @@ class Service extends Model
                 fn (array $item): array => Localized::pair($item['title'] ?? ''),
                 $this->included_items ?? [],
             ),
-            'rating' => [
-                'average' => $this->rating_average,
-                'count' => $this->rating_count,
-            ],
         ];
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    public function toPublicReviews(): array
-    {
-        return $this->resolveReviews(true);
     }
 
     /**
@@ -259,17 +220,12 @@ class Service extends Model
             'estimatedTime' => Localized::pair($this->estimated_time),
             'warranty' => Localized::pair($this->warranty),
             'priceFrom' => $this->price_from,
-            'rating' => [
-                'average' => $this->rating_average,
-                'count' => $this->rating_count,
-            ],
             'includedItems' => $this->resolveIncludedItems(true),
             'pricingByVehicle' => $this->resolvePricingRows(true),
             'processSteps' => $this->resolveProcessSteps(true),
             'brands' => $this->brands ?? [],
             'warrantyPolicy' => $this->resolveWarrantyPolicy(true),
             'faqs' => $this->resolveFaqs(true),
-            'reviews' => $this->resolveReviews(true),
             'relatedSlugs' => $this->related_slugs ?? [],
             'metaTitle' => Localized::pair($this->meta_title),
             'metaDescription' => Localized::pair($this->meta_description),
@@ -309,15 +265,12 @@ class Service extends Model
             'estimatedTime' => Localized::raw($this->estimated_time),
             'warranty' => Localized::raw($this->warranty),
             'priceFrom' => $this->price_from,
-            'ratingAverage' => $this->rating_average,
-            'ratingCount' => $this->rating_count,
             'includedItems' => $this->resolveIncludedItems(false),
             'pricingByVehicle' => $this->resolvePricingRows(false),
             'processSteps' => $this->resolveProcessSteps(false),
             'brands' => $this->brands ?? [],
             'warrantyPolicy' => $this->resolveWarrantyPolicy(false),
             'faqs' => $this->resolveFaqs(false),
-            'reviews' => $this->resolveReviews(false),
             'relatedSlugs' => $this->related_slugs ?? [],
             'metaTitle' => Localized::raw($this->meta_title),
             'metaDescription' => Localized::raw($this->meta_description),
@@ -342,6 +295,52 @@ class Service extends Model
             'bannerImage' => $this->banner_image,
             'isActive' => $this->is_active,
             'sortOrder' => $this->sort_order,
+        ];
+    }
+
+    public function priceForVehicleType(?string $vehicleType): int
+    {
+        if ($vehicleType !== null && $vehicleType !== '') {
+            foreach ($this->pricing_by_vehicle ?? [] as $row) {
+                if (
+                    is_array($row)
+                    && (string) ($row['id'] ?? '') === $vehicleType
+                    && isset($row['price'])
+                    && is_numeric($row['price'])
+                ) {
+                    return (int) $row['price'];
+                }
+            }
+        }
+
+        return (int) $this->price_from;
+    }
+
+    /**
+     * @return array{id: int, slug: string, title: array{bn: string, en: string}, priceFrom: int, prices: array<string, int>}
+     */
+    public function toAdminOption(): array
+    {
+        $prices = [];
+
+        foreach ($this->pricing_by_vehicle ?? [] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $id = (string) ($row['id'] ?? '');
+
+            if ($id !== '' && isset($row['price']) && is_numeric($row['price'])) {
+                $prices[$id] = (int) $row['price'];
+            }
+        }
+
+        return [
+            'id' => $this->id,
+            'slug' => $this->slug,
+            'title' => Localized::raw($this->title),
+            'priceFrom' => (int) $this->price_from,
+            'prices' => $prices,
         ];
     }
 }

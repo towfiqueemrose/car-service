@@ -191,19 +191,6 @@ final class ServiceCatalog
     }
 
     /**
-     * @return array{name: array{bn: string, en: string}, car: array{bn: string, en: string}, rating: int, comment: array{bn: string, en: string}}
-     */
-    private static function review(string $bnName, string $enName, string $car, int $rating, string $bnComment, string $enComment): array
-    {
-        return [
-            'name' => self::loc($bnName, $enName),
-            'car' => self::loc($car, $car),
-            'rating' => $rating,
-            'comment' => self::loc($bnComment, $enComment),
-        ];
-    }
-
-    /**
      * @return array<string, array<string, mixed>>
      */
     private static function build(): array
@@ -228,7 +215,6 @@ final class ServiceCatalog
             'estimatedTime' => self::loc('৪৫–৬০ মিনিট', '45–60 Mins'),
             'warranty' => $warranty,
             'priceFrom' => 3900,
-            'rating' => ['average' => 4.8, 'count' => 126],
             'includedItems' => [
                 self::item('ইঞ্জিন অয়েল ড্রেন ও ফ্লাশ', 'Engine oil drain & flush', 'পুরোনো অয়েল সম্পূর্ণ বের করে ফ্লাশ করা হয়, যাতে নতুন অয়েল বিশুদ্ধ থাকে।', 'Old oil is fully drained and flushed so the fresh fill stays clean.'),
                 self::item('মডেল অনুযায়ী ফুল সিন্থেটিক অয়েল রিফিল', 'Full synthetic refill matched to model', 'নির্মাতার নির্দেশিত গ্রেড (0W-20, 5W-30, 5W-40) ব্যবহার করা হয়।', 'We use the manufacturer-recommended grade (0W-20, 5W-30, 5W-40).'),
@@ -273,32 +259,6 @@ final class ServiceCatalog
                     'Approved full synthetic brands such as Mobil 1, Shell Helix and Castrol EDGE — tell us your preference when booking.',
                 ),
             ],
-            'reviews' => [
-                self::review(
-                    'ফারহান রহমান',
-                    'Farhan Rahman',
-                    'Toyota Corolla 2018',
-                    5,
-                    'অয়েল চেঞ্জের পাশাপাশি ১৫ পয়েন্ট চেকের রিপোর্ট দিয়েছেন—ব্যাটারি আর ব্রেক প্যাডের অবস্থাও আগে থেকে জানিয়ে রেখেছেন।',
-                    'Along with the oil change they gave me the 15-point report and flagged the battery and brake pads early.',
-                ),
-                self::review(
-                    'সাদিয়া আফরিন',
-                    'Sadia Afrin',
-                    'Honda Civic 2019',
-                    5,
-                    'ফুল সিন্থেটিক অয়েলের দাম আর বিলে কোনো পার্থক্য ছিল না। কাজ শেষে ইঞ্জিনের শব্দও অনেক স্মুথ।',
-                    'The final bill matched the quoted price for full synthetic oil, and the engine sounds much smoother now.',
-                ),
-                self::review(
-                    'তানজিলা করিম',
-                    'Tanzila Karim',
-                    'Toyota Premio 2016',
-                    4,
-                    'সার্ভিস ভালো, একটু ভিড় ছিল বলে অপেক্ষা করতে হয়েছে। তবে কাজের মান আর ব্যবহার দুটোই ভালো লেগেছে।',
-                    'Good service overall — I had to wait a little because it was busy, but the work quality and staff were great.',
-                ),
-            ],
             'relatedSlugs' => ['engine-diagnostics-repair', 'timing-belt-transmission', 'car-wash-detailing'],
             'metaTitle' => self::loc(
                 'ফুল সিন্থেটিক ইঞ্জিন অয়েল চেঞ্জের দাম ও সার্ভিস',
@@ -326,7 +286,6 @@ final class ServiceCatalog
             'estimatedTime' => self::loc('৩০–৯০ মিনিট', '30–90 Mins'),
             'warranty' => $warranty,
             'priceFrom' => 1200,
-            'rating' => ['average' => 4.7, 'count' => 98],
             'includedItems' => [
                 self::item('OBD-II কম্পিউটারাইজড স্ক্যান', 'Computerised OBD-II scan', 'সব ইঞ্জিন, ট্রান্সমিশন ও ABS কোড পড়ে ক্রমানুসারে সাজানো হয়।', 'Engine, transmission and ABS codes are read and listed in order.'),
                 self::item('লাইভ ডেটা ও সেন্সর রিডিং বিশ্লেষণ', 'Live data & sensor reading analysis', 'MAF, O2 সেন্সর, ফুয়েল ট্রিম ও কুল্যান্ট টেম্পারেচার রিয়েল টাইমে দেখা হয়।', 'MAF, O2 sensor, fuel trim and coolant temperature checked in real time.'),
@@ -365,24 +324,6 @@ final class ServiceCatalog
                     'If the light is steady, drive gently to us; if it flashes or another red warning appears, stop and call us.',
                 ),
             ],
-            'reviews' => [
-                self::review(
-                    'ফুয়াদ হোসেন',
-                    'Fuad Hossain',
-                    'Toyota Allion 2015',
-                    5,
-                    'দুই জায়গায় স্ক্যান করেও সমস্যা ধরতে পারেনি। এখানে লাইভ ডেটা দেখিয়ে কয়েলের দুর্বলতা বুঝিয়ে দিলেন—আগে ধারণাই ছিল না।',
-                    'Two other places scanned it without luck. Here they showed me live data, pointed to a weak coil and explained it clearly.',
-                ),
-                self::review(
-                    'নাফিসা আক্তার',
-                    'Nafisa Akter',
-                    'Honda Vezel 2017',
-                    4,
-                    'রিপোর্টটা খুব গোছানো ছিল, কোন সেন্সর কেন বদলাতে হবে তা সহজ ভাষায় বুঝিয়েছেন।',
-                    'The report was well organised and they explained in plain language which sensor needed replacing and why.',
-                ),
-            ],
             'relatedSlugs' => ['full-synthetic-engine-oil-change', 'timing-belt-transmission', 'brake-suspension-service'],
             'metaTitle' => self::loc(
                 'ইঞ্জিন ডায়াগনস্টিকস ও চেক-ইঞ্জিন লাইট পরীক্ষা',
@@ -410,7 +351,6 @@ final class ServiceCatalog
             'estimatedTime' => self::loc('১–২ ঘণ্টা', '1–2 Hours'),
             'warranty' => $warranty,
             'priceFrom' => 2000,
-            'rating' => ['average' => 4.8, 'count' => 112],
             'includedItems' => [
                 self::item('ব্রেক প্যাড ও ডিস্ক ওয়্যার চেক', 'Brake pad & disc wear check', 'প্যাডের পুরুত্ব ও ডিস্কের গ্রুভ মেপে রিপোর্ট দেওয়া হয়।', 'Pad thickness and disc grooves are measured and reported.'),
                 self::item('ব্রেক ফ্লুইড লেভেল ও লাইন ব্লিডিং', 'Brake fluid level & line bleeding', 'আর্দ্রতা ও ফুটন্ত পয়েন্ট দেখে ফ্লুইড ঠিক আছে কি না যাচাই।', 'Fluid condition checked for moisture and boiling point.'),
@@ -449,24 +389,6 @@ final class ServiceCatalog
                     'Knocking over bumps, the car leaning to one side or uneven tyre wear are signs worth checking.',
                 ),
             ],
-            'reviews' => [
-                self::review(
-                    'তানজিলা করিম',
-                    'Tanzila Karim',
-                    'Nissan X-Trail 2016',
-                    5,
-                    'ব্রেকের আওয়াজ নিয়ে গিয়েছিলাম। পুরো সিস্টেম চেক করে শুধু প্যাড বদলেছে, ডিস্ক ঠিক ছিল—বাড়তি খরচ হয়নি।',
-                    'Went in for a brake noise. They checked everything, replaced only the pads and confirmed the discs were fine — no unnecessary cost.',
-                ),
-                self::review(
-                    'রাশেদুল হক',
-                    'Rashedul Haque',
-                    'Toyota Harrier 2019',
-                    4,
-                    'সামনের শক অ্যাবজর্বার বদলানোর পর গাড়ি অনেক স্টেবল লাগছে। কাজের আগে দাম পরিষ্কার বলে দিয়েছিলেন।',
-                    'After replacing the front shock absorbers the car feels far more stable. They gave a clear price before starting.',
-                ),
-            ],
             'relatedSlugs' => ['wheel-alignment', 'tyre-battery-electricals', 'full-synthetic-engine-oil-change'],
             'metaTitle' => self::loc(
                 'ব্রেক ও সাসপেনশন সার্ভিসের দাম ঢাকা',
@@ -494,7 +416,6 @@ final class ServiceCatalog
             'estimatedTime' => self::loc('২–৩ ঘণ্টা', '2–3 Hours'),
             'warranty' => $warranty,
             'priceFrom' => 1800,
-            'rating' => ['average' => 4.7, 'count' => 86],
             'includedItems' => [
                 self::item('এসি পারফরম্যান্স ও ভেন্ট টেম্পারেচার টেস্ট', 'AC performance & vent temperature test', 'ভেন্টের বাতাসের তাপমাত্রা মেপে কুলিং ঠিক আছে কি না যাচাই।', 'Vent air temperature is measured to check real cooling performance.'),
                 self::item('লিক ডিটেকশন (ডাই ও প্রেশার টেস্ট)', 'Leak detection (dye & pressure test)', 'গ্যাস কোথায় কমছে তা UV ডাই ও প্রেশার দিয়ে শনাক্ত করা হয়।', 'UV dye and pressure tests locate exactly where refrigerant is escaping.'),
@@ -533,24 +454,6 @@ final class ServiceCatalog
                     '2–3 hours for a refill and clean; major repairs can take up to a day.',
                 ),
             ],
-            'reviews' => [
-                self::review(
-                    'মেহেদী হাসান',
-                    'Mehedi Hasan',
-                    'Toyota Corolla Axio 2017',
-                    5,
-                    'গ্যাস দিয়েও ঠান্ডা হচ্ছিল না। ওরা লিক টেস্ট করে কুলিং কয়েলে লিক ধরিয়ে দিয়েছে, তারপর ঠিকমতো রিপেয়ার করে গ্যাস দিয়েছে। এখন এসি বরফের মতো ঠান্ডা।',
-                    'A plain refill hadn’t fixed the cooling. They ran a leak test, found a leak in the cooling coil, repaired it properly and refilled — ice cold now.',
-                ),
-                self::review(
-                    'সুমাইয়া ইসলাম',
-                    'Sumaiya Islam',
-                    'Honda Fit 2015',
-                    4,
-                    'কয়েল ক্লিনিংয়ের পর বাতাসের দুর্গন্ধ চলে গেছে, ঠান্ডাও ভালো। একটু وقت লেগেছে তবে কাজ নিখুঁত।',
-                    'The musty smell is gone after coil cleaning and cooling is strong. It took a while, but the job was spot on.',
-                ),
-            ],
             'relatedSlugs' => ['engine-diagnostics-repair', 'full-synthetic-engine-oil-change', 'car-wash-detailing'],
             'metaTitle' => self::loc(
                 'কার এসি রিপেয়ার ও গ্যাস রিফিলের দাম ঢাকা',
@@ -578,7 +481,6 @@ final class ServiceCatalog
             'estimatedTime' => self::loc('৪৫–৬০ মিনিট', '45–60 Mins'),
             'warranty' => $warranty,
             'priceFrom' => 1200,
-            'rating' => ['average' => 4.8, 'count' => 74],
             'includedItems' => [
                 self::item('কম্পিউটারাইজড ৪-হুইল অ্যালাইনমেন্ট', 'Computerised 4-wheel alignment', 'চার চাকার রিডিং মেশিনে মেপে নির্মাতার রেঞ্জের মধ্যে আনা হয়।', 'All four wheels are measured and set within the manufacturer’s range.'),
                 self::item('ক্যাম্বার, কাস্টার ও টো অ্যাঙ্গেল সমন্বয়', 'Camber, caster & toe angle adjustment', 'প্রতিটি অ্যাঙ্গেলের আগে-পরে রিডিং আপনাকে দেখানো হয়।', 'Before-and-after readings for every angle are shared with you.'),
@@ -617,24 +519,6 @@ final class ServiceCatalog
                     'Yes — a road test confirms the steering is centred and vibration-free.',
                 ),
             ],
-            'reviews' => [
-                self::review(
-                    'আরিফুল ইসলাম',
-                    'Ariful Islam',
-                    'Toyota Noah 2014',
-                    5,
-                    'হাইওয়েতে স্টিয়ারিং কাঁপত। ব্যালান্সিং আর অ্যালাইনমেন্টের পর একদম স্মুথ—আগে-পরে রিডিংও দেখিয়েছে।',
-                    'The steering used to shake on the highway. After balancing and alignment it is perfectly smooth — they showed the before/after readings too.',
-                ),
-                self::review(
-                    'নুসরাত ফেরদৌস',
-                    'Nusrat Ferdous',
-                    'Suzuki Swift 2019',
-                    4,
-                    'কাজ দ্রুত হয়েছে, ৪৫ মিনিটেই শেষ। দামটাও ঠিক ছিল।',
-                    'Quick job, done in about 45 minutes, and the price was fair.',
-                ),
-            ],
             'relatedSlugs' => ['tyre-battery-electricals', 'brake-suspension-service', 'full-synthetic-engine-oil-change'],
             'metaTitle' => self::loc(
                 'হুইল অ্যালাইনমেন্ট ও ব্যালান্সিংয়ের দাম ঢাকা',
@@ -662,7 +546,6 @@ final class ServiceCatalog
             'estimatedTime' => self::loc('৯০ মিনিট', '90 Mins'),
             'warranty' => $warranty,
             'priceFrom' => 1500,
-            'rating' => ['average' => 4.8, 'count' => 142],
             'includedItems' => [
                 self::item('প্রেশার রিন্স ও স্নো-ফোম ওয়াশ', 'Pressure rinse & snow-foam wash', 'পেইন্টে স্ক্র্যাচ না লাগিয়ে ধুলা ও কাদা নরম করে ধোয়া হয়।', 'Dirt and mud are loosened safely without scratching the paint.'),
                 self::item('হুইল ও টায়ার ক্লিনিং', 'Wheel & tyre cleaning', 'ব্রেক ডাস্ট ও কাদা আলাদা ব্রাশে পরিষ্কার করা হয়।', 'Brake dust and mud are cleaned with dedicated brushes.'),
@@ -701,24 +584,6 @@ final class ServiceCatalog
                     'Engine bay cleaning can be added on request; it is not part of the standard wash package.',
                 ),
             ],
-            'reviews' => [
-                self::review(
-                    'সাবরিনা আহমেদ',
-                    'Sabrina Ahmed',
-                    'Toyota Corolla 2019',
-                    5,
-                    'ভেতরের সিটের দাগ পুরোপুরি উঠেছে, গাড়িতে তামাকের গন্ধও নেই। কাজের আগে-পরে ছবি পাঠিয়েছে।',
-                    'Every seat stain came out and the old smoke smell is gone. They sent before-and-after photos.',
-                ),
-                self::review(
-                    'তানভীর আহমেদ',
-                    'Tanvir Ahmed',
-                    'Honda CR-V 2016',
-                    4,
-                    'বাইরের ফিনিশ দারুণ, তবে ভিড়ের দিনে একটু দেরি হয়েছে।',
-                    'The exterior finish is excellent, though there was a slight delay on a busy day.',
-                ),
-            ],
             'relatedSlugs' => ['full-synthetic-engine-oil-change', 'ac-repair', 'wheel-alignment'],
             'metaTitle' => self::loc(
                 'কার ওয়াশ ও ইন্টেরিয়র ডিটেইলিং দাম ঢাকা',
@@ -746,7 +611,6 @@ final class ServiceCatalog
             'estimatedTime' => self::loc('৩০–৬০ মিনিট', '30–60 Mins'),
             'warranty' => $warranty,
             'priceFrom' => 800,
-            'rating' => ['average' => 4.7, 'count' => 64],
             'includedItems' => [
                 self::item('ব্যাটারি হেলথ, ভোল্টেজ ও চার্জিং টেস্ট', 'Battery health, voltage & charging test', 'ডিজিটাল টেস্টারে ব্যাটারির সিএসি ও অল্টারনেটর আউটপুট মাপা হয়।', 'Digital tester measures battery CCA and alternator output.'),
                 self::item('টার্মিনাল ক্লিনিং ও কানেকশন চেক', 'Terminal cleaning & connection check', 'জমে থাকা সালফেট পরিষ্কার করে টার্মিনাল শক্ত করা হয়।', 'Sulphate build-up is cleaned and terminals tightened.'),
@@ -785,24 +649,6 @@ final class ServiceCatalog
                     'The figure on the sticker by the driver’s door is correct; we set it to your model’s spec.',
                 ),
             ],
-            'reviews' => [
-                self::review(
-                    'শাহরিয়ার কবির',
-                    'Shahriar Kabir',
-                    'Toyota Allion 2012',
-                    5,
-                    'হঠাৎ ব্যাটারি ডেড। কল করার ৪০ মিনিটের মধ্যে এসে জাম্প স্টার্ট দিয়ে হেলথ টেস্ট করে নতুন ব্যাটারি বসিয়ে দিয়েছে।',
-                    'The battery died suddenly. Within 40 minutes of calling they arrived, jump-started it, tested the health and fitted a new battery.',
-                ),
-                self::review(
-                    'রুমানা পারভীন',
-                    'Rumana Parvin',
-                    'Honda City 2018',
-                    4,
-                    'টায়ারের প্রেশার আর হেডলাইট চেক করা হলো, দাম খুবই রিজনেবল।',
-                    'Got tyre pressure and headlights checked — very reasonable price.',
-                ),
-            ],
             'relatedSlugs' => ['wheel-alignment', 'brake-suspension-service', 'engine-diagnostics-repair'],
             'metaTitle' => self::loc(
                 'কার ব্যাটারি, টায়ার ও ইলেকট্রিক্যাল সার্ভিস ঢাকা',
@@ -830,7 +676,6 @@ final class ServiceCatalog
             'estimatedTime' => self::loc('২–৪ ঘণ্টা', '2–4 Hours'),
             'warranty' => $warranty,
             'priceFrom' => 4500,
-            'rating' => ['average' => 4.8, 'count' => 57],
             'includedItems' => [
                 self::item('টাইমিং বেল্ট ও টেনশনারের অবস্থা যাচাই', 'Timing belt & tensioner condition check', 'ফাটল, শিথিলতা বা তেলের দাগ—সবই কাজ শুরুর আগে চেক।', 'Cracks, slack or oil contamination are all checked before work.'),
                 self::item('নির্মাতার সূচি অনুযায়ী বেল্ট ও ওয়াটার পাম্প পরিবর্তন', 'Belt & water pump replacement per schedule', 'বেল্ট খুলে ফেলার সময় ওয়াটার পাম্প ও সিল একসাথে দেখা হয়।', 'While the belt is off, the water pump and seals are inspected together.'),
@@ -867,24 +712,6 @@ final class ServiceCatalog
                     'How long does the job take?',
                     'টাইমিং বেল্টে ২–৪ ঘণ্টা; ক্লাচ বা গিয়ারবক্সের কাজে ১ দিন পর্যন্ত লাগতে পারে।',
                     '2–4 hours for a timing belt; clutch or gearbox work can take up to a day.',
-                ),
-            ],
-            'reviews' => [
-                self::review(
-                    'কাজী নাজমুল',
-                    'Kazi Nazmul',
-                    'Toyota Corolla 2014',
-                    5,
-                    '৮০ হাজার কিমিতে টাইমিং বেল্ট বদলালাম। ওয়াটার পাম্পসহ পরিবর্তন করে পুরোনো পার্টসগুলো দেখিয়ে দিয়েছে।',
-                    'Replaced the timing belt at 80,000 km. They changed the water pump too and showed me all the old parts.',
-                ),
-                self::review(
-                    'ইমরান খান',
-                    'Imran Khan',
-                    'Honda Civic 2016',
-                    4,
-                    'ক্লাচ বদলানোর পর গিয়ার একদম স্মুথ। সময়ের চেয়ে একটু বেশি লেগেছিল।',
-                    'Gear shifts are butter-smooth after the clutch replacement; it took a little longer than quoted.',
                 ),
             ],
             'relatedSlugs' => ['engine-diagnostics-repair', 'full-synthetic-engine-oil-change', 'brake-suspension-service'],

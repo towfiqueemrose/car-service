@@ -75,6 +75,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('services', [AdminServiceController::class, 'index'])->middleware('permission:services.view')->name('services.index');
         Route::get('services/create', [AdminServiceController::class, 'create'])->middleware('permission:services.create')->name('services.create');
         Route::post('services', [AdminServiceController::class, 'store'])->middleware('permission:services.create')->name('services.store');
+        Route::post('services/quick', [AdminServiceController::class, 'quickStore'])->middleware('permission:services.create')->name('services.quick');
         Route::get('services/{service}', [AdminServiceController::class, 'show'])->middleware('permission:services.view')->name('services.show');
         Route::get('services/{service}/edit', [AdminServiceController::class, 'edit'])->middleware('permission:services.update')->name('services.edit');
         Route::put('services/{service}', [AdminServiceController::class, 'update'])->middleware('permission:services.update')->name('services.update');

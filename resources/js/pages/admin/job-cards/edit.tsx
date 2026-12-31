@@ -1,7 +1,12 @@
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
-import { JobCardForm, type AdminJobCard } from '@/components/admin/JobCardForm';
+import {
+    JobCardForm,
+    type AdminJobCard,
+    type JobCardServiceCategory,
+    type JobCardServiceOption,
+} from '@/components/admin/JobCardForm';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import {
     index as jobCardsIndex,
@@ -12,9 +17,18 @@ import {
 type Props = {
     jobCard: AdminJobCard;
     stages: string[];
+    serviceOptions: JobCardServiceOption[];
+    serviceCategories: JobCardServiceCategory[];
+    bookingVehicleType: string | null;
 };
 
-function JobCardEdit({ jobCard, stages }: Props) {
+function JobCardEdit({
+    jobCard,
+    stages,
+    serviceOptions,
+    serviceCategories,
+    bookingVehicleType,
+}: Props) {
     return (
         <>
             <Head title={`${jobCard.jobCardId} — Admin`} />
@@ -26,6 +40,9 @@ function JobCardEdit({ jobCard, stages }: Props) {
             <JobCardForm
                 card={jobCard}
                 stages={stages}
+                serviceOptions={serviceOptions}
+                serviceCategories={serviceCategories}
+                bookingVehicleType={bookingVehicleType}
                 storeUrl={jobCardsStore().url}
                 updateUrl={jobCardsUpdate(jobCard.id).url}
                 cancelUrl={jobCardsIndex().url}

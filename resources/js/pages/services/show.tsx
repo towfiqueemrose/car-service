@@ -8,20 +8,15 @@ import { IncludedChecklist } from '@/components/service-detail/IncludedChecklist
 import { PricingTable } from '@/components/service-detail/PricingTable';
 import { ProcessTimeline } from '@/components/service-detail/ProcessTimeline';
 import { RelatedServices } from '@/components/service-detail/RelatedServices';
-import { ReviewsSection } from '@/components/service-detail/ReviewsSection';
 import { ServiceHero } from '@/components/service-detail/ServiceHero';
 import { ServicePageSettingsProvider } from '@/components/service-detail/ServicePageContent';
-import {
-    RelatedSkeleton,
-    ReviewsSkeleton,
-} from '@/components/service-detail/Skeletons';
+import { RelatedSkeleton } from '@/components/service-detail/Skeletons';
 import { useReveal } from '@/hooks/useReveal';
 import { SiteLayout } from '@/layouts/SiteLayout';
 import { useLanguage } from '@/lib/i18n';
 import type { ServicePageOverrides } from '@/lib/servicePageSettings';
 import type {
     RelatedService,
-    ReviewItem,
     ServiceDetail,
     VehicleId,
 } from '@/lib/serviceTypes';
@@ -30,14 +25,12 @@ import { booking } from '@/routes';
 type ServiceShowProps = {
     service: ServiceDetail;
     pageSettings?: ServicePageOverrides;
-    reviews?: ReviewItem[];
     relatedServices?: RelatedService[];
 };
 
 function ServiceShow({
     service,
     pageSettings,
-    reviews,
     relatedServices,
 }: ServiceShowProps) {
     const { lang } = useLanguage();
@@ -93,18 +86,6 @@ function ServiceShow({
                             />
 
                             <FaqAccordion faqs={service.faqs} />
-
-                            <Deferred
-                                data="reviews"
-                                fallback={<ReviewsSkeleton />}
-                            >
-                                {() => (
-                                    <ReviewsSection
-                                        reviews={reviews ?? []}
-                                        rating={service.rating}
-                                    />
-                                )}
-                            </Deferred>
                         </div>
 
                         <div className="order-1 min-w-0 lg:order-2 lg:col-span-4">

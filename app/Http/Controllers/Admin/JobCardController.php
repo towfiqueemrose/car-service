@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\JobCard;
+use App\Models\Service;
 use App\Support\BdPhone;
 use App\Support\Localized;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -51,6 +54,9 @@ class JobCardController extends Controller
         return Inertia::render('admin/job-cards/create', [
             'jobCard' => null,
             'stages' => JobCard::STAGES,
+            'serviceOptions' => $this->serviceOptions(),
+            'serviceCategories' => $this->serviceCategories(),
+            'bookingVehicleType' => null,
         ]);
     }
 
@@ -58,13 +64,18 @@ class JobCardController extends Controller
     {
         $data = $request->validate($this->rules());
 
-        JobCard::query()->create($this->attributes($data));
+        DB::transaction(function () use ($data): void {
+            $jobCard = JobCard::query()->create($this->attributes($data));
+            $this->syncServices($jobCard, $data['services'] ?? []);
+        });
 
         return redirect()->route('admin.job-cards.index')->with('success', 'Job card created successfully.');
     }
 
     public function show(JobCard $jobCard): Response
     {
+        $jobCard->load(['services', 'booking']);
+
         return Inertia::render('admin/job-cards/show', [
             'jobCard' => [
                 ...$jobCard->toAdminArray(),
@@ -78,9 +89,14 @@ class JobCardController extends Controller
 
     public function edit(JobCard $jobCard): Response
     {
+        $jobCard->load(['services', 'booking']);
+
         return Inertia::render('admin/job-cards/edit', [
             'jobCard' => $jobCard->toAdminArray(),
             'stages' => JobCard::STAGES,
+            'serviceOptions' => $this->serviceOptions(),
+            'serviceCategories' => $this->serviceCategories(),
+            'bookingVehicleType' => $jobCard->booking?->vehicle_type,
         ]);
     }
 
@@ -88,7 +104,13 @@ class JobCardController extends Controller
     {
         $data = $request->validate($this->rules($jobCard));
 
-        $jobCard->update($this->attributes($data, $jobCard));
+        DB::transaction(function () use ($data, $jobCard): void {
+            $jobCard->update($this->attributes($data, $jobCard));
+
+            if (array_key_exists('services', $data)) {
+                $this->syncServices($jobCard, $data['services'] ?? []);
+            }
+        });
 
         return redirect()->route('admin.job-cards.index')->with('success', 'Job card updated successfully.');
     }
@@ -135,6 +157,13 @@ class JobCardController extends Controller
             'tasks.*.name' => ['required', 'array', Localized::atLeastOne('Enter each task name in Bangla or English.')],
             'tasks.*.name.bn' => ['nullable', 'string', 'max:255'],
             'tasks.*.name.en' => ['nullable', 'string', 'max:255'],
+            'services' => ['nullable', 'array'],
+            'services.*.serviceId' => ['nullable', 'integer', Rule::exists('services', 'id')],
+            'services.*.name' => ['required', 'array', Localized::atLeastOne('Enter each service name in Bangla or English.')],
+            'services.*.name.bn' => ['nullable', 'string', 'max:255'],
+            'services.*.name.en' => ['nullable', 'string', 'max:255'],
+            'services.*.price' => ['required', 'integer', 'min:0', 'max:10000000'],
+            'services.*.vehicleType' => ['nullable', 'string', 'max:30'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -191,5 +220,56 @@ class JobCardController extends Controller
         $attributes['stage_timestamps'] = $timestamps;
 
         return $attributes;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $services
+     */
+    private function syncServices(JobCard $jobCard, array $services): void
+    {
+        $jobCard->services()->delete();
+
+        foreach (array_values($services) as $service) {
+            if (! is_array($service)) {
+                continue;
+            }
+
+            $jobCard->services()->create([
+                'service_id' => filled($service['serviceId'] ?? null) ? (int) $service['serviceId'] : null,
+                'name' => Localized::raw($service['name'] ?? ''),
+                'price' => (int) ($service['price'] ?? 0),
+                'vehicle_type' => filled($service['vehicleType'] ?? null) ? (string) $service['vehicleType'] : null,
+            ]);
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function serviceOptions(): array
+    {
+        return Service::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Service $service): array => $service->toAdminOption())
+            ->all();
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function serviceCategories(): array
+    {
+        return Category::query()
+            ->where('type', 'service')
+            ->orderBy('sort_order')
+            ->orderBy('name_en')
+            ->get()
+            ->map(fn (Category $category): array => [
+                'id' => $category->id,
+                'name' => $category->localizedName(),
+            ])
+            ->all();
     }
 }

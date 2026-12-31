@@ -81,7 +81,6 @@ export type ServicePageOverrides = {
     };
     pricing?: { disclaimer?: Localized };
     brands?: { warrantyNote?: Localized };
-    reviews?: { verified?: Localized };
 };
 
 export type ServicePageFormData = {
@@ -96,7 +95,6 @@ export type ServicePageFormData = {
     };
     pricing: { disclaimer: Localized };
     brands: { warrantyNote: Localized };
-    reviews: { verified: Localized };
 };
 
 export const DEFAULT_TRUST_ICONS: ServicePageIcon[] = [
@@ -159,9 +157,6 @@ export function defaultServicePageForm(): ServicePageFormData {
         brands: {
             warrantyNote: pair(bn.brands.warrantyNote, en.brands.warrantyNote),
         },
-        reviews: {
-            verified: pair(bn.reviews.verified, en.reviews.verified),
-        },
     };
 }
 
@@ -201,7 +196,6 @@ export function servicePageFormFromSaved(saved: unknown): ServicePageFormData {
     const sidebar = isRecord(saved.sidebar) ? saved.sidebar : {};
     const pricing = isRecord(saved.pricing) ? saved.pricing : {};
     const brands = isRecord(saved.brands) ? saved.brands : {};
-    const reviews = isRecord(saved.reviews) ? saved.reviews : {};
     const savedTrust = Array.isArray(sidebar.trust) ? sidebar.trust : null;
     const fallbackTrust = defaults.sidebar.trust;
 
@@ -251,9 +245,6 @@ export function servicePageFormFromSaved(saved: unknown): ServicePageFormData {
                 brands.warrantyNote,
                 defaults.brands.warrantyNote,
             ),
-        },
-        reviews: {
-            verified: savedPair(reviews.verified, defaults.reviews.verified),
         },
     };
 }

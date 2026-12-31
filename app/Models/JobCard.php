@@ -7,6 +7,7 @@ use Database\Factories\JobCardFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 class JobCard extends Model
@@ -71,6 +72,14 @@ class JobCard extends Model
         return $this->belongsTo(Booking::class);
     }
 
+    /**
+     * @return HasMany<JobCardService, $this>
+     */
+    public function services(): HasMany
+    {
+        return $this->hasMany(JobCardService::class);
+    }
+
     public static function nextJobCardId(): string
     {
         $year = now()->format('Y');
@@ -106,7 +115,7 @@ class JobCard extends Model
             $eta = $checkInAt->copy()->addHours(2);
         }
 
-        return self::query()->create([
+        $jobCard = self::query()->create([
             'booking_id' => $booking->id,
             'job_card_id' => self::nextJobCardId(),
             'customer_name' => $booking->name,
@@ -135,6 +144,17 @@ class JobCard extends Model
             'tasks' => $tasks,
             'notes' => 'Auto-created from booking '.$booking->reference,
         ]);
+
+        if ($service !== null) {
+            $jobCard->services()->create([
+                'service_id' => $service->id,
+                'name' => Localized::raw($service->title),
+                'price' => $service->priceForVehicleType($booking->vehicle_type),
+                'vehicle_type' => $booking->vehicle_type,
+            ]);
+        }
+
+        return $jobCard;
     }
 
     /**
@@ -292,6 +312,14 @@ class JobCard extends Model
                 'id' => (string) ($task['id'] ?? ''),
                 'name' => Localized::raw($task['name'] ?? ''),
             ], $this->tasks ?? []),
+            'services' => $this->services->map(fn (JobCardService $jobCardService): array => [
+                'id' => $jobCardService->id,
+                'serviceId' => $jobCardService->service_id,
+                'name' => Localized::raw($jobCardService->name),
+                'price' => (int) $jobCardService->price,
+                'vehicleType' => $jobCardService->vehicle_type,
+            ])->all(),
+            'totalCost' => (int) $this->services->sum('price'),
             'notes' => $this->notes,
         ];
     }

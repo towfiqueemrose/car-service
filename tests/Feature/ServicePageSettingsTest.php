@@ -51,9 +51,6 @@ function servicePagePayload(): array
         'brands' => [
             'warrantyNote' => ['bn' => 'ওয়ারেন্টির জন্য ইনভয়েস দেখান।', 'en' => 'Show your invoice to claim warranty.'],
         ],
-        'reviews' => [
-            'verified' => ['bn' => 'যাচাইকৃত', 'en' => 'Verified'],
-        ],
     ];
 }
 
@@ -108,8 +105,7 @@ test('public service detail page receives saved page settings', function () {
             ->where('pageSettings.sidebar.trust.0.text.en', '100% genuine parts')
             ->where('pageSettings.sidebar.cta.en', 'Book This Service')
             ->where('pageSettings.pricing.disclaimer.en', 'Final price may vary.')
-            ->where('pageSettings.brands.warrantyNote.en', 'Show your invoice to claim warranty.')
-            ->where('pageSettings.reviews.verified.en', 'Verified'));
+            ->where('pageSettings.brands.warrantyNote.en', 'Show your invoice to claim warranty.'));
 });
 
 test('service page settings validate bilingual groups and trust points', function () {
@@ -119,7 +115,6 @@ test('service page settings validate bilingual groups and trust points', functio
     $payload['sidebar']['eyebrow'] = ['bn' => '', 'en' => '   '];
     $payload['sidebar']['trust'][0]['icon'] = 'not-an-icon';
     $payload['sidebar']['trust'][1]['text'] = ['bn' => '', 'en' => ''];
-    $payload['reviews']['verified'] = ['bn' => '', 'en' => ''];
 
     $this->actingAs($admin)
         ->put('/admin/page-settings/service-detail', $payload)
@@ -127,7 +122,6 @@ test('service page settings validate bilingual groups and trust points', functio
             'sidebar.eyebrow',
             'sidebar.trust.0.icon',
             'sidebar.trust.1.text',
-            'reviews.verified',
         ]);
 
     expect(Setting::json(Setting::SERVICE_PAGE_KEY))->toBe([]);

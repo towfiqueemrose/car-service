@@ -27,8 +27,6 @@ class ServiceFactory extends Factory
             'estimated_time' => $loc('45–60 mins'),
             'warranty' => $loc('30 day warranty'),
             'price_from' => 3500,
-            'rating_average' => 4.8,
-            'rating_count' => 24,
             'included_items' => [
                 ['title' => $loc('Included item'), 'description' => $loc('Included item description')],
             ],
@@ -45,7 +43,6 @@ class ServiceFactory extends Factory
             'faqs' => [
                 ['q' => $loc('How long does it take?'), 'a' => $loc('About an hour.')],
             ],
-            'reviews' => [],
             'related_slugs' => [],
             'meta_title' => $loc($title),
             'meta_description' => $loc('Service meta description'),

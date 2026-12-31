@@ -26,18 +26,6 @@ export type FaqItem = {
     a: Localized;
 };
 
-export type ReviewItem = {
-    name: Localized;
-    car: Localized;
-    rating: number;
-    comment: Localized;
-};
-
-export type RatingSummary = {
-    average: number;
-    count: number;
-};
-
 export type WarrantyPolicy = {
     title: Localized;
     points: Localized[];
@@ -53,14 +41,12 @@ export type ServiceDetail = {
     estimatedTime: Localized;
     warranty: Localized;
     priceFrom: number;
-    rating: RatingSummary;
     includedItems: IncludedItem[];
     pricingByVehicle: PricingRow[];
     processSteps: ProcessStep[];
     brands: string[];
     warrantyPolicy: WarrantyPolicy;
     faqs: FaqItem[];
-    reviews: ReviewItem[];
     relatedSlugs: string[];
     metaTitle: Localized;
     metaDescription: Localized;
@@ -88,7 +74,6 @@ export type ServiceListing = {
     bannerAlt: Localized;
     icon: string;
     features: Localized[];
-    rating: RatingSummary;
 };
 
 export type ServiceSummary = {

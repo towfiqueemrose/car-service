@@ -31,7 +31,6 @@ class ServiceController extends Controller
         return Inertia::render('services/show', [
             'service' => $detail,
             'pageSettings' => Setting::json(Setting::SERVICE_PAGE_KEY),
-            'reviews' => Inertia::defer(fn (): array => $service->toPublicReviews()),
             'relatedServices' => Inertia::defer(fn (): array => $this->resolveRelated($service->related_slugs ?? [], 4)),
         ]);
     }

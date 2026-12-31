@@ -13,6 +13,7 @@ import {
     CarIcon,
     CheckIcon,
     ClockIcon,
+    CreditCardIcon,
     FileTextIcon,
     PhoneIcon,
     UserIcon,
@@ -33,6 +34,14 @@ type Task = {
     name: Localized;
 };
 
+type JobCardService = {
+    id: number;
+    serviceId: number | null;
+    name: Localized;
+    price: number;
+    vehicleType: string | null;
+};
+
 type JobCardDetails = {
     id: number;
     jobCardId: string;
@@ -50,6 +59,8 @@ type JobCardDetails = {
     advisorPhone: string | null;
     estimateId: string | null;
     tasks: Task[];
+    services: JobCardService[];
+    totalCost: number;
     notes: string | null;
     bookingId: number | null;
     bookingReference: string | null;
@@ -90,6 +101,10 @@ function formatDisplayDateTime(value: string | null): string {
         hour: 'numeric',
         minute: '2-digit',
     });
+}
+
+function formatPrice(value: number): string {
+    return `৳${(Number.isFinite(value) ? value : 0).toLocaleString('en-US')}`;
 }
 
 function initialsOf(name: string): string {
@@ -197,7 +212,7 @@ function JobCardShow({ jobCard, stages }: Props) {
                         ) : null}
                     </p>
 
-                    <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                         <div className="border border-white/10 bg-white/[0.04] p-4">
                             <span className="flex h-9 w-9 items-center justify-center bg-brand/10 text-brand">
                                 <UserIcon
@@ -267,6 +282,27 @@ function JobCardShow({ jobCard, stages }: Props) {
                             </p>
                             <p className="mt-1 text-sm font-semibold text-white">
                                 {formatDisplayDateTime(jobCard.eta)}
+                            </p>
+                        </div>
+
+                        <div className="border border-white/10 bg-white/[0.04] p-4">
+                            <span className="flex h-9 w-9 items-center justify-center bg-brand/10 text-brand">
+                                <CreditCardIcon
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                />
+                            </span>
+                            <p className="mt-4 text-[10px] font-semibold tracking-[0.16em] text-white/40 uppercase">
+                                Total cost
+                            </p>
+                            <p className="mt-1 text-sm font-semibold text-white">
+                                {formatPrice(jobCard.totalCost)}
+                            </p>
+                            <p className="mt-0.5 text-xs text-white/45">
+                                {jobCard.services.length}{' '}
+                                {jobCard.services.length === 1
+                                    ? 'service'
+                                    : 'services'}
                             </p>
                         </div>
                     </div>
@@ -353,6 +389,73 @@ function JobCardShow({ jobCard, stages }: Props) {
                                 </div>
                             </div>
                         </div>
+                    </section>
+
+                    <section className={cardClass}>
+                        <div className="flex items-center gap-2.5 border-b border-line px-5 py-4">
+                            <span className="flex h-8 w-8 items-center justify-center bg-brand-soft text-brand">
+                                <CreditCardIcon
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                />
+                            </span>
+                            <h2 className="headline text-xl text-ink">
+                                Services & cost
+                            </h2>
+                        </div>
+
+                        {jobCard.services.length === 0 ? (
+                            <p className="p-5 text-sm text-muted">
+                                No services have been added to this job card
+                                yet.
+                            </p>
+                        ) : (
+                            <div>
+                                <ul className="divide-y divide-line">
+                                    {jobCard.services.map((service, index) => (
+                                        <li
+                                            key={`${service.id}-${index}`}
+                                            className="flex items-start justify-between gap-4 px-5 py-3.5"
+                                        >
+                                            <div className="flex min-w-0 items-start gap-3">
+                                                <span className="flex h-6 w-6 shrink-0 items-center justify-center border border-line bg-mist font-en text-[10px] font-semibold text-muted">
+                                                    {String(index + 1).padStart(
+                                                        2,
+                                                        '0',
+                                                    )}
+                                                </span>
+                                                <div className="min-w-0">
+                                                    <p className="text-sm font-semibold text-ink">
+                                                        {localizedLabel(
+                                                            service.name,
+                                                            'Service',
+                                                        )}
+                                                    </p>
+                                                    {service.vehicleType ? (
+                                                        <p className="mt-0.5 text-xs tracking-[0.06em] text-muted uppercase">
+                                                            {
+                                                                service.vehicleType
+                                                            }
+                                                        </p>
+                                                    ) : null}
+                                                </div>
+                                            </div>
+                                            <p className="shrink-0 font-en text-sm font-semibold text-ink">
+                                                {formatPrice(service.price)}
+                                            </p>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <div className="flex items-center justify-between border-t border-line bg-mist/30 px-5 py-4">
+                                    <span className="text-sm text-muted">
+                                        Total cost
+                                    </span>
+                                    <span className="headline text-xl text-ink">
+                                        {formatPrice(jobCard.totalCost)}
+                                    </span>
+                                </div>
+                            </div>
+                        )}
                     </section>
 
                     <section className={cardClass}>

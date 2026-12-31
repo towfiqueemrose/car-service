@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Service;
 use App\Support\Localized;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -65,6 +66,17 @@ class ServiceController extends Controller
         Service::query()->create($this->attributes($data));
 
         return redirect()->route('admin.services.index')->with('success', 'Service created successfully.');
+    }
+
+    public function quickStore(Request $request): JsonResponse
+    {
+        $data = $request->validate($this->quickRules());
+
+        $service = Service::query()->create($this->quickAttributes($data));
+
+        return response()->json([
+            'service' => $service->toAdminOption(),
+        ], 201);
     }
 
     public function show(Service $service): Response
@@ -140,6 +152,86 @@ class ServiceController extends Controller
     /**
      * @return array<string, mixed>
      */
+    private function quickRules(): array
+    {
+        return [
+            'title' => ['required', 'array', Localized::atLeastOne('Enter the service title in Bangla or English.')],
+            'title.bn' => ['nullable', 'string', 'max:255'],
+            'title.en' => ['nullable', 'string', 'max:255'],
+            'categoryId' => ['required', 'integer', Rule::exists('categories', 'id')->where('type', 'service')],
+            'price' => ['required', 'integer', 'min:0', 'max:10000000'],
+            'vehicleType' => ['nullable', 'string', 'max:30'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function quickAttributes(array $data): array
+    {
+        $title = Localized::raw($data['title']);
+        $base = Str::slug($title['en'] !== '' ? $title['en'] : $title['bn']);
+        $base = rtrim(Str::limit($base !== '' ? $base : 'service', 180, ''), '-');
+        $base = $base !== '' ? $base : 'service';
+        $slug = $base;
+        $counter = 2;
+
+        while (Service::query()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$counter++;
+        }
+
+        $vehicleType = is_string($data['vehicleType'] ?? null) && trim($data['vehicleType']) !== ''
+            ? trim($data['vehicleType'])
+            : 'standard';
+        $vehicleLabels = [
+            'sedan' => ['bn' => 'সেডান / হ্যাচব্যাক', 'en' => 'Sedan / Hatchback'],
+            'suv' => ['bn' => 'এসইউভি / ক্রসওভার', 'en' => 'SUV / Crossover'],
+            'microbus' => ['bn' => 'মাইক্রোবাস / কমার্শিয়াল', 'en' => 'Microbus / Commercial'],
+            'hatchback' => ['bn' => 'হ্যাচব্যাক', 'en' => 'Hatchback'],
+            'standard' => ['bn' => 'সাধারণ', 'en' => 'Standard'],
+        ];
+        $label = Localized::raw($vehicleLabels[$vehicleType] ?? ['bn' => '', 'en' => Str::headline($vehicleType)]);
+        $warranty = Localized::raw(['bn' => '৩০ দিন / ১,০০০ কিমি', 'en' => '30 Days / 1,000 KM']);
+        $estimatedTime = Localized::raw(['bn' => '১–২ ঘণ্টা', 'en' => '1–2 Hours']);
+        $price = (int) $data['price'];
+
+        return [
+            'category_id' => $data['categoryId'],
+            'slug' => $slug,
+            'title' => $title,
+            'short_description' => $title,
+            'banner_image' => null,
+            'banner_alt' => $title,
+            'estimated_time' => $estimatedTime,
+            'warranty' => $warranty,
+            'price_from' => $price,
+            'included_items' => [],
+            'pricing_by_vehicle' => [[
+                'id' => $vehicleType,
+                'label' => $label,
+                'examples' => ['bn' => '', 'en' => ''],
+                'price' => $price,
+            ]],
+            'process_steps' => [],
+            'brands' => [],
+            'warranty_policy' => [
+                'title' => $warranty,
+                'points' => [],
+            ],
+            'faqs' => [],
+            'related_slugs' => [],
+            'meta_title' => $title,
+            'meta_description' => $title,
+            'icon' => 'wrench',
+            'is_active' => true,
+            'sort_order' => (int) Service::query()->max('sort_order') + 1,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     private function rules(?Service $service = null): array
     {
         $id = $service?->id;
@@ -164,8 +256,6 @@ class ServiceController extends Controller
             'warranty.bn' => ['nullable', 'string', 'max:255'],
             'warranty.en' => ['nullable', 'string', 'max:255'],
             'priceFrom' => ['required', 'integer', 'min:0', 'max:10000000'],
-            'ratingAverage' => ['nullable', 'numeric', 'min:0', 'max:5'],
-            'ratingCount' => ['nullable', 'integer', 'min:0'],
             'includedItems' => ['required', 'array', 'min:1'],
             'includedItems.*.title' => ['required', 'array', Localized::atLeastOne('Enter each included item title in Bangla or English.')],
             'includedItems.*.title.bn' => ['nullable', 'string', 'max:255'],
@@ -206,17 +296,6 @@ class ServiceController extends Controller
             'faqs.*.a' => ['required', 'array', Localized::atLeastOne('Enter each FAQ answer in Bangla or English.')],
             'faqs.*.a.bn' => ['nullable', 'string', 'max:2000'],
             'faqs.*.a.en' => ['nullable', 'string', 'max:2000'],
-            'reviews' => ['nullable', 'array'],
-            'reviews.*.name' => ['required', 'array', Localized::atLeastOne('Enter each reviewer name in Bangla or English.')],
-            'reviews.*.name.bn' => ['nullable', 'string', 'max:255'],
-            'reviews.*.name.en' => ['nullable', 'string', 'max:255'],
-            'reviews.*.car' => ['required', 'array', Localized::atLeastOne('Enter each reviewer car in Bangla or English.')],
-            'reviews.*.car.bn' => ['nullable', 'string', 'max:255'],
-            'reviews.*.car.en' => ['nullable', 'string', 'max:255'],
-            'reviews.*.rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'reviews.*.comment' => ['required', 'array', Localized::atLeastOne('Enter each review comment in Bangla or English.')],
-            'reviews.*.comment.bn' => ['nullable', 'string', 'max:2000'],
-            'reviews.*.comment.en' => ['nullable', 'string', 'max:2000'],
             'relatedSlugs' => ['nullable', 'array'],
             'relatedSlugs.*' => ['string', Rule::exists('services', 'slug')],
             'metaTitle' => ['required', 'array', Localized::atLeastOne('Enter the meta title in Bangla or English.')],
@@ -247,8 +326,6 @@ class ServiceController extends Controller
             'estimated_time' => Localized::raw($data['estimatedTime']),
             'warranty' => Localized::raw($data['warranty'] ?? ''),
             'price_from' => $data['priceFrom'],
-            'rating_average' => $data['ratingAverage'] ?? 0,
-            'rating_count' => $data['ratingCount'] ?? 0,
             'included_items' => array_map(fn (array $item): array => [
                 'title' => Localized::raw($item['title'] ?? ''),
                 'description' => Localized::raw($item['description'] ?? ''),
@@ -267,12 +344,6 @@ class ServiceController extends Controller
                 'q' => Localized::raw($faq['q'] ?? ''),
                 'a' => Localized::raw($faq['a'] ?? ''),
             ], array_values($data['faqs'] ?? [])),
-            'reviews' => array_map(fn (array $review): array => [
-                'name' => Localized::raw($review['name'] ?? ''),
-                'car' => Localized::raw($review['car'] ?? ''),
-                'rating' => (int) $review['rating'],
-                'comment' => Localized::raw($review['comment'] ?? ''),
-            ], array_values($data['reviews'] ?? [])),
             'related_slugs' => array_values($data['relatedSlugs'] ?? []),
             'meta_title' => Localized::raw($data['metaTitle']),
             'meta_description' => Localized::raw($data['metaDescription']),

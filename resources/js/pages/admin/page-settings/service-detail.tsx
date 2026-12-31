@@ -90,7 +90,7 @@ function ServiceDetailPageSettings({ saved }: Props) {
             <AdminPageHeader
                 eyebrow="Page settings"
                 title="Service detail page"
-                description="Manage shared content shown on every service detail page: booking sidebar wording, trust points, pricing disclaimer, warranty note and review badge."
+                description="Manage shared content shown on every service detail page: booking sidebar wording, trust points, pricing disclaimer and warranty note."
                 actions={
                     <a
                         href={services().url}
@@ -386,8 +386,8 @@ function ServiceDetailPageSettings({ saved }: Props) {
                             Notes & badges
                         </h2>
                         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">
-                            Small supporting texts shown in pricing, warranty
-                            and review sections of the service page.
+                            Small supporting texts shown in pricing and warranty
+                            sections of the service page.
                         </p>
                     </div>
 
@@ -423,20 +423,6 @@ function ServiceDetailPageSettings({ saved }: Props) {
                             ]}
                             multiline
                             rows={2}
-                        />
-                        <LocalizedPair
-                            label="Review verified badge text"
-                            value={form.data.reviews.verified}
-                            onChange={(value) =>
-                                form.setData('reviews', {
-                                    ...form.data.reviews,
-                                    verified: value,
-                                })
-                            }
-                            errors={[
-                                errorOf('reviews.verified.bn'),
-                                errorOf('reviews.verified.en'),
-                            ]}
                         />
                     </div>
                 </section>

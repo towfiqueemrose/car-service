@@ -98,9 +98,6 @@ class PageSettingsController extends Controller
             'brands' => [
                 'warrantyNote' => Localized::raw($data['brands']['warrantyNote']),
             ],
-            'reviews' => [
-                'verified' => Localized::raw($data['reviews']['verified']),
-            ],
         ];
 
         Setting::setJson(Setting::SERVICE_PAGE_KEY, $stored);
@@ -253,10 +250,6 @@ class PageSettingsController extends Controller
             'brands.warrantyNote' => ['required', 'array', Localized::atLeastOne('Enter the warranty policy note in Bangla or English.')],
             'brands.warrantyNote.bn' => ['nullable', 'string', 'max:500'],
             'brands.warrantyNote.en' => ['nullable', 'string', 'max:500'],
-            'reviews' => ['required', 'array'],
-            'reviews.verified' => ['required', 'array', Localized::atLeastOne('Enter the review verified badge text in Bangla or English.')],
-            'reviews.verified.bn' => ['nullable', 'string', 'max:120'],
-            'reviews.verified.en' => ['nullable', 'string', 'max:120'],
         ];
     }
 

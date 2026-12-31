@@ -264,10 +264,7 @@ test('product validation fails only when both languages of a group are blank', f
 
 test('service localized groups need at least one language, keep optional groups optional, and fall back publicly', function () {
     $admin = localeTestAdmin();
-    $source = Service::query()
-        ->get()
-        ->first(fn (Service $service): bool => ! empty($service->reviews))
-        ?? Service::query()->firstOrFail();
+    $source = Service::query()->firstOrFail();
 
     $payload = stripLocaleLanguage($source->toAdminArray(), 'en');
     unset($payload['id']);
@@ -294,8 +291,6 @@ test('service localized groups need at least one language, keep optional groups 
             ->where('service.title.bn', 'শুধু বাংলা সার্ভিস')
             ->where('service.title.en', ''));
 
-    $reviewName = $service->reviews[0]['name']['bn'] ?? null;
-
     $this->get("/services/{$service->slug}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -304,12 +299,7 @@ test('service localized groups need at least one language, keep optional groups 
             ->where('service.shortDescription.en', $service->short_description['bn'])
             ->where('service.includedItems.0.title.en', $service->included_items[0]['title']['bn'])
             ->where('service.pricingByVehicle.0.label.en', $service->pricing_by_vehicle[0]['label']['bn'])
-            ->where('service.metaDescription.en', $service->meta_description['bn'])
-            ->loadDeferredProps(function (Assert $deferred) use ($reviewName): void {
-                if ($reviewName !== null) {
-                    $deferred->where('reviews.0.name.en', $reviewName);
-                }
-            }));
+            ->where('service.metaDescription.en', $service->meta_description['bn']));
 
     $listing = $service->toListing();
     expect($listing['title']['en'])->toBe('শুধু বাংলা সার্ভিস')

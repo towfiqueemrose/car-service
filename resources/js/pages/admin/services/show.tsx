@@ -16,7 +16,6 @@ import {
     CreditCardIcon,
     FileTextIcon,
     ShieldIcon,
-    StarIcon,
     WrenchIcon,
 } from '@/components/icons';
 import { useAdminPermissions } from '@/hooks/useAdminPermissions';
@@ -168,7 +167,7 @@ function ServiceShow({ service }: Props) {
                         <span>Sort order {service.sortOrder}</span>
                     </p>
 
-                    <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="mt-7 grid gap-3 sm:grid-cols-3">
                         <div className="border border-white/10 bg-white/[0.04] p-4">
                             <span className="flex h-9 w-9 items-center justify-center bg-brand/10 text-brand">
                                 <CreditCardIcon
@@ -214,23 +213,6 @@ function ServiceShow({ service }: Props) {
                             </p>
                         </div>
 
-                        <div className="border border-white/10 bg-white/[0.04] p-4">
-                            <span className="flex h-9 w-9 items-center justify-center bg-brand/10 text-brand">
-                                <StarIcon
-                                    className="h-4 w-4"
-                                    aria-hidden="true"
-                                />
-                            </span>
-                            <p className="mt-4 text-[10px] font-semibold tracking-[0.16em] text-white/40 uppercase">
-                                Rating
-                            </p>
-                            <p className="mt-1 text-sm font-semibold text-white">
-                                {Number(service.ratingAverage).toFixed(1)} / 5
-                            </p>
-                            <p className="mt-0.5 text-xs text-white/45">
-                                {service.ratingCount} reviews
-                            </p>
-                        </div>
                     </div>
                 </div>
             </section>
@@ -478,7 +460,7 @@ function ServiceShow({ service }: Props) {
                                 />
                             </span>
                             <h2 className="headline text-xl text-ink">
-                                FAQs & reviews
+                                FAQs & related services
                             </h2>
                         </div>
                         <div className="space-y-5 p-5">
@@ -505,50 +487,6 @@ function ServiceShow({ service }: Props) {
                                                 </p>
                                             </div>
                                         ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="border-t border-line pt-4">
-                                <p className="text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
-                                    Reviews
-                                </p>
-                                {service.reviews.length === 0 ? (
-                                    <p className="mt-2 text-sm text-muted">
-                                        No reviews added yet.
-                                    </p>
-                                ) : (
-                                    <div className="mt-2 space-y-3">
-                                        {service.reviews.map(
-                                            (review, index) => (
-                                                <div
-                                                    key={index}
-                                                    className="border border-line p-4"
-                                                >
-                                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                                        <p className="text-sm font-semibold text-ink">
-                                                            {localizedLabel(
-                                                                review.name,
-                                                            )}
-                                                            <span className="ml-2 font-normal text-muted">
-                                                                {localizedLabel(
-                                                                    review.car,
-                                                                    '',
-                                                                )}
-                                                            </span>
-                                                        </p>
-                                                        <span className="text-xs font-semibold text-brand">
-                                                            {review.rating}/5
-                                                        </span>
-                                                    </div>
-                                                    <p className="mt-2 text-sm leading-relaxed text-muted">
-                                                        {localizedLabel(
-                                                            review.comment,
-                                                        )}
-                                                    </p>
-                                                </div>
-                                            ),
-                                        )}
                                     </div>
                                 )}
                             </div>
@@ -593,10 +531,6 @@ function ServiceShow({ service }: Props) {
                             </DetailRow>
                             <DetailRow label="Icon key">
                                 {service.icon || '—'}
-                            </DetailRow>
-                            <DetailRow label="Rating">
-                                {Number(service.ratingAverage).toFixed(1)} / 5
-                                ({service.ratingCount})
                             </DetailRow>
                             <DetailRow label="Visibility">
                                 <Badge

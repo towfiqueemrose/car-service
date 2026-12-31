@@ -27,12 +27,6 @@ type VehiclePrice = {
 };
 type ProcessStep = { title: Localized; text: Localized };
 type FaqItem = { q: Localized; a: Localized };
-type ReviewItem = {
-    name: Localized;
-    car: Localized;
-    rating: number;
-    comment: Localized;
-};
 
 export type AdminService = {
     id: number;
@@ -45,15 +39,12 @@ export type AdminService = {
     estimatedTime: Localized;
     warranty: Localized | null;
     priceFrom: number;
-    ratingAverage: number;
-    ratingCount: number;
     includedItems: IncludedItem[];
     pricingByVehicle: VehiclePrice[];
     processSteps: ProcessStep[];
     brands: string[];
     warrantyPolicy: Policy;
     faqs: FaqItem[];
-    reviews: ReviewItem[];
     relatedSlugs: string[];
     metaTitle: Localized;
     metaDescription: Localized;
@@ -72,8 +63,6 @@ type ServiceFormData = {
     estimatedTime: Localized;
     warranty: Localized;
     priceFrom: string;
-    ratingAverage: string;
-    ratingCount: string;
     includedItems: IncludedItem[];
     pricingByVehicle: {
         id: string;
@@ -86,12 +75,6 @@ type ServiceFormData = {
     brandsText: string;
     warrantyPolicy: Policy;
     faqs: FaqItem[];
-    reviews: {
-        name: Localized;
-        car: Localized;
-        rating: string;
-        comment: Localized;
-    }[];
     relatedSlugs: string[];
     metaTitle: Localized;
     metaDescription: Localized;
@@ -103,27 +86,28 @@ type ServiceFormData = {
 type Option = { id: number; name: Localized };
 type ServiceOption = { slug: string; title: Localized; isCurrent: boolean };
 
-type TabKey = 'overview' | 'inclusions' | 'process' | 'pricing' | 'reviews';
+type TabKey = 'overview' | 'inclusions' | 'faqs' | 'pricing' | 'seo';
 
 const tabs: { key: TabKey; label: string }[] = [
     { key: 'overview', label: 'Overview' },
     { key: 'inclusions', label: 'Inclusions & Warranty' },
-    { key: 'process', label: 'Process & FAQs' },
+    { key: 'faqs', label: 'FAQs' },
     { key: 'pricing', label: 'Pricing & Related' },
-    { key: 'reviews', label: 'Reviews & SEO' },
+    { key: 'seo', label: 'SEO' },
 ];
 
 function tabForError(key: string): TabKey {
     if (
         key.startsWith('includedItems') ||
+        key.startsWith('processSteps') ||
         key.startsWith('brands') ||
         key.startsWith('warrantyPolicy')
     ) {
         return 'inclusions';
     }
 
-    if (key.startsWith('processSteps') || key.startsWith('faqs')) {
-        return 'process';
+    if (key.startsWith('faqs')) {
+        return 'faqs';
     }
 
     if (key.startsWith('pricingByVehicle') || key.startsWith('relatedSlugs')) {
@@ -131,11 +115,10 @@ function tabForError(key: string): TabKey {
     }
 
     if (
-        key.startsWith('reviews') ||
         key.startsWith('metaTitle') ||
         key.startsWith('metaDescription')
     ) {
-        return 'reviews';
+        return 'seo';
     }
 
     return 'overview';
@@ -176,8 +159,6 @@ function blankData(categories: Option[]): ServiceFormData {
         estimatedTime: empty(),
         warranty: empty(),
         priceFrom: '',
-        ratingAverage: '0',
-        ratingCount: '0',
         includedItems: [{ title: empty(), description: empty() }],
         pricingByVehicle: [blankVehicleRow()],
         processSteps: [{ title: empty(), text: empty() }],
@@ -185,7 +166,6 @@ function blankData(categories: Option[]): ServiceFormData {
         brandsText: '',
         warrantyPolicy: { title: empty(), points: [empty()] },
         faqs: [{ q: empty(), a: empty() }],
-        reviews: [],
         relatedSlugs: [],
         metaTitle: empty(),
         metaDescription: empty(),
@@ -215,8 +195,6 @@ function fromService(service: AdminService): ServiceFormData {
         estimatedTime: { ...service.estimatedTime },
         warranty: { ...(service.warranty ?? empty()) },
         priceFrom: String(service.priceFrom),
-        ratingAverage: String(service.ratingAverage),
-        ratingCount: String(service.ratingCount),
         includedItems: service.includedItems.map((item) => ({
             title: { ...item.title },
             description: { ...item.description },
@@ -237,12 +215,6 @@ function fromService(service: AdminService): ServiceFormData {
         faqs: service.faqs.map((faq) => ({
             q: { ...faq.q },
             a: { ...faq.a },
-        })),
-        reviews: service.reviews.map((review) => ({
-            name: { ...review.name },
-            car: { ...review.car },
-            rating: String(review.rating),
-            comment: { ...review.comment },
         })),
         relatedSlugs: [...service.relatedSlugs],
         metaTitle: { ...service.metaTitle },
@@ -389,9 +361,9 @@ export function ServiceForm({
     const tabErrorCounts: Record<TabKey, number> = {
         overview: 0,
         inclusions: 0,
-        process: 0,
+        faqs: 0,
         pricing: 0,
-        reviews: 0,
+        seo: 0,
     };
 
     errorKeys.forEach((key) => {
@@ -475,16 +447,6 @@ export function ServiceForm({
                 i === index ? value : point,
             ),
         });
-    };
-
-    const updateReview = (
-        index: number,
-        review: ServiceFormData['reviews'][number],
-    ) => {
-        setData(
-            'reviews',
-            data.reviews.map((current, i) => (i === index ? review : current)),
-        );
     };
 
     return (
@@ -764,11 +726,7 @@ export function ServiceForm({
                         <div className="space-y-4">
                             <Section
                                 title="Pricing & visibility"
-                                error={err(
-                                    'priceFrom',
-                                    'ratingAverage',
-                                    'ratingCount',
-                                )}
+                                error={err('priceFrom')}
                             >
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <Field
@@ -807,47 +765,6 @@ export function ServiceForm({
                                             Active — visible on the website
                                         </label>
                                     </div>
-                                    <Field
-                                        label="Rating average"
-                                        htmlFor="service-rating-avg"
-                                        hint="0 – 5"
-                                        error={errorOf('ratingAverage')}
-                                    >
-                                        <input
-                                            id="service-rating-avg"
-                                            type="number"
-                                            step="0.1"
-                                            min={0}
-                                            max={5}
-                                            value={data.ratingAverage}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'ratingAverage',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className={compactInputClass}
-                                        />
-                                    </Field>
-                                    <Field
-                                        label="Rating count"
-                                        htmlFor="service-rating-count"
-                                        error={errorOf('ratingCount')}
-                                    >
-                                        <input
-                                            id="service-rating-count"
-                                            type="number"
-                                            min={0}
-                                            value={data.ratingCount}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'ratingCount',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className={compactInputClass}
-                                        />
-                                    </Field>
                                 </div>
                             </Section>
 
@@ -1001,6 +918,120 @@ export function ServiceForm({
                             </div>
                         </Section>
 
+                        <Section
+                            title="Process steps"
+                            error={err('processSteps')}
+                            action={
+                                <AddButton
+                                    onClick={() =>
+                                        setData('processSteps', [
+                                            ...data.processSteps,
+                                            {
+                                                title: empty(),
+                                                text: empty(),
+                                            },
+                                        ])
+                                    }
+                                >
+                                    Add step
+                                </AddButton>
+                            }
+                        >
+                            {data.processSteps.length === 0 ? (
+                                <p className="mb-2 text-sm text-muted">
+                                    No steps yet.
+                                </p>
+                            ) : null}
+                            <ColumnHeader
+                                labels={[
+                                    'Step title (Bangla)',
+                                    'Step title (English)',
+                                    'Step text (Bangla)',
+                                    'Step text (English)',
+                                ]}
+                            />
+                            <div className="space-y-2">
+                                {data.processSteps.map((step, index) => (
+                                    <div
+                                        key={index}
+                                        className="grid gap-2 border border-line bg-mist/20 p-2 lg:grid-cols-[1fr_1fr_1.35fr_1.35fr_2.25rem]"
+                                    >
+                                        <input
+                                            type="text"
+                                            placeholder="Step title (Bangla)"
+                                            value={step.title.bn}
+                                            onChange={(e) =>
+                                                updateProcessStep(index, {
+                                                    ...step,
+                                                    title: {
+                                                        ...step.title,
+                                                        bn: e.target.value,
+                                                    },
+                                                })
+                                            }
+                                            className={compactInputClass}
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder="Step title (English)"
+                                            value={step.title.en}
+                                            onChange={(e) =>
+                                                updateProcessStep(index, {
+                                                    ...step,
+                                                    title: {
+                                                        ...step.title,
+                                                        en: e.target.value,
+                                                    },
+                                                })
+                                            }
+                                            className={compactInputClass}
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder="Step text (Bangla)"
+                                            value={step.text.bn}
+                                            onChange={(e) =>
+                                                updateProcessStep(index, {
+                                                    ...step,
+                                                    text: {
+                                                        ...step.text,
+                                                        bn: e.target.value,
+                                                    },
+                                                })
+                                            }
+                                            className={compactInputClass}
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder="Step text (English)"
+                                            value={step.text.en}
+                                            onChange={(e) =>
+                                                updateProcessStep(index, {
+                                                    ...step,
+                                                    text: {
+                                                        ...step.text,
+                                                        en: e.target.value,
+                                                    },
+                                                })
+                                            }
+                                            className={compactInputClass}
+                                        />
+                                        <RemoveMini
+                                            label={`Remove process step ${index + 1}`}
+                                            onClick={() =>
+                                                setData(
+                                                    'processSteps',
+                                                    data.processSteps.filter(
+                                                        (_, i) => i !== index,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </Section>
+
                         <div className="grid gap-4 xl:grid-cols-2">
                             <Section
                                 title="Brands used"
@@ -1120,122 +1151,8 @@ export function ServiceForm({
                     </div>
                 ) : null}
 
-                {activeTab === 'process' ? (
+                {activeTab === 'faqs' ? (
                     <div className="space-y-4">
-                        <Section
-                            title="Process steps"
-                            error={err('processSteps')}
-                            action={
-                                <AddButton
-                                    onClick={() =>
-                                        setData('processSteps', [
-                                            ...data.processSteps,
-                                            {
-                                                title: empty(),
-                                                text: empty(),
-                                            },
-                                        ])
-                                    }
-                                >
-                                    Add step
-                                </AddButton>
-                            }
-                        >
-                            {data.processSteps.length === 0 ? (
-                                <p className="mb-2 text-sm text-muted">
-                                    No steps yet.
-                                </p>
-                            ) : null}
-                            <ColumnHeader
-                                labels={[
-                                    'Step title (Bangla)',
-                                    'Step title (English)',
-                                    'Step text (Bangla)',
-                                    'Step text (English)',
-                                ]}
-                            />
-                            <div className="space-y-2">
-                                {data.processSteps.map((step, index) => (
-                                    <div
-                                        key={index}
-                                        className="grid gap-2 border border-line bg-mist/20 p-2 lg:grid-cols-[1fr_1fr_1.35fr_1.35fr_2.25rem]"
-                                    >
-                                        <input
-                                            type="text"
-                                            placeholder="Step title (Bangla)"
-                                            value={step.title.bn}
-                                            onChange={(e) =>
-                                                updateProcessStep(index, {
-                                                    ...step,
-                                                    title: {
-                                                        ...step.title,
-                                                        bn: e.target.value,
-                                                    },
-                                                })
-                                            }
-                                            className={compactInputClass}
-                                        />
-                                        <input
-                                            type="text"
-                                            placeholder="Step title (English)"
-                                            value={step.title.en}
-                                            onChange={(e) =>
-                                                updateProcessStep(index, {
-                                                    ...step,
-                                                    title: {
-                                                        ...step.title,
-                                                        en: e.target.value,
-                                                    },
-                                                })
-                                            }
-                                            className={compactInputClass}
-                                        />
-                                        <input
-                                            type="text"
-                                            placeholder="Step text (Bangla)"
-                                            value={step.text.bn}
-                                            onChange={(e) =>
-                                                updateProcessStep(index, {
-                                                    ...step,
-                                                    text: {
-                                                        ...step.text,
-                                                        bn: e.target.value,
-                                                    },
-                                                })
-                                            }
-                                            className={compactInputClass}
-                                        />
-                                        <input
-                                            type="text"
-                                            placeholder="Step text (English)"
-                                            value={step.text.en}
-                                            onChange={(e) =>
-                                                updateProcessStep(index, {
-                                                    ...step,
-                                                    text: {
-                                                        ...step.text,
-                                                        en: e.target.value,
-                                                    },
-                                                })
-                                            }
-                                            className={compactInputClass}
-                                        />
-                                        <RemoveMini
-                                            label={`Remove process step ${index + 1}`}
-                                            onClick={() =>
-                                                setData(
-                                                    'processSteps',
-                                                    data.processSteps.filter(
-                                                        (_, i) => i !== index,
-                                                    ),
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-                        </Section>
-
                         <Section
                             title="FAQs"
                             error={err('faqs')}
@@ -1625,187 +1542,8 @@ export function ServiceForm({
                     </div>
                 ) : null}
 
-                {activeTab === 'reviews' ? (
+                {activeTab === 'seo' ? (
                     <div className="space-y-4">
-                        <Section
-                            title="Customer reviews"
-                            error={err('reviews')}
-                            action={
-                                <AddButton
-                                    onClick={() =>
-                                        setData('reviews', [
-                                            ...data.reviews,
-                                            {
-                                                name: empty(),
-                                                car: empty(),
-                                                rating: '5',
-                                                comment: empty(),
-                                            },
-                                        ])
-                                    }
-                                >
-                                    Add review
-                                </AddButton>
-                            }
-                        >
-                            {data.reviews.length === 0 ? (
-                                <p className="border border-dashed border-line px-4 py-5 text-center text-sm text-muted">
-                                    No reviews yet. Add reviews to show them on
-                                    the service page.
-                                </p>
-                            ) : null}
-                            <div className="space-y-2.5">
-                                {data.reviews.map((review, index) => (
-                                    <div
-                                        key={index}
-                                        className="space-y-2 border border-line bg-mist/20 p-2.5"
-                                    >
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-xs font-semibold tracking-[0.06em] text-muted uppercase">
-                                                Review {index + 1}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setData(
-                                                        'reviews',
-                                                        data.reviews.filter(
-                                                            (_, i) =>
-                                                                i !== index,
-                                                        ),
-                                                    )
-                                                }
-                                                className="cursor-pointer text-sm font-semibold text-red-600 hover:text-red-800"
-                                            >
-                                                Remove
-                                            </button>
-                                        </div>
-                                        <div className="grid gap-2 lg:grid-cols-[1fr_1fr_1fr_1fr_6rem]">
-                                            <input
-                                                type="text"
-                                                placeholder="Reviewer name (Bangla)"
-                                                value={review.name.bn}
-                                                onChange={(e) =>
-                                                    updateReview(index, {
-                                                        ...review,
-                                                        name: {
-                                                            ...review.name,
-                                                            bn: e.target.value,
-                                                        },
-                                                    })
-                                                }
-                                                className={compactInputClass}
-                                            />
-                                            <input
-                                                type="text"
-                                                placeholder="Reviewer name (English)"
-                                                value={review.name.en}
-                                                onChange={(e) =>
-                                                    updateReview(index, {
-                                                        ...review,
-                                                        name: {
-                                                            ...review.name,
-                                                            en: e.target.value,
-                                                        },
-                                                    })
-                                                }
-                                                className={compactInputClass}
-                                            />
-                                            <input
-                                                type="text"
-                                                placeholder="Car (Bangla)"
-                                                value={review.car.bn}
-                                                onChange={(e) =>
-                                                    updateReview(index, {
-                                                        ...review,
-                                                        car: {
-                                                            ...review.car,
-                                                            bn: e.target.value,
-                                                        },
-                                                    })
-                                                }
-                                                className={compactInputClass}
-                                            />
-                                            <input
-                                                type="text"
-                                                placeholder="Car (English)"
-                                                value={review.car.en}
-                                                onChange={(e) =>
-                                                    updateReview(index, {
-                                                        ...review,
-                                                        car: {
-                                                            ...review.car,
-                                                            en: e.target.value,
-                                                        },
-                                                    })
-                                                }
-                                                className={compactInputClass}
-                                            />
-                                            <select
-                                                aria-label={`Review ${index + 1} rating`}
-                                                value={review.rating}
-                                                onChange={(e) =>
-                                                    updateReview(index, {
-                                                        ...review,
-                                                        rating: e.target.value,
-                                                    })
-                                                }
-                                                className={compactInputClass}
-                                            >
-                                                {[5, 4, 3, 2, 1].map(
-                                                    (value) => (
-                                                        <option
-                                                            key={value}
-                                                            value={String(
-                                                                value,
-                                                            )}
-                                                        >
-                                                            {value} star
-                                                            {value > 1
-                                                                ? 's'
-                                                                : ''}
-                                                        </option>
-                                                    ),
-                                                )}
-                                            </select>
-                                        </div>
-                                        <div className="grid gap-2 lg:grid-cols-2">
-                                            <textarea
-                                                rows={2}
-                                                placeholder="Comment (Bangla)"
-                                                value={review.comment.bn}
-                                                onChange={(e) =>
-                                                    updateReview(index, {
-                                                        ...review,
-                                                        comment: {
-                                                            ...review.comment,
-                                                            bn: e.target.value,
-                                                        },
-                                                    })
-                                                }
-                                                className={compactInputClass}
-                                            />
-                                            <textarea
-                                                rows={2}
-                                                placeholder="Comment (English)"
-                                                value={review.comment.en}
-                                                onChange={(e) =>
-                                                    updateReview(index, {
-                                                        ...review,
-                                                        comment: {
-                                                            ...review.comment,
-                                                            en: e.target.value,
-                                                        },
-                                                    })
-                                                }
-                                                className={compactInputClass}
-                                            />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </Section>
-
                         <Section
                             title="SEO"
                             error={err('metaTitle', 'metaDescription')}
