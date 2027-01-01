@@ -164,6 +164,26 @@ test('brand identity updates respect settings permissions', function () {
     expect(Setting::siteName())->toBe('Managed Brand');
 });
 
+test('branding uploads accept svg, ico, and avif formats', function (string $extension, string $content) {
+    Storage::fake('uploads');
+
+    $response = $this->actingAs(brandingAdmin())
+        ->post('/admin/uploads/branding', [
+            'image' => UploadedFile::fake()->createWithContent('brand.'.$extension, $content),
+        ])
+        ->assertOk()
+        ->assertJsonStructure(['url']);
+
+    $storedPath = str_replace('/uploads/', '', $response->json('url'));
+
+    expect($storedPath)->toEndWith('.'.$extension);
+    Storage::disk('uploads')->assertExists($storedPath);
+})->with([
+    'svg' => ['svg', '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>'],
+    'ico' => ['ico', "\x00\x00\x01\x00\x01\x00\x10\x10\x00\x00\x01\x00\x20\x00\x68\x04\x00\x00\x16\x00\x00\x00\x28\x00\x00\x00"],
+    'avif' => ['avif', "\x00\x00\x00\x18ftypavif\x00\x00\x00\x00mif1ma1a"],
+]);
+
 test('admin can upload branding logo and favicon files', function () {
     Storage::fake('uploads');
     $admin = brandingAdmin();

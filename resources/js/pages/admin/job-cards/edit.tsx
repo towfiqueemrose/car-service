@@ -4,7 +4,6 @@ import { AdminPageHeader } from '@/components/admin/AdminUi';
 import {
     JobCardForm,
     type AdminJobCard,
-    type JobCardServiceCategory,
     type JobCardServiceOption,
 } from '@/components/admin/JobCardForm';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -18,7 +17,6 @@ type Props = {
     jobCard: AdminJobCard;
     stages: string[];
     serviceOptions: JobCardServiceOption[];
-    serviceCategories: JobCardServiceCategory[];
     bookingVehicleType: string | null;
 };
 
@@ -26,7 +24,6 @@ function JobCardEdit({
     jobCard,
     stages,
     serviceOptions,
-    serviceCategories,
     bookingVehicleType,
 }: Props) {
     return (
@@ -41,7 +38,6 @@ function JobCardEdit({
                 card={jobCard}
                 stages={stages}
                 serviceOptions={serviceOptions}
-                serviceCategories={serviceCategories}
                 bookingVehicleType={bookingVehicleType}
                 storeUrl={jobCardsStore().url}
                 updateUrl={jobCardsUpdate(jobCard.id).url}

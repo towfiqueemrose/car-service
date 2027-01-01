@@ -9,7 +9,6 @@ import {
 import {
     JobCardApprovalsCard,
     type AdminApprovalRequest,
-    type ApprovalServiceCategory,
     type ApprovalServiceOption,
 } from '@/components/admin/JobCardApprovalsCard';
 import { JobCardTrackingCard } from '@/components/admin/JobCardTrackingCard';
@@ -80,7 +79,6 @@ type Props = {
     clientLinked: boolean;
     approvalClientName: string | null;
     serviceOptions: ApprovalServiceOption[];
-    serviceCategories: ApprovalServiceCategory[];
     bookingVehicleType: string | null;
 };
 
@@ -138,7 +136,6 @@ function JobCardShow({
     clientLinked,
     approvalClientName,
     serviceOptions,
-    serviceCategories,
     bookingVehicleType,
 }: Props) {
     const { can } = useAdminPermissions();
@@ -534,10 +531,8 @@ function JobCardShow({
                         requests={approvalRequests}
                         canManage={can('job-cards.update')}
                         serviceOptions={serviceOptions}
-                        serviceCategories={serviceCategories}
                         existingServiceIds={existingServiceIds}
                         vehicleType={bookingVehicleType}
-                        canCreateService={can('services.create')}
                     />
 
                     <section className={cardClass}>

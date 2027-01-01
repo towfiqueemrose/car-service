@@ -222,6 +222,7 @@ test('clients only see their own pending approvals and public tracking shows the
 test('a client can approve a pending request and the work is added to the job card', function () {
     [$client, $booking, $jobCard] = approvalTestSetup();
     $admin = User::factory()->admin()->create();
+    $serviceCount = Service::query()->count();
     $request = JobCardApproval::create($jobCard, approvalTestPayload(), $admin);
 
     $this->actingAs($client)
@@ -249,8 +250,10 @@ test('a client can approve a pending request and the work is added to the job ca
         ->and($jobCard->services)->toHaveCount(2)
         ->and($jobCard->services->sum('price'))->toBe(6400)
         ->and($serviceNames)->toContain('Brake pad replacement')
+        ->and($pricedItem->service_id)->toBeNull()
         ->and($pricedItem->job_card_service_id)->not->toBeNull()
-        ->and($freeItem->job_card_service_id)->toBeNull();
+        ->and($freeItem->job_card_service_id)->toBeNull()
+        ->and(Service::query()->count())->toBe($serviceCount);
 
     $this->actingAs($client)
         ->get("/client/services/{$jobCard->id}")
@@ -366,7 +369,6 @@ test('an admin can select an existing catalog service when requesting additional
             ->component('admin/job-cards/show')
             ->where('bookingVehicleType', 'sedan')
             ->has('serviceOptions', 1)
-            ->has('serviceCategories')
             ->where('serviceOptions.0.id', $service->id)
             ->where('serviceOptions.0.priceFrom', 3500)
             ->where('serviceOptions.0.prices.sedan', 3500));

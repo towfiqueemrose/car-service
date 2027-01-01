@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
 import {
     JobCardForm,
-    type JobCardServiceCategory,
     type JobCardServiceOption,
 } from '@/components/admin/JobCardForm';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -15,16 +14,10 @@ import {
 type Props = {
     stages: string[];
     serviceOptions: JobCardServiceOption[];
-    serviceCategories: JobCardServiceCategory[];
     bookingVehicleType: string | null;
 };
 
-function JobCardCreate({
-    stages,
-    serviceOptions,
-    serviceCategories,
-    bookingVehicleType,
-}: Props) {
+function JobCardCreate({ stages, serviceOptions, bookingVehicleType }: Props) {
     return (
         <>
             <Head title="New Job Card — Admin" />
@@ -37,7 +30,6 @@ function JobCardCreate({
                 card={null}
                 stages={stages}
                 serviceOptions={serviceOptions}
-                serviceCategories={serviceCategories}
                 bookingVehicleType={bookingVehicleType}
                 storeUrl={jobCardsStore().url}
                 cancelUrl={jobCardsIndex().url}

@@ -9,7 +9,6 @@ import {
     LocalizedPair,
 } from '@/components/admin/AdminUi';
 import type { Localized } from '@/lib/adminTypes';
-import { quick as quickServiceStore } from '@/routes/admin/services';
 
 type Task = { id: string; name: Localized };
 
@@ -19,11 +18,6 @@ export type JobCardServiceOption = {
     title: Localized;
     priceFrom: number;
     prices: Record<string, number>;
-};
-
-export type JobCardServiceCategory = {
-    id: number;
-    name: Localized;
 };
 
 type JobCardServiceLine = {
@@ -104,22 +98,6 @@ function servicePriceFor(
 
 function formatPrice(value: number): string {
     return `৳${(Number.isFinite(value) ? value : 0).toLocaleString('en-US')}`;
-}
-
-function firstValidationError(
-    errors: Record<string, string[]> | undefined,
-): string | undefined {
-    if (!errors) {
-        return undefined;
-    }
-
-    for (const messages of Object.values(errors)) {
-        if (messages?.[0]) {
-            return messages[0];
-        }
-    }
-
-    return undefined;
 }
 
 function localInput(date: Date): string {
@@ -209,7 +187,6 @@ export function JobCardForm({
     card,
     stages,
     serviceOptions,
-    serviceCategories,
     bookingVehicleType = null,
     storeUrl,
     updateUrl,
@@ -218,7 +195,6 @@ export function JobCardForm({
     card: AdminJobCard | null;
     stages: string[];
     serviceOptions: JobCardServiceOption[];
-    serviceCategories: JobCardServiceCategory[];
     bookingVehicleType?: string | null;
     storeUrl: string;
     updateUrl?: string;
@@ -228,15 +204,9 @@ export function JobCardForm({
         card ? fromJobCard(card) : blankData(stages),
     );
     const { data, setData } = form;
-    const [availableServices, setAvailableServices] =
-        useState<JobCardServiceOption[]>(serviceOptions);
     const [showQuickCreate, setShowQuickCreate] = useState(false);
     const [newServiceTitle, setNewServiceTitle] = useState<Localized>(empty());
-    const [newServiceCategoryId, setNewServiceCategoryId] = useState(
-        serviceCategories[0] ? String(serviceCategories[0].id) : '',
-    );
     const [newServicePrice, setNewServicePrice] = useState('');
-    const [creatingService, setCreatingService] = useState(false);
     const [quickServiceError, setQuickServiceError] = useState<string | null>(
         null,
     );
@@ -328,7 +298,7 @@ export function JobCardForm({
             return;
         }
 
-        const option = availableServices.find(
+        const option = serviceOptions.find(
             (service) => String(service.id) === value,
         );
 
@@ -347,19 +317,13 @@ export function JobCardForm({
         });
     };
 
-    const createQuickService = async () => {
+    const createQuickService = () => {
         setQuickServiceError(null);
 
         if (!newServiceTitle.bn.trim() && !newServiceTitle.en.trim()) {
             setQuickServiceError(
                 'Enter the service title in Bangla or English.',
             );
-
-            return;
-        }
-
-        if (!newServiceCategoryId) {
-            setQuickServiceError('Select a service category.');
 
             return;
         }
@@ -376,68 +340,18 @@ export function JobCardForm({
             return;
         }
 
-        setCreatingService(true);
-
-        try {
-            const token =
-                document
-                    .querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
-                    ?.getAttribute('content') ?? '';
-
-            const response = await fetch(quickServiceStore().url, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': token,
-                },
-                credentials: 'same-origin',
-                body: JSON.stringify({
-                    title: newServiceTitle,
-                    categoryId: Number(newServiceCategoryId),
-                    price: priceNumber,
-                    vehicleType: bookingVehicleType,
-                }),
-            });
-
-            const result = (await response.json().catch(() => null)) as {
-                service?: JobCardServiceOption;
-                message?: string;
-                errors?: Record<string, string[]>;
-            } | null;
-
-            if (!response.ok || !result?.service) {
-                throw new Error(
-                    firstValidationError(result?.errors) ??
-                        result?.message ??
-                        'Could not create the service.',
-                );
-            }
-
-            const created = result.service;
-
-            setAvailableServices((current) => [...current, created]);
-            setData('services', [
-                ...data.services,
-                {
-                    serviceId: String(created.id),
-                    name: { ...created.title },
-                    price: String(servicePriceFor(created, bookingVehicleType)),
-                    vehicleType: bookingVehicleType ?? '',
-                },
-            ]);
-            setNewServiceTitle(empty());
-            setNewServicePrice('');
-            setShowQuickCreate(false);
-        } catch (caught) {
-            setQuickServiceError(
-                caught instanceof Error
-                    ? caught.message
-                    : 'Could not create the service.',
-            );
-        } finally {
-            setCreatingService(false);
-        }
+        setData('services', [
+            ...data.services,
+            {
+                serviceId: '',
+                name: { ...newServiceTitle },
+                price: String(priceNumber),
+                vehicleType: bookingVehicleType ?? '',
+            },
+        ]);
+        setNewServiceTitle(empty());
+        setNewServicePrice('');
+        setShowQuickCreate(false);
     };
 
     return (
@@ -675,13 +589,14 @@ export function JobCardForm({
 
             <Section
                 title="Services & cost"
-                description="The linked booking service is added automatically. Add extra services, adjust prices, or create a new service in the catalog."
+                description="The linked booking service is added automatically. Add existing services, adjust prices, or add a custom service that only belongs to this job card."
             >
                 <div className="space-y-4">
                     {data.services.length === 0 ? (
                         <p className="border border-dashed border-line bg-mist/20 px-4 py-4 text-sm text-muted">
                             No services added yet. Use &ldquo;Add service&rdquo;
-                            to select an existing service or create a new one.
+                            to select an existing service or create a custom one
+                            for this job card.
                         </p>
                     ) : (
                         <div className="space-y-3">
@@ -712,7 +627,7 @@ export function JobCardForm({
                                             <option value="">
                                                 Select service
                                             </option>
-                                            {availableServices.map((option) => {
+                                            {serviceOptions.map((option) => {
                                                 const selectedElsewhere =
                                                     data.services.some(
                                                         (
@@ -793,7 +708,7 @@ export function JobCardForm({
                         <div className="space-y-4 border border-brand/40 bg-brand-soft/20 p-4">
                             <div className="flex items-center justify-between gap-3">
                                 <h3 className="text-base font-semibold text-ink">
-                                    Create new service
+                                    Create job-card-only service
                                 </h3>
                                 <button
                                     type="button"
@@ -806,59 +721,32 @@ export function JobCardForm({
                                     Cancel
                                 </button>
                             </div>
+                            <p className="text-xs leading-relaxed text-muted">
+                                This service will only be added to this job card
+                                and will not be saved to the global service
+                                catalog.
+                            </p>
                             <LocalizedPair
                                 compact
                                 label="Service title"
                                 value={newServiceTitle}
                                 onChange={setNewServiceTitle}
                             />
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Field
-                                    label="Category"
-                                    htmlFor="jc-new-service-category"
-                                >
-                                    <select
-                                        id="jc-new-service-category"
-                                        value={newServiceCategoryId}
-                                        onChange={(e) =>
-                                            setNewServiceCategoryId(
-                                                e.target.value,
-                                            )
-                                        }
-                                        className={inputClass}
-                                    >
-                                        {serviceCategories.length === 0 ? (
-                                            <option value="">
-                                                No service categories
-                                            </option>
-                                        ) : null}
-                                        {serviceCategories.map((category) => (
-                                            <option
-                                                key={category.id}
-                                                value={String(category.id)}
-                                            >
-                                                {category.name.en ||
-                                                    category.name.bn}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </Field>
-                                <Field
-                                    label="Price (৳)"
-                                    htmlFor="jc-new-service-price"
-                                >
-                                    <input
-                                        id="jc-new-service-price"
-                                        type="number"
-                                        min={0}
-                                        value={newServicePrice}
-                                        onChange={(e) =>
-                                            setNewServicePrice(e.target.value)
-                                        }
-                                        className={inputClass}
-                                    />
-                                </Field>
-                            </div>
+                            <Field
+                                label="Price (৳)"
+                                htmlFor="jc-new-service-price"
+                            >
+                                <input
+                                    id="jc-new-service-price"
+                                    type="number"
+                                    min={0}
+                                    value={newServicePrice}
+                                    onChange={(e) =>
+                                        setNewServicePrice(e.target.value)
+                                    }
+                                    className={inputClass}
+                                />
+                            </Field>
                             {quickServiceError ? (
                                 <p
                                     role="alert"
@@ -869,13 +757,10 @@ export function JobCardForm({
                             ) : null}
                             <button
                                 type="button"
-                                onClick={() => void createQuickService()}
-                                disabled={creatingService}
+                                onClick={createQuickService}
                                 className={btnPrimary}
                             >
-                                {creatingService
-                                    ? 'Creating…'
-                                    : 'Create & add service'}
+                                Add to job card
                             </button>
                         </div>
                     ) : null}

@@ -86,7 +86,7 @@ export function ImageUploadButton({
             <input
                 ref={inputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,image/x-icon,.ico,image/avif"
                 className="sr-only"
                 aria-label={label}
                 onChange={(event) => void handleFile(event)}

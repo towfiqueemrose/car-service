@@ -22,7 +22,6 @@ import {
     cancel as approvalCancel,
 } from '@/routes/admin/approval-requests';
 import { store as approvalStore } from '@/routes/admin/job-cards/approval-requests';
-import { quick as quickServiceStore } from '@/routes/admin/services';
 
 export type ApprovalServiceOption = {
     id: number;
@@ -30,11 +29,6 @@ export type ApprovalServiceOption = {
     title: Localized;
     priceFrom: number;
     prices: Record<string, number>;
-};
-
-export type ApprovalServiceCategory = {
-    id: number;
-    name: Localized;
 };
 
 export type AdminApprovalItem = {
@@ -69,10 +63,8 @@ type Props = {
     requests: AdminApprovalRequest[];
     canManage: boolean;
     serviceOptions: ApprovalServiceOption[];
-    serviceCategories: ApprovalServiceCategory[];
     existingServiceIds: number[];
     vehicleType: string | null;
-    canCreateService: boolean;
 };
 
 type FormItem = {
@@ -109,22 +101,6 @@ function servicePriceFor(
 
 function serviceOptionLabel(option: ApprovalServiceOption): string {
     return option.title.en?.trim() || option.title.bn?.trim() || option.slug;
-}
-
-function firstValidationError(
-    errors: Record<string, string[]> | undefined,
-): string | undefined {
-    if (!errors) {
-        return undefined;
-    }
-
-    for (const messages of Object.values(errors)) {
-        if (messages?.[0]) {
-            return messages[0];
-        }
-    }
-
-    return undefined;
 }
 
 const statusTones: Record<string, 'amber' | 'green' | 'red' | 'slate'> = {
@@ -188,10 +164,8 @@ export function JobCardApprovalsCard({
     requests,
     canManage,
     serviceOptions,
-    serviceCategories,
     existingServiceIds,
     vehicleType,
-    canCreateService,
 }: Props) {
     const pending = requests.find((request) => request.status === 'pending');
     const history = requests.filter((request) => request.status !== 'pending');
@@ -211,16 +185,10 @@ export function JobCardApprovalsCard({
         items: [emptyItem()],
     });
 
-    const [availableServices, setAvailableServices] =
-        useState<ApprovalServiceOption[]>(serviceOptions);
     const [showQuickCreate, setShowQuickCreate] = useState(false);
     const [newServiceTitle, setNewServiceTitle] =
         useState<Localized>(emptyName());
-    const [newServiceCategoryId, setNewServiceCategoryId] = useState(
-        serviceCategories[0] ? String(serviceCategories[0].id) : '',
-    );
     const [newServicePrice, setNewServicePrice] = useState('');
-    const [creatingService, setCreatingService] = useState(false);
     const [quickServiceError, setQuickServiceError] = useState<string | null>(
         null,
     );
@@ -246,7 +214,7 @@ export function JobCardApprovalsCard({
             return;
         }
 
-        const option = availableServices.find(
+        const option = serviceOptions.find(
             (service) => String(service.id) === value,
         );
 
@@ -280,19 +248,13 @@ export function JobCardApprovalsCard({
         );
     };
 
-    const createQuickService = async () => {
+    const createQuickService = () => {
         setQuickServiceError(null);
 
         if (!newServiceTitle.bn.trim() && !newServiceTitle.en.trim()) {
             setQuickServiceError(
                 'Enter the service title in Bangla or English.',
             );
-
-            return;
-        }
-
-        if (!newServiceCategoryId) {
-            setQuickServiceError('Select a service category.');
 
             return;
         }
@@ -322,68 +284,19 @@ export function JobCardApprovalsCard({
             return;
         }
 
-        setCreatingService(true);
+        const newItem: FormItem = {
+            serviceId: null,
+            name: { ...newServiceTitle },
+            price: String(priceNumber),
+        };
 
-        try {
-            const token =
-                document
-                    .querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
-                    ?.getAttribute('content') ?? '';
-
-            const response = await fetch(quickServiceStore().url, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': token,
-                },
-                credentials: 'same-origin',
-                body: JSON.stringify({
-                    title: newServiceTitle,
-                    categoryId: Number(newServiceCategoryId),
-                    price: priceNumber,
-                    vehicleType,
-                }),
-            });
-
-            const result = (await response.json().catch(() => null)) as {
-                service?: ApprovalServiceOption;
-                message?: string;
-                errors?: Record<string, string[]>;
-            } | null;
-
-            if (!response.ok || !result?.service) {
-                throw new Error(
-                    firstValidationError(result?.errors) ??
-                        result?.message ??
-                        'Could not create the service.',
-                );
-            }
-
-            const created = result.service;
-            const newItem: FormItem = {
-                serviceId: String(created.id),
-                name: { ...created.title },
-                price: String(servicePriceFor(created, vehicleType)),
-            };
-
-            setAvailableServices((current) => [...current, created]);
-            form.setData(
-                'items',
-                hasSingleBlankItem ? [newItem] : [...form.data.items, newItem],
-            );
-            setNewServiceTitle(emptyName());
-            setNewServicePrice('');
-            setShowQuickCreate(false);
-        } catch (caught) {
-            setQuickServiceError(
-                caught instanceof Error
-                    ? caught.message
-                    : 'Could not create the service.',
-            );
-        } finally {
-            setCreatingService(false);
-        }
+        form.setData(
+            'items',
+            hasSingleBlankItem ? [newItem] : [...currentItems, newItem],
+        );
+        setNewServiceTitle(emptyName());
+        setNewServicePrice('');
+        setShowQuickCreate(false);
     };
 
     const total = form.data.items.reduce(
@@ -721,7 +634,7 @@ export function JobCardApprovalsCard({
                                                         Custom task (enter name
                                                         &amp; price manually)
                                                     </option>
-                                                    {availableServices.map(
+                                                    {serviceOptions.map(
                                                         (option) => {
                                                             const alreadyAdded =
                                                                 existingServiceIds.includes(
@@ -848,7 +761,7 @@ export function JobCardApprovalsCard({
                                 <div className="mt-4 space-y-4 border border-brand/40 bg-brand-soft/20 p-4">
                                     <div className="flex items-center justify-between gap-3">
                                         <h3 className="text-base font-semibold text-ink">
-                                            Create new service
+                                            Create job-card-only service
                                         </h3>
                                         <button
                                             type="button"
@@ -861,72 +774,36 @@ export function JobCardApprovalsCard({
                                             Cancel
                                         </button>
                                     </div>
+                                    <p className="text-xs leading-relaxed text-muted">
+                                        This service will only be added to this
+                                        job card and will not be saved to the
+                                        global service catalog.
+                                    </p>
                                     <LocalizedPair
                                         compact
                                         label="Service title"
                                         value={newServiceTitle}
                                         onChange={setNewServiceTitle}
                                     />
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        <div>
-                                            <label
-                                                htmlFor="approval-new-service-category"
-                                                className="field-label"
-                                            >
-                                                Category
-                                            </label>
-                                            <select
-                                                id="approval-new-service-category"
-                                                value={newServiceCategoryId}
-                                                onChange={(event) =>
-                                                    setNewServiceCategoryId(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className={inputClass}
-                                            >
-                                                {serviceCategories.length ===
-                                                0 ? (
-                                                    <option value="">
-                                                        No service categories
-                                                    </option>
-                                                ) : null}
-                                                {serviceCategories.map(
-                                                    (category) => (
-                                                        <option
-                                                            key={category.id}
-                                                            value={String(
-                                                                category.id,
-                                                            )}
-                                                        >
-                                                            {category.name.en ||
-                                                                category.name
-                                                                    .bn}
-                                                        </option>
-                                                    ),
-                                                )}
-                                            </select>
-                                        </div>
-                                        <div>
-                                            <label
-                                                htmlFor="approval-new-service-price"
-                                                className="field-label"
-                                            >
-                                                Price (৳)
-                                            </label>
-                                            <input
-                                                id="approval-new-service-price"
-                                                type="number"
-                                                min={0}
-                                                value={newServicePrice}
-                                                onChange={(event) =>
-                                                    setNewServicePrice(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className={inputClass}
-                                            />
-                                        </div>
+                                    <div>
+                                        <label
+                                            htmlFor="approval-new-service-price"
+                                            className="field-label"
+                                        >
+                                            Price (৳)
+                                        </label>
+                                        <input
+                                            id="approval-new-service-price"
+                                            type="number"
+                                            min={0}
+                                            value={newServicePrice}
+                                            onChange={(event) =>
+                                                setNewServicePrice(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className={inputClass}
+                                        />
                                     </div>
                                     {quickServiceError ? (
                                         <p
@@ -938,15 +815,10 @@ export function JobCardApprovalsCard({
                                     ) : null}
                                     <button
                                         type="button"
-                                        onClick={() =>
-                                            void createQuickService()
-                                        }
-                                        disabled={creatingService}
+                                        onClick={createQuickService}
                                         className={btnPrimary}
                                     >
-                                        {creatingService
-                                            ? 'Creating…'
-                                            : 'Create & add service'}
+                                        Add to job card
                                     </button>
                                 </div>
                             ) : null}
@@ -961,7 +833,7 @@ export function JobCardApprovalsCard({
                                     >
                                         + Add another task
                                     </button>
-                                    {canCreateService ? (
+                                    {canManage ? (
                                         <button
                                             type="button"
                                             onClick={() => {

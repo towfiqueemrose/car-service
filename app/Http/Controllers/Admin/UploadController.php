@@ -23,7 +23,7 @@ class UploadController extends Controller
         abort_unless($allowed, 403, 'You do not have permission to upload images.');
 
         $data = $request->validate([
-            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif,svg,ico,avif', 'max:4096'],
             'folder' => ['nullable', 'string', Rule::in(['products', 'services'])],
         ]);
 
@@ -48,7 +48,7 @@ class UploadController extends Controller
         );
 
         $data = $request->validate([
-            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif,svg,ico', 'max:4096'],
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif,svg,ico,avif', 'max:4096'],
         ]);
 
         $path = $request->file('image')->store('images/branding', 'uploads');

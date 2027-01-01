@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Category;
 use App\Models\JobCard;
 use App\Models\JobCardChangeRequest;
 use App\Models\Service;
@@ -57,7 +56,6 @@ class JobCardController extends Controller
             'jobCard' => null,
             'stages' => JobCard::STAGES,
             'serviceOptions' => $this->serviceOptions(),
-            'serviceCategories' => $this->serviceCategories(),
             'bookingVehicleType' => null,
         ]);
     }
@@ -105,7 +103,6 @@ class JobCardController extends Controller
             'clientLinked' => $jobCard->booking?->user_id !== null,
             'approvalClientName' => $jobCard->booking?->user?->name,
             'serviceOptions' => $this->approvalServiceOptions(),
-            'serviceCategories' => $this->serviceCategories(),
             'bookingVehicleType' => $jobCard->booking?->vehicle_type,
         ]);
     }
@@ -118,7 +115,6 @@ class JobCardController extends Controller
             'jobCard' => $jobCard->toAdminArray(),
             'stages' => JobCard::STAGES,
             'serviceOptions' => $this->serviceOptions(),
-            'serviceCategories' => $this->serviceCategories(),
             'bookingVehicleType' => $jobCard->booking?->vehicle_type,
         ]);
     }
@@ -232,13 +228,21 @@ class JobCardController extends Controller
         $eta = Carbon::parse($data['eta']);
         $statusChanged = $jobCard === null || $jobCard->status !== $data['status'];
 
-        $tasks = collect($data['tasks'] ?? [])
-            ->values()
-            ->map(fn (array $task, int $index): array => [
-                'id' => filled($task['id'] ?? null) ? $task['id'] : 'task-'.($index + 1),
-                'name' => Localized::raw($task['name'] ?? ''),
-            ])
-            ->all();
+        $tasks = [];
+        $taskRows = $data['tasks'] ?? [];
+
+        if (is_array($taskRows)) {
+            foreach (array_values($taskRows) as $index => $task) {
+                if (! is_array($task)) {
+                    continue;
+                }
+
+                $tasks[] = [
+                    'id' => filled($task['id'] ?? null) ? $task['id'] : 'task-'.($index + 1),
+                    'name' => Localized::raw($task['name'] ?? ''),
+                ];
+            }
+        }
 
         $attributes = [
             'job_card_id' => strtoupper(trim($data['jobCardId'])),
@@ -264,7 +268,8 @@ class JobCardController extends Controller
             'status' => $data['status'],
             'check_in_at' => $checkIn,
         ]);
-        $existing = $jobCard?->stage_timestamps ?? [];
+        $existingStages = $jobCard !== null ? $jobCard->stage_timestamps : [];
+        $existing = is_array($existingStages) ? $existingStages : [];
         $timestamps = $builder->buildStageTimestamps($existing);
 
         if ($jobCard !== null && $statusChanged) {
@@ -284,10 +289,6 @@ class JobCardController extends Controller
         $jobCard->services()->delete();
 
         foreach (array_values($services) as $service) {
-            if (! is_array($service)) {
-                continue;
-            }
-
             $jobCard->services()->create([
                 'service_id' => filled($service['serviceId'] ?? null) ? (int) $service['serviceId'] : null,
                 'name' => Localized::raw($service['name'] ?? ''),
@@ -302,12 +303,16 @@ class JobCardController extends Controller
      */
     private function serviceOptions(): array
     {
-        return Service::query()
+        $options = [];
+
+        foreach (Service::query()
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get()
-            ->map(fn (Service $service): array => $service->toAdminOption())
-            ->all();
+            ->get() as $service) {
+            $options[] = $service->toAdminOption();
+        }
+
+        return $options;
     }
 
     /**
@@ -321,23 +326,6 @@ class JobCardController extends Controller
             ->orderBy('id')
             ->get()
             ->map(fn (Service $service): array => $service->toAdminOption())
-            ->all();
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function serviceCategories(): array
-    {
-        return Category::query()
-            ->where('type', 'service')
-            ->orderBy('sort_order')
-            ->orderBy('name_en')
-            ->get()
-            ->map(fn (Category $category): array => [
-                'id' => $category->id,
-                'name' => $category->localizedName(),
-            ])
             ->all();
     }
 }

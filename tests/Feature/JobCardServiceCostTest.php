@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Booking;
-use App\Models\Category;
 use App\Models\JobCard;
 use App\Models\Service;
 use App\Models\User;
@@ -92,8 +91,7 @@ test('admin job card pages expose services and total cost', function () {
             ->where('bookingVehicleType', 'suv')
             ->where('jobCard.totalCost', 2400)
             ->has('jobCard.services', 1)
-            ->has('serviceOptions', 8)
-            ->has('serviceCategories'));
+            ->has('serviceOptions', 8));
 });
 
 test('administrator can add edit and remove services on a job card', function () {
@@ -104,6 +102,7 @@ test('administrator can add edit and remove services on a job card', function ()
     $jobCard = JobCard::createForBooking($booking);
     $admin = jobCardCostAdmin();
     $extraService = Service::query()->where('slug', 'ac-repair')->firstOrFail();
+    $serviceCount = Service::query()->count();
 
     $payload = $jobCard->fresh()->load('services')->toAdminArray();
     unset($payload['id']);
@@ -131,6 +130,8 @@ test('administrator can add edit and remove services on a job card', function ()
 
     expect($jobCard->services)->toHaveCount(2)
         ->and($jobCard->services->sum('price'))->toBe(3000)
+        ->and($jobCard->services->last()->service_id)->toBeNull()
+        ->and(Service::query()->count())->toBe($serviceCount)
         ->and($jobCard->toAdminArray()['totalCost'])->toBe(3000);
 
     $removePayload = $jobCard->fresh()->load('services')->toAdminArray();
@@ -145,36 +146,54 @@ test('administrator can add edit and remove services on a job card', function ()
     expect($jobCard->fresh()->services()->count())->toBe(0);
 });
 
-test('administrator can quickly create a service from the job card flow', function () {
+test('administrator can create a job card with a job-card-only service', function () {
     $admin = jobCardCostAdmin();
-    $category = Category::query()->where('type', 'service')->firstOrFail();
+    $serviceCount = Service::query()->count();
 
     $this->actingAs($admin)
-        ->postJson('/admin/services/quick', [
-            'title' => ['bn' => 'নতুন টেস্ট সার্ভিস', 'en' => 'Quick Test Service'],
-            'categoryId' => $category->id,
-            'price' => 2750,
-            'vehicleType' => 'suv',
+        ->post('/admin/job-cards', [
+            'jobCardId' => 'JC-2026-9101',
+            'customerName' => 'Custom Service Driver',
+            'phone' => '01712345678',
+            'registration' => 'DHAKA METRO-GA-99-0101',
+            'vehicleBrand' => 'Toyota',
+            'vehicleModel' => 'Corolla 2018',
+            'vehicleYear' => 2018,
+            'status' => 'checked_in',
+            'checkInAt' => now()->format('Y-m-d\TH:i'),
+            'eta' => now()->addHours(2)->format('Y-m-d\TH:i'),
+            'advisorName' => ['bn' => 'সার্ভিস অ্যাডভাইজার', 'en' => 'Service Advisor'],
+            'advisorRole' => ['bn' => 'সার্ভিস টিম', 'en' => 'Service Team'],
+            'advisorPhone' => '01712345678',
+            'estimateId' => null,
+            'tasks' => [
+                [
+                    'id' => 'custom-task',
+                    'name' => ['bn' => 'কাস্টম কাজ', 'en' => 'Custom task'],
+                ],
+            ],
+            'services' => [
+                [
+                    'serviceId' => null,
+                    'name' => ['bn' => 'জব কার্ড কাস্টম সার্ভিস', 'en' => 'Job-card-only service'],
+                    'price' => 1750,
+                    'vehicleType' => 'sedan',
+                ],
+            ],
+            'notes' => 'This service must stay local to the job card.',
         ])
-        ->assertCreated()
-        ->assertJsonPath('service.title.en', 'Quick Test Service')
-        ->assertJsonPath('service.priceFrom', 2750)
-        ->assertJsonPath('service.prices.suv', 2750);
+        ->assertRedirect(route('admin.job-cards.index'))
+        ->assertSessionHasNoErrors();
 
-    $service = Service::query()->where('slug', 'quick-test-service')->firstOrFail();
+    $jobCard = JobCard::query()
+        ->where('job_card_id', 'JC-2026-9101')
+        ->firstOrFail()
+        ->load('services');
 
-    expect($service->category_id)->toBe($category->id)
-        ->and($service->price_from)->toBe(2750)
-        ->and($service->pricing_by_vehicle[0]['id'])->toBe('suv')
-        ->and($service->pricing_by_vehicle[0]['price'])->toBe(2750)
-        ->and($service->is_active)->toBeTrue();
-
-    $this->actingAs($admin)
-        ->postJson('/admin/services/quick', [
-            'title' => ['bn' => '', 'en' => ''],
-            'categoryId' => $category->id,
-            'price' => -100,
-        ])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors(['title', 'price']);
+    expect($jobCard->services)->toHaveCount(1)
+        ->and($jobCard->services->first()->service_id)->toBeNull()
+        ->and($jobCard->services->first()->name['en'])->toBe('Job-card-only service')
+        ->and($jobCard->services->first()->price)->toBe(1750)
+        ->and($jobCard->services->first()->vehicle_type)->toBe('sedan')
+        ->and(Service::query()->count())->toBe($serviceCount);
 });

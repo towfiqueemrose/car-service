@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Service;
 use App\Support\Localized;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -68,17 +67,6 @@ class ServiceController extends Controller
         return redirect()->route('admin.services.index')->with('success', 'Service created successfully.');
     }
 
-    public function quickStore(Request $request): JsonResponse
-    {
-        $data = $request->validate($this->quickRules());
-
-        $service = Service::query()->create($this->quickAttributes($data));
-
-        return response()->json([
-            'service' => $service->toAdminOption(),
-        ], 201);
-    }
-
     public function show(Service $service): Response
     {
         $service->load('category');
@@ -123,13 +111,20 @@ class ServiceController extends Controller
      */
     private function categoryOptions(): array
     {
-        return Category::query()
+        $options = [];
+
+        foreach (Category::query()
             ->where('type', 'service')
             ->orderBy('sort_order')
             ->orderBy('name_en')
-            ->get()
-            ->map(fn (Category $category): array => ['id' => $category->id, 'name' => $category->localizedName()])
-            ->all();
+            ->get() as $category) {
+            $options[] = [
+                'id' => $category->id,
+                'name' => $category->localizedName(),
+            ];
+        }
+
+        return $options;
     }
 
     /**
@@ -137,96 +132,20 @@ class ServiceController extends Controller
      */
     private function serviceOptions(?string $exceptSlug = null): array
     {
-        return Service::query()
+        $options = [];
+
+        foreach (Service::query()
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->get()
-            ->map(fn (Service $service): array => [
+            ->get() as $service) {
+            $options[] = [
                 'slug' => $service->slug,
                 'title' => $service->title,
                 'isCurrent' => $service->slug === $exceptSlug,
-            ])
-            ->all();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function quickRules(): array
-    {
-        return [
-            'title' => ['required', 'array', Localized::atLeastOne('Enter the service title in Bangla or English.')],
-            'title.bn' => ['nullable', 'string', 'max:255'],
-            'title.en' => ['nullable', 'string', 'max:255'],
-            'categoryId' => ['required', 'integer', Rule::exists('categories', 'id')->where('type', 'service')],
-            'price' => ['required', 'integer', 'min:0', 'max:10000000'],
-            'vehicleType' => ['nullable', 'string', 'max:30'],
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    private function quickAttributes(array $data): array
-    {
-        $title = Localized::raw($data['title']);
-        $base = Str::slug($title['en'] !== '' ? $title['en'] : $title['bn']);
-        $base = rtrim(Str::limit($base !== '' ? $base : 'service', 180, ''), '-');
-        $base = $base !== '' ? $base : 'service';
-        $slug = $base;
-        $counter = 2;
-
-        while (Service::query()->where('slug', $slug)->exists()) {
-            $slug = $base.'-'.$counter++;
+            ];
         }
 
-        $vehicleType = is_string($data['vehicleType'] ?? null) && trim($data['vehicleType']) !== ''
-            ? trim($data['vehicleType'])
-            : 'standard';
-        $vehicleLabels = [
-            'sedan' => ['bn' => 'সেডান / হ্যাচব্যাক', 'en' => 'Sedan / Hatchback'],
-            'suv' => ['bn' => 'এসইউভি / ক্রসওভার', 'en' => 'SUV / Crossover'],
-            'microbus' => ['bn' => 'মাইক্রোবাস / কমার্শিয়াল', 'en' => 'Microbus / Commercial'],
-            'hatchback' => ['bn' => 'হ্যাচব্যাক', 'en' => 'Hatchback'],
-            'standard' => ['bn' => 'সাধারণ', 'en' => 'Standard'],
-        ];
-        $label = Localized::raw($vehicleLabels[$vehicleType] ?? ['bn' => '', 'en' => Str::headline($vehicleType)]);
-        $warranty = Localized::raw(['bn' => '৩০ দিন / ১,০০০ কিমি', 'en' => '30 Days / 1,000 KM']);
-        $estimatedTime = Localized::raw(['bn' => '১–২ ঘণ্টা', 'en' => '1–2 Hours']);
-        $price = (int) $data['price'];
-
-        return [
-            'category_id' => $data['categoryId'],
-            'slug' => $slug,
-            'title' => $title,
-            'short_description' => $title,
-            'banner_image' => null,
-            'banner_alt' => $title,
-            'estimated_time' => $estimatedTime,
-            'warranty' => $warranty,
-            'price_from' => $price,
-            'included_items' => [],
-            'pricing_by_vehicle' => [[
-                'id' => $vehicleType,
-                'label' => $label,
-                'examples' => ['bn' => '', 'en' => ''],
-                'price' => $price,
-            ]],
-            'process_steps' => [],
-            'brands' => [],
-            'warranty_policy' => [
-                'title' => $warranty,
-                'points' => [],
-            ],
-            'faqs' => [],
-            'related_slugs' => [],
-            'meta_title' => $title,
-            'meta_description' => $title,
-            'icon' => 'wrench',
-            'is_active' => true,
-            'sort_order' => (int) Service::query()->max('sort_order') + 1,
-        ];
+        return $options;
     }
 
     /**

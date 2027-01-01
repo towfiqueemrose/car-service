@@ -79,7 +79,7 @@ export function BrandingUploadButton({
             <input
                 ref={inputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/x-icon,.ico"
+                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/x-icon,.ico,image/avif"
                 className="sr-only"
                 aria-label={label}
                 disabled={disabled || uploading}

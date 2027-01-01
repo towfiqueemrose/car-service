@@ -47,6 +47,27 @@ test('a service banner can be uploaded to the services folder', function () {
     Storage::disk('uploads')->assertExists(str_replace('/uploads/', '', $response->json('url')));
 });
 
+test('uploads accept svg, ico, and avif image formats', function (string $extension, string $content) {
+    $response = $this->actingAs(uploadAdmin())
+        ->postJson('/admin/uploads/image', [
+            'image' => UploadedFile::fake()->createWithContent('image.'.$extension, $content),
+            'folder' => 'products',
+        ])
+        ->assertOk()
+        ->assertJsonStructure(['url']);
+
+    $url = $response->json('url');
+
+    expect($url)->toStartWith('/uploads/images/products/')
+        ->and($url)->toEndWith('.'.$extension);
+
+    Storage::disk('uploads')->assertExists(str_replace('/uploads/', '', $url));
+})->with([
+    'svg' => ['svg', '<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>'],
+    'ico' => ['ico', "\x00\x00\x01\x00\x01\x00\x10\x10\x00\x00\x01\x00\x20\x00\x68\x04\x00\x00\x16\x00\x00\x00\x28\x00\x00\x00"],
+    'avif' => ['avif', "\x00\x00\x00\x18ftypavif\x00\x00\x00\x00mif1ma1a"],
+]);
+
 test('uploads reject non-image files and oversized images', function () {
     $this->actingAs(uploadAdmin())
         ->postJson('/admin/uploads/image', [
