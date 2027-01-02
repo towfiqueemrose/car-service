@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
-use App\Models\User;
+use App\Models\Client;
 use App\Support\BdPhone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -22,16 +22,15 @@ class RegisteredUserController extends Controller
     {
         $data = $request->validated();
 
-        $user = User::query()->create([
+        $client = Client::query()->create([
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => BdPhone::normalize($data['phone']),
             'password' => $data['password'],
-            'is_admin' => false,
             'terms_accepted_at' => now(),
         ]);
 
-        Auth::login($user);
+        Auth::guard('client')->login($client);
 
         $request->session()->regenerate();
 

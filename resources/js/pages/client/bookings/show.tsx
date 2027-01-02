@@ -12,7 +12,6 @@ import {
 import { statusPillClasses } from '@/components/track-service/toneStyles';
 import { ClientLayout } from '@/layouts/ClientLayout';
 import { clientCopy } from '@/lib/clientCopy';
-import { rebookUrl } from '@/lib/clientLinks';
 import type { ClientBookingDetails } from '@/lib/clientTypes';
 import { bookingStatusPill } from '@/lib/clientTypes';
 import { formatDate, formatDateTime, formatTaka } from '@/lib/format';
@@ -131,8 +130,7 @@ function BookingShow({ booking }: Props) {
                     </div>
                 </ClientCard>
 
-                <div className="grid gap-6 lg:grid-cols-12">
-                    <div className="space-y-6 lg:col-span-8">
+                <div className="space-y-6">
                         <ClientCard className="p-5 sm:p-6">
                             <h3 className="headline text-xl text-ink sm:text-2xl">
                                 {t.summaryTitle}
@@ -297,6 +295,20 @@ function BookingShow({ booking }: Props) {
                                                         aria-hidden="true"
                                                     />
                                                 </Link>
+                                                <Link
+                                                    href={trackService({
+                                                        query: {
+                                                            jc: booking.jobCard.jobCardId,
+                                                        },
+                                                    })}
+                                                    className="btn h-11 border border-ink/15 bg-white px-5 text-[11px] text-ink hover:border-brand hover:text-brand"
+                                                >
+                                                    {t.openTracking}
+                                                    <ArrowRightIcon
+                                                        className="h-4 w-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                </Link>
                                             </div>
                                         </>
                                     ) : (
@@ -307,53 +319,6 @@ function BookingShow({ booking }: Props) {
                                 </div>
                             </div>
                         </ClientCard>
-                    </div>
-
-                    <aside className="space-y-6 lg:col-span-4">
-                        <ClientCard className="p-5 sm:p-6">
-                            <p className="text-brand overline">
-                                {t.rebookTitle}
-                            </p>
-                            <p className="mt-3 text-sm leading-relaxed text-muted">
-                                {t.rebookText}
-                            </p>
-                            <Link
-                                href={rebookUrl(booking)}
-                                className="btn btn-primary mt-5 h-11 w-full px-5 text-[11px]"
-                            >
-                                {t.rebookCta}
-                                <ArrowRightIcon
-                                    className="h-4 w-4"
-                                    aria-hidden="true"
-                                />
-                            </Link>
-                        </ClientCard>
-
-                        {booking.jobCard ? (
-                            <ClientCard className="p-5 sm:p-6">
-                                <p className="text-brand overline">
-                                    {t.trackTitle}
-                                </p>
-                                <p className="mt-3 text-sm leading-relaxed text-muted">
-                                    {t.trackText}
-                                </p>
-                                <Link
-                                    href={trackService({
-                                        query: {
-                                            jc: booking.jobCard.jobCardId,
-                                        },
-                                    })}
-                                    className="btn mt-5 h-11 w-full border border-ink/15 bg-white px-5 text-[11px] text-ink hover:border-brand hover:text-brand"
-                                >
-                                    {t.openTracking}
-                                    <ArrowRightIcon
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                </Link>
-                            </ClientCard>
-                        ) : null}
-                    </aside>
                 </div>
             </div>
         </>

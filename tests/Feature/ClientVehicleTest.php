@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\User;
+use App\Models\Client;
 use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -17,9 +17,9 @@ test('guests cannot manage client vehicles', function () {
 });
 
 test('a client can add a vehicle and see it in their garage', function () {
-    $user = User::factory()->create();
+    $user = Client::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->post('/client/vehicles', [
             'registration' => '  dhaka metro-ga 11 2345  ',
             'car' => '  Toyota Corolla 2018  ',
@@ -31,13 +31,13 @@ test('a client can add a vehicle and see it in their garage', function () {
 
     $vehicle = Vehicle::query()->firstOrFail();
 
-    expect($vehicle->user_id)->toBe($user->id)
+    expect($vehicle->client_id)->toBe($user->id)
         ->and($vehicle->registration)->toBe('DHAKA METRO-GA 11 2345')
         ->and($vehicle->registration_key)->toBe('DHAKAMETROGA112345')
         ->and($vehicle->car)->toBe('Toyota Corolla 2018')
         ->and($vehicle->vehicle_type)->toBe('sedan');
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->get('/client/vehicles')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -50,16 +50,16 @@ test('a client can add a vehicle and see it in their garage', function () {
 });
 
 test('the same registration cannot be added twice by one client but can be used by another client', function () {
-    $user = User::factory()->create();
-    $other = User::factory()->create();
+    $user = Client::factory()->create();
+    $other = Client::factory()->create();
 
-    $this->actingAs($user)->post('/client/vehicles', [
+    $this->actingAs($user, 'client')->post('/client/vehicles', [
         'registration' => 'DHAKA METRO-GA-11-2345',
         'car' => 'Toyota Corolla 2018',
         'vehicle_type' => 'sedan',
     ])->assertRedirect(route('client.vehicles.index'));
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->from('/client/vehicles')
         ->post('/client/vehicles', [
             'registration' => 'dhaka metro ga 11 2345',
@@ -69,9 +69,9 @@ test('the same registration cannot be added twice by one client but can be used 
         ->assertRedirect('/client/vehicles')
         ->assertSessionHasErrors('registration_key');
 
-    expect(Vehicle::query()->where('user_id', $user->id)->count())->toBe(1);
+    expect(Vehicle::query()->where('client_id', $user->id)->count())->toBe(1);
 
-    $this->actingAs($other)
+    $this->actingAs($other, 'client')
         ->post('/client/vehicles', [
             'registration' => 'DHAKA METRO-GA-11-2345',
             'car' => 'Toyota Corolla 2018',
@@ -84,9 +84,9 @@ test('the same registration cannot be added twice by one client but can be used 
 });
 
 test('vehicle validation rejects incomplete or invalid details', function () {
-    $user = User::factory()->create();
+    $user = Client::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->from('/client/vehicles')
         ->post('/client/vehicles', [
             'registration' => 'AB',
@@ -96,7 +96,7 @@ test('vehicle validation rejects incomplete or invalid details', function () {
         ->assertRedirect('/client/vehicles')
         ->assertSessionHasErrors(['registration', 'car', 'vehicle_type']);
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->from('/client/vehicles')
         ->post('/client/vehicles', [
             'registration' => '----',
@@ -110,8 +110,8 @@ test('vehicle validation rejects incomplete or invalid details', function () {
 });
 
 test('a client can update and delete only their own vehicles', function () {
-    $user = User::factory()->create();
-    $other = User::factory()->create();
+    $user = Client::factory()->create();
+    $other = Client::factory()->create();
 
     $vehicle = $user->vehicles()->create([
         'registration' => 'DHAKA METRO-GA-11-2345',
@@ -132,7 +132,7 @@ test('a client can update and delete only their own vehicles', function () {
         'vehicle_type' => 'sedan',
     ]);
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->put("/client/vehicles/{$vehicle->id}", [
             'registration' => 'DHAKA METRO-GA-11-2345',
             'car' => 'Toyota Corolla 2019',
@@ -145,7 +145,7 @@ test('a client can update and delete only their own vehicles', function () {
     expect($vehicle->fresh()->car)->toBe('Toyota Corolla 2019')
         ->and($vehicle->fresh()->vehicle_type)->toBe('suv');
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->from('/client/vehicles')
         ->put("/client/vehicles/{$vehicle->id}", [
             'registration' => 'DHAKA METRO-GA-11-9999',
@@ -157,7 +157,7 @@ test('a client can update and delete only their own vehicles', function () {
 
     expect($vehicle->fresh()->registration)->toBe('DHAKA METRO-GA-11-2345');
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->get('/client/vehicles')
         ->assertInertia(fn (Assert $page) => $page
             ->component('client/vehicles/index')
@@ -165,7 +165,7 @@ test('a client can update and delete only their own vehicles', function () {
             ->where('vehicles.0.id', $secondVehicle->id)
             ->where('vehicles.1.id', $vehicle->id));
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->put("/client/vehicles/{$otherVehicle->id}", [
             'registration' => 'DHAKA METRO-GA-11-0000',
             'car' => 'Hacked',
@@ -173,13 +173,13 @@ test('a client can update and delete only their own vehicles', function () {
         ])
         ->assertNotFound();
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->delete("/client/vehicles/{$otherVehicle->id}")
         ->assertNotFound();
 
     expect($otherVehicle->fresh())->not->toBeNull();
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->delete("/client/vehicles/{$vehicle->id}")
         ->assertRedirect(route('client.vehicles.index'))
         ->assertSessionHas('status', 'vehicle-deleted');

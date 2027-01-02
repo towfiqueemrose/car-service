@@ -308,7 +308,7 @@ test('administrator can manage job cards', function () {
             ->where('jobCard.jobCardId', 'JC-2026-9999')
             ->where('jobCard.customerName', 'Test Owner')
             ->has('jobCard.tasks')
-            ->has('stages', 7));
+            ->has('stages', 8));
 
     $update = $card->fresh()->toAdminArray();
     unset($update['id']);

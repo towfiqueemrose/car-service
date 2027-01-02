@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Client;
 use App\Models\JobCard;
 use App\Models\JobCardChangeRequest;
 use Illuminate\Http\Request;
@@ -14,9 +15,9 @@ class DashboardController extends Controller
 {
     public function index(Request $request): Response
     {
-        $user = $request->user();
-        $bookingsQuery = $user->bookings();
-        $jobsQuery = $user->jobCards();
+        $actor = $request->user('client') ?? $request->user();
+        $bookingsQuery = $actor->bookings();
+        $jobsQuery = $actor->jobCards();
         // service lines are loaded for booking and job card summaries
         $today = now()->toDateString();
 
@@ -65,7 +66,13 @@ class DashboardController extends Controller
 
         $pendingApprovals = JobCardChangeRequest::query()
             ->where('status', JobCardChangeRequest::STATUS_PENDING)
-            ->whereHas('jobCard.booking', fn ($query) => $query->where('user_id', $user->id))
+            ->whereHas('jobCard.booking', function ($query) use ($actor) {
+                if ($actor instanceof Client) {
+                    $query->where('client_id', $actor->id);
+                } else {
+                    $query->where('user_id', $actor->id);
+                }
+            })
             ->with(['items', 'jobCard.booking.service', 'jobCard.booking.serviceItems'])
             ->latest('id')
             ->get()

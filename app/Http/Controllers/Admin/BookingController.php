@@ -8,6 +8,7 @@ use App\Models\Service;
 use App\Support\BdPhone;
 use App\Support\BookingCreator;
 use App\Support\BookingForm;
+use App\Support\BookingWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -148,9 +149,27 @@ class BookingController extends Controller
         return back()->with('success', 'Internal note saved.');
     }
 
+    public function confirm(Booking $booking): RedirectResponse
+    {
+        BookingWorkflow::confirm($booking);
+
+        return back()->with('success', 'Booking confirmed.');
+    }
+
+    public function cancel(Request $request, Booking $booking): RedirectResponse
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        BookingWorkflow::cancel($booking, $data['reason'] ?? null);
+
+        return back()->with('success', 'Booking cancelled.');
+    }
+
     public function destroy(Booking $booking): RedirectResponse
     {
-        $booking->delete();
+        BookingWorkflow::deleteBooking($booking);
 
         return back()->with('success', 'Booking deleted.');
     }

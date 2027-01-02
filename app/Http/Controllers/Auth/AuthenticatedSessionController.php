@@ -28,7 +28,7 @@ class AuthenticatedSessionController extends Controller
 
         $remember = (bool) ($credentials['remember'] ?? false);
 
-        if (! Auth::attempt([
+        if (! Auth::guard('client')->attempt([
             'email' => Str::lower(trim($credentials['email'])),
             'password' => $credentials['password'],
         ], $remember)) {
@@ -44,7 +44,7 @@ class AuthenticatedSessionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        Auth::logout();
+        Auth::guard('client')->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

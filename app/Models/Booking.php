@@ -19,21 +19,36 @@ class Booking extends Model
 
     public const VEHICLE_TYPES = ['sedan', 'suv', 'microbus'];
 
+    public const SLOTS = ['morning', 'afternoon', 'evening', 'anytime'];
+
+    public const TASK_STATUSES = ['pending', 'in_progress', 'done'];
+
     protected $fillable = [
         'user_id',
+        'client_id',
         'vehicle_id',
         'reference',
         'name',
         'phone',
         'email',
         'car',
+        'vehicle_brand',
+        'vehicle_model',
+        'vehicle_year',
+        'registration',
         'vehicle_type',
         'service_slug',
+        'service_title',
+        'price',
         'preferred_date',
         'slot',
+        'slot_key',
         'notes',
         'status',
         'admin_notes',
+        'confirmed_at',
+        'cancelled_at',
+        'cancellation_reason',
     ];
 
     /**
@@ -43,6 +58,11 @@ class Booking extends Model
     {
         return [
             'preferred_date' => 'date',
+            'service_title' => 'array',
+            'price' => 'integer',
+            'vehicle_year' => 'integer',
+            'confirmed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -52,6 +72,14 @@ class Booking extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Client, $this>
+     */
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
     }
 
     /**
@@ -159,6 +187,108 @@ class Booking extends Model
         return $reference;
     }
 
+    public static function slotKeyFromText(string $slot): ?string
+    {
+        $normalized = mb_strtolower(trim($slot));
+
+        if ($normalized === '') {
+            return null;
+        }
+
+        if (str_contains($normalized, 'any') || str_contains($slot, 'যেকোনো')) {
+            return 'anytime';
+        }
+
+        if (str_contains($slot, 'সকাল')) {
+            return 'morning';
+        }
+
+        if (str_contains($slot, 'দুপুর')) {
+            return 'afternoon';
+        }
+
+        if (str_contains($slot, 'বিকেল')) {
+            return 'evening';
+        }
+
+        $timePart = preg_split('/[–\\-—]/u', $normalized)[0] ?? $normalized;
+
+        if (str_contains($timePart, 'am')) {
+            return 'morning';
+        }
+
+        if (preg_match('/(\\d{1,2})/', $timePart, $matches) === 1) {
+            $hour = (int) $matches[1];
+
+            if ($hour < 12) {
+                return 'morning';
+            }
+
+            if ($hour < 15) {
+                return 'afternoon';
+            }
+
+            return 'evening';
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{vehicle_brand: string, vehicle_model: string, vehicle_year: int|null}
+     */
+    public static function parseVehicle(string $car): array
+    {
+        $parts = preg_split('/\\s+/', trim($car)) ?: [];
+        $year = null;
+
+        if (count($parts) > 1) {
+            $last = end($parts);
+
+            if (is_string($last) && preg_match('/^(19|20)\\d{2}$/', $last) === 1) {
+                $year = (int) array_pop($parts);
+            }
+        }
+
+        $brand = array_shift($parts);
+
+        return [
+            'vehicle_brand' => is_string($brand) && $brand !== '' ? $brand : trim($car),
+            'vehicle_model' => trim(implode(' ', $parts)),
+            'vehicle_year' => $year,
+        ];
+    }
+
+    /**
+     * @return array{service_title: array{bn: string, en: string}|null, price: int|null}
+     */
+    public static function resolveServiceSnapshot(?string $slug, ?string $vehicleType): array
+    {
+        if (! $slug) {
+            return ['service_title' => null, 'price' => null];
+        }
+
+        $service = Service::query()->where('slug', $slug)->first();
+
+        if ($service === null) {
+            return ['service_title' => null, 'price' => null];
+        }
+
+        $price = null;
+
+        foreach ($service->pricing_by_vehicle ?? [] as $row) {
+            if (($row['id'] ?? null) === $vehicleType && isset($row['price']) && is_numeric($row['price'])) {
+                $price = (int) $row['price'];
+                break;
+            }
+        }
+
+        return [
+            'service_title' => $service->title,
+            'price' => $price ?? $service->price_from,
+        ];
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -173,8 +303,15 @@ class Booking extends Model
             'phone' => $this->phone,
             'email' => $this->email,
             'car' => $this->car,
+            'vehicleBrand' => $this->vehicle_brand,
+            'vehicleModel' => $this->vehicle_model,
+            'vehicleYear' => $this->vehicle_year,
+            'registration' => $this->registration,
             'vehicleType' => $this->vehicle_type,
             'serviceSlug' => $this->service_slug,
+            'serviceTitle' => $this->service_title,
+            'price' => $this->price,
+            'slotKey' => $this->slot_key,
             'serviceSlugs' => array_values(array_filter(
                 array_column($lines, 'slug'),
                 fn (mixed $slug): bool => is_string($slug) && $slug !== '',
@@ -193,6 +330,9 @@ class Booking extends Model
             'notes' => $this->notes,
             'status' => $this->status,
             'adminNotes' => $this->admin_notes,
+            'confirmedAt' => $this->confirmed_at?->toDateTimeString(),
+            'cancelledAt' => $this->cancelled_at?->toDateTimeString(),
+            'cancellationReason' => $this->cancellation_reason,
             'createdAt' => $this->created_at?->toDateTimeString(),
         ];
     }
@@ -208,8 +348,15 @@ class Booking extends Model
             'id' => $this->id,
             'reference' => $this->reference,
             'car' => $this->car,
+            'vehicleBrand' => $this->vehicle_brand,
+            'vehicleModel' => $this->vehicle_model,
+            'vehicleYear' => $this->vehicle_year,
+            'registration' => $this->registration,
             'vehicleType' => $this->vehicle_type,
             'serviceSlug' => $this->service_slug,
+            'serviceTitle' => $this->service_title,
+            'price' => $this->price,
+            'slotKey' => $this->slot_key,
             'serviceSlugs' => array_values(array_filter(
                 array_column($lines, 'slug'),
                 fn (mixed $slug): bool => is_string($slug) && $slug !== '',

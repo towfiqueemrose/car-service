@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,10 +45,11 @@ class HandleInertiaRequests extends Middleware
             : $defaultLocale;
 
         $user = $request->user();
+        $client = $request->user('client');
 
         $authUser = null;
 
-        if ($user !== null) {
+        if ($user !== null && $user instanceof User) {
             $user->loadMissing('roles.permissions');
 
             $authUser = [
@@ -59,6 +61,19 @@ class HandleInertiaRequests extends Middleware
                 'is_super_admin' => $user->isSuperAdmin(),
                 'roles' => $user->roleSummaries(),
                 'permissions' => $user->permissionSlugs(),
+                'kind' => 'admin',
+            ];
+        } elseif ($client !== null) {
+            $authUser = [
+                'id' => $client->id,
+                'name' => $client->name,
+                'email' => $client->email,
+                'phone' => $client->phone,
+                'is_admin' => false,
+                'is_super_admin' => false,
+                'roles' => [],
+                'permissions' => [],
+                'kind' => 'client',
             ];
         }
 

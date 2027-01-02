@@ -12,7 +12,7 @@ class StoreBookingRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return ($this->user('client') ?? $this->user()) !== null;
     }
 
     protected function prepareForValidation(): void
@@ -50,7 +50,10 @@ class StoreBookingRequest extends FormRequest
                 }
             }],
             'car' => ['required', 'string', 'min:2', 'max:150'],
-            'vehicleId' => ['nullable', 'integer', Rule::exists('vehicles', 'id')->where('user_id', $this->user()?->id)],
+            'vehicleId' => ['nullable', 'integer', Rule::exists('vehicles', 'id')->where(
+                $this->user('client') ? 'client_id' : 'user_id',
+                ($this->user('client') ?? $this->user())?->id
+            )],
             'vehicleType' => ['required', 'string', Rule::in($vehicleIds)],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'slot' => ['required', 'string', 'max:80'],

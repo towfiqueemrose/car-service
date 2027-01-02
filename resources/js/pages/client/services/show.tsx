@@ -25,7 +25,6 @@ import type {
 import { formatDateTime, formatTaka } from '@/lib/format';
 import { useLanguage } from '@/lib/i18n';
 import { trackServiceCopy } from '@/lib/trackServiceCopy';
-import { trackService } from '@/routes';
 import { dashboard } from '@/routes/client';
 import { show as bookingShow } from '@/routes/client/bookings';
 import { index as servicesIndex } from '@/routes/client/services';
@@ -273,27 +272,6 @@ function ServiceShow({ job, pendingApproval, approvalHistory }: Props) {
 
                     <aside className="min-w-0 space-y-6 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
                         <JobSummaryCard job={job} />
-
-                        <ClientCard className="p-5 sm:p-6">
-                            <p className="text-brand overline">
-                                {t.trackTitle}
-                            </p>
-                            <p className="mt-3 text-sm leading-relaxed text-muted">
-                                {t.trackText}
-                            </p>
-                            <Link
-                                href={trackService({
-                                    query: { jc: job.jobCardId },
-                                })}
-                                className="btn mt-5 h-11 w-full border border-ink/15 bg-white px-5 text-[11px] text-ink hover:border-brand hover:text-brand"
-                            >
-                                {t.openTracking}
-                                <ArrowRightIcon
-                                    className="h-4 w-4"
-                                    aria-hidden="true"
-                                />
-                            </Link>
-                        </ClientCard>
 
                         <ClientCard className="p-5 sm:p-6">
                             <p className="text-brand overline">

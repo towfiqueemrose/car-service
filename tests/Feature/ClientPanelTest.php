@@ -1,10 +1,10 @@
 <?php
 
 use App\Models\Booking;
+use App\Models\Client;
 use App\Models\JobCard;
 use App\Models\JobCardService;
 use App\Models\Service;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -18,8 +18,8 @@ test('guests are redirected from every client panel page', function () {
 });
 
 test('the dashboard shows only the signed in client data', function () {
-    $client = User::factory()->create(['name' => 'Rahim Uddin']);
-    $other = User::factory()->create();
+    $client = Client::factory()->create(['name' => 'Rahim Uddin']);
+    $other = Client::factory()->create();
 
     Service::factory()->create([
         'slug' => 'full-synthetic-engine-oil-change',
@@ -47,7 +47,7 @@ test('the dashboard shows only the signed in client data', function () {
     ]);
     JobCard::factory()->for($otherBooking)->create(['status' => 'work_in_progress']);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/client')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -67,8 +67,8 @@ test('the dashboard shows only the signed in client data', function () {
 });
 
 test('bookings index only lists the clients own bookings and hides other records', function () {
-    $client = User::factory()->create();
-    $other = User::factory()->create();
+    $client = Client::factory()->create();
+    $other = Client::factory()->create();
 
     Service::factory()->create(['slug' => 'full-synthetic-engine-oil-change']);
 
@@ -83,7 +83,7 @@ test('bookings index only lists the clients own bookings and hides other records
     ]);
     Booking::factory()->create(); // guest booking without an owner
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/client/bookings')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -93,7 +93,7 @@ test('bookings index only lists the clients own bookings and hides other records
             ->where('bookings.data.0.reference', $ownBooking->reference)
             ->where('bookings.data.0.jobCardId', 'JC-2026-2001'));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get("/client/bookings/{$ownBooking->id}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -104,16 +104,16 @@ test('bookings index only lists the clients own bookings and hides other records
             ->where('booking.jobCard.jobCardId', 'JC-2026-2001')
             ->missing('booking.adminNotes'));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get("/client/bookings/{$foreignBooking->id}")
         ->assertNotFound();
 
-    $this->actingAs($client)->get('/client/bookings/not-a-number')->assertNotFound();
+    $this->actingAs($client, 'client')->get('/client/bookings/not-a-number')->assertNotFound();
 });
 
 test('service history only shows the clients own job cards with customer safe fields', function () {
-    $client = User::factory()->create();
-    $other = User::factory()->create();
+    $client = Client::factory()->create();
+    $other = Client::factory()->create();
 
     Service::factory()->create(['slug' => 'full-synthetic-engine-oil-change']);
 
@@ -133,7 +133,7 @@ test('service history only shows the clients own job cards with customer safe fi
         'job_card_id' => 'JC-2026-3002',
     ]);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/client/services')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -143,7 +143,7 @@ test('service history only shows the clients own job cards with customer safe fi
             ->where('jobs.data.0.jobCardId', 'JC-2026-3001')
             ->where('jobs.data.0.totalCost', 3000));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get("/client/services/{$ownJobCard->id}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -155,20 +155,20 @@ test('service history only shows the clients own job cards with customer safe fi
             ->where('job.totalCost', 3000)
             ->missing('job.notes'));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get("/client/services/{$foreignJobCard->id}")
         ->assertNotFound();
 });
 
 test('a client can update their profile without changing staff privileges', function () {
-    $client = User::factory()->create([
+    $client = Client::factory()->create([
         'name' => 'Old Name',
         'email' => 'client@example.com',
         'phone' => '01700000000',
     ]);
-    User::factory()->create(['email' => 'taken@example.com']);
+    Client::factory()->create(['email' => 'taken@example.com']);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/client/profile')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -176,7 +176,7 @@ test('a client can update their profile without changing staff privileges', func
             ->where('profile.name', 'Old Name')
             ->where('profile.email', 'client@example.com'));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/client/profile')
         ->put('/client/profile', [
             'name' => '  New Name  ',
@@ -193,11 +193,9 @@ test('a client can update their profile without changing staff privileges', func
 
     expect($client->name)->toBe('New Name')
         ->and($client->email)->toBe('new.email@example.com')
-        ->and($client->phone)->toBe('01812345678')
-        ->and($client->is_admin)->toBeFalse()
-        ->and($client->roles()->count())->toBe(0);
+        ->and($client->phone)->toBe('01812345678');
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/client/profile')
         ->put('/client/profile', [
             'name' => '',
@@ -209,9 +207,9 @@ test('a client can update their profile without changing staff privileges', func
 });
 
 test('a client can change their password after confirming the current one', function () {
-    $client = User::factory()->create(['password' => 'OldPass123']);
+    $client = Client::factory()->create(['password' => 'OldPass123']);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/client/profile')
         ->put('/client/profile/password', [
             'current_password' => 'WrongPass123',
@@ -223,7 +221,7 @@ test('a client can change their password after confirming the current one', func
 
     expect(Hash::check('OldPass123', $client->fresh()->password))->toBeTrue();
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/client/profile')
         ->put('/client/profile/password', [
             'current_password' => 'OldPass123',
@@ -233,7 +231,7 @@ test('a client can change their password after confirming the current one', func
         ->assertRedirect('/client/profile')
         ->assertSessionHasErrors('password');
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/client/profile')
         ->put('/client/profile/password', [
             'current_password' => 'OldPass123',
@@ -251,11 +249,11 @@ test('a client can change their password after confirming the current one', func
 });
 
 test('only bookings made while signed in are linked to the client account', function () {
-    $client = User::factory()->create([
+    $client = Client::factory()->create([
         'email' => 'driver@example.com',
         'phone' => '01712345678',
     ]);
-    $other = User::factory()->create();
+    $other = Client::factory()->create();
 
     Service::factory()->create([
         'slug' => 'full-synthetic-engine-oil-change',
@@ -283,26 +281,26 @@ test('only bookings made while signed in are linked to the client account', func
     expect($guestBooking->user_id)->toBeNull()
         ->and($guestBooking->email)->toBeNull();
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/book-appointment')
         ->post('/book-appointment', [
             ...$payload,
             'name' => 'Account Driver',
-            'user_id' => $other->id,
+            'client_id' => $other->id,
             'email' => 'spoofed@example.com',
         ])
         ->assertRedirect('/book-appointment')
         ->assertSessionHas('booking');
 
     $ownedBooking = Booking::query()
-        ->where('user_id', $client->id)
+        ->where('client_id', $client->id)
         ->firstOrFail();
 
     expect($ownedBooking->name)->toBe('Account Driver')
         ->and($ownedBooking->email)->toBe('driver@example.com')
         ->and($ownedBooking->jobCard)->not->toBeNull();
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/client/bookings')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -312,14 +310,14 @@ test('only bookings made while signed in are linked to the client account', func
 });
 
 test('the booking form prefills account details and rebook values', function () {
-    $client = User::factory()->create([
+    $client = Client::factory()->create([
         'name' => 'Rahim Uddin',
         'phone' => '01712345678',
     ]);
 
     Service::factory()->create(['slug' => 'full-synthetic-engine-oil-change']);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/book-appointment?service=full-synthetic-engine-oil-change&vehicle_type=sedan&car=Toyota%20Corolla%202018')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page

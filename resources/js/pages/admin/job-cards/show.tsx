@@ -34,6 +34,7 @@ import {
     index as jobCardsIndex,
 } from '@/routes/admin/job-cards';
 
+
 type Task = {
     id: string;
     name: Localized;
@@ -585,6 +586,29 @@ function JobCardShow({
                                     {humanize(jobCard.status)}
                                 </Badge>
                             </div>
+
+                            <form method="POST" action={`/admin/job-cards/${jobCard.id}/status`} className="mt-4 flex items-center gap-2">
+                                <input type="hidden" name="_method" value="PUT" />
+                                <input type="hidden" name="_token" value={typeof document !== 'undefined' ? (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null)?.content ?? '' : ''} />
+                                <select
+                                    name="status"
+                                    defaultValue={jobCard.status}
+                                    className="flex-1 border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                                >
+                                    {stages.map((stage, index) => {
+                                        const currentIndex = stages.indexOf(jobCard.status);
+                                        const isPast = currentIndex !== -1 && index < currentIndex;
+                                        return (
+                                            <option key={stage} value={stage} disabled={isPast}>
+                                                {humanize(stage)}{isPast ? ' (completed)' : ''}
+                                            </option>
+                                        );
+                                    })}
+                                </select>
+                                <button type="submit" className="btn btn-primary h-10 px-4 text-[11px]">
+                                    Update
+                                </button>
+                            </form>
 
                             <ol className="mt-5">
                                 {stages.map((stage, index) => {

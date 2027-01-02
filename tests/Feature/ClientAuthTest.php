@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\User;
+use App\Models\Client;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -19,16 +19,14 @@ test('a new client can register and is signed in', function () {
         'roles' => [1],
     ])->assertRedirect(route('client.dashboard'));
 
-    $this->assertAuthenticated();
+    $this->assertAuthenticated('client');
 
-    $user = User::query()->where('email', 'new.client@example.com')->firstOrFail();
+    $client = Client::query()->where('email', 'new.client@example.com')->firstOrFail();
 
-    expect($user->name)->toBe('Nusrat Jahan')
-        ->and($user->phone)->toBe('01712345678')
-        ->and($user->is_admin)->toBeFalse()
-        ->and($user->terms_accepted_at)->not->toBeNull()
-        ->and(Hash::check('Secret123', $user->password))->toBeTrue()
-        ->and($user->roles()->count())->toBe(0);
+    expect($client->name)->toBe('Nusrat Jahan')
+        ->and($client->phone)->toBe('01712345678')
+        ->and($client->terms_accepted_at)->not->toBeNull()
+        ->and(Hash::check('Secret123', $client->password))->toBeTrue();
 });
 
 test('registration validation rejects invalid details', function () {
@@ -44,12 +42,12 @@ test('registration validation rejects invalid details', function () {
         ->assertRedirect('/register')
         ->assertSessionHasErrors(['name', 'phone', 'email', 'password', 'consent']);
 
-    expect(User::query()->count())->toBe(0);
-    $this->assertGuest();
+    expect(Client::query()->count())->toBe(0);
+    $this->assertGuest('client');
 });
 
 test('registration rejects an email that is already in use regardless of case', function () {
-    User::factory()->create(['email' => 'taken@example.com']);
+    Client::factory()->create(['email' => 'taken@example.com']);
 
     $this->from('/register')
         ->post('/register', [
@@ -63,12 +61,12 @@ test('registration rejects an email that is already in use regardless of case', 
         ->assertRedirect('/register')
         ->assertSessionHasErrors('email');
 
-    expect(User::query()->count())->toBe(1);
-    $this->assertGuest();
+    expect(Client::query()->count())->toBe(1);
+    $this->assertGuest('client');
 });
 
 test('a client can sign in and reach the dashboard', function () {
-    $user = User::factory()->create([
+    $user = Client::factory()->create([
         'email' => 'driver@example.com',
         'password' => 'Customer@123',
     ]);
@@ -78,7 +76,7 @@ test('a client can sign in and reach the dashboard', function () {
         'password' => 'Customer@123',
     ])->assertRedirect(route('client.dashboard'));
 
-    $this->assertAuthenticatedAs($user);
+    $this->assertAuthenticatedAs($user, 'client');
 
     $this->get('/client')
         ->assertOk()
@@ -86,7 +84,7 @@ test('a client can sign in and reach the dashboard', function () {
 });
 
 test('invalid credentials are rejected', function () {
-    User::factory()->create([
+    Client::factory()->create([
         'email' => 'driver@example.com',
         'password' => 'Customer@123',
     ]);
@@ -99,11 +97,11 @@ test('invalid credentials are rejected', function () {
         ->assertRedirect('/login')
         ->assertSessionHasErrors('email');
 
-    $this->assertGuest();
+    $this->assertGuest('client');
 });
 
 test('login redirects back to the intended client page', function () {
-    $user = User::factory()->create(['password' => 'Customer@123']);
+    $user = Client::factory()->create(['password' => 'Customer@123']);
 
     $this->get('/client/bookings')->assertRedirect('/login');
 
@@ -112,7 +110,7 @@ test('login redirects back to the intended client page', function () {
         'password' => 'Customer@123',
     ])->assertRedirect('/client/bookings');
 
-    $this->assertAuthenticatedAs($user);
+    $this->assertAuthenticatedAs($user, 'client');
 });
 
 test('guests are redirected from client pages and signed in users are redirected away from auth pages', function () {
@@ -120,31 +118,31 @@ test('guests are redirected from client pages and signed in users are redirected
         $this->get($path)->assertRedirect('/login');
     }
 
-    $user = User::factory()->create();
+    $user = Client::factory()->create();
 
     foreach (['/login', '/register', '/forgot-password', '/reset-password/fake-token'] as $path) {
-        $this->actingAs($user)->get($path)->assertRedirect(route('client.dashboard'));
+        $this->actingAs($user, 'client')->get($path)->assertRedirect(route('client.dashboard'));
     }
 });
 
 test('a client can sign out', function () {
-    $user = User::factory()->create();
+    $user = Client::factory()->create();
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->post('/logout')
         ->assertRedirect(route('home'));
 
-    $this->assertGuest();
+    $this->assertGuest('client');
 });
 
 test('a client cannot access the admin panel', function () {
-    $user = User::factory()->create();
+    $user = Client::factory()->create();
 
-    $this->actingAs($user)->get('/admin')->assertForbidden();
+    $this->actingAs($user, 'client')->get('/admin')->assertForbidden();
 });
 
 test('repeated failed login attempts are throttled', function () {
-    $user = User::factory()->create(['password' => 'Customer@123']);
+    $user = Client::factory()->create(['password' => 'Customer@123']);
 
     for ($attempt = 0; $attempt < 5; $attempt++) {
         $this->post('/login', [
@@ -158,5 +156,5 @@ test('repeated failed login attempts are throttled', function () {
         'password' => 'wrong-password',
     ])->assertStatus(429);
 
-    $this->assertGuest();
+    $this->assertGuest('client');
 });

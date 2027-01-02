@@ -107,6 +107,8 @@ test('administrator can add edit and remove services on a job card', function ()
     $payload = $jobCard->fresh()->load('services')->toAdminArray();
     unset($payload['id']);
     $payload['registration'] = 'DHAKA METRO-GA-11-2345';
+    $payload['checkInAt'] = now()->format('Y-m-d\\TH:i');
+    $payload['eta'] = now()->addHours(2)->format('Y-m-d\\TH:i');
     $payload['services'] = [
         [
             'serviceId' => $extraService->id,

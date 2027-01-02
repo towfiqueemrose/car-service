@@ -7,6 +7,7 @@ use App\Models\JobCard;
 use App\Models\JobCardChangeRequest;
 use App\Models\Service;
 use App\Support\BdPhone;
+use App\Support\BookingWorkflow;
 use App\Support\Localized;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -100,7 +101,7 @@ class JobCardController extends Controller
             ],
             'stages' => JobCard::STAGES,
             'approvalRequests' => $approvalRequests,
-            'clientLinked' => $jobCard->booking?->user_id !== null,
+            'clientLinked' => $jobCard->booking?->client_id !== null || $jobCard->booking?->user_id !== null,
             'approvalClientName' => $jobCard->booking?->user?->name,
             'serviceOptions' => $this->approvalServiceOptions(),
             'bookingVehicleType' => $jobCard->booking?->vehicle_type,
@@ -133,6 +134,39 @@ class JobCardController extends Controller
         });
 
         return redirect()->route('admin.job-cards.index')->with('success', 'Job card updated successfully.');
+    }
+
+    public function updateStatus(Request $request, JobCard $jobCard): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(JobCard::STAGES)],
+        ]);
+
+        $status = (string) $data['status'];
+
+        $currentIndex = array_search($jobCard->status, JobCard::STAGES, true);
+        $nextIndex = array_search($status, JobCard::STAGES, true);
+
+        if ($currentIndex !== false && $nextIndex !== false && $nextIndex < $currentIndex) {
+            return back()->with('error', 'Status cannot be moved back to a previous stage.');
+        }
+
+        $jobCard->status = $status;
+        $timestamps = $jobCard->buildStageTimestamps($jobCard->stage_timestamps ?? []);
+        $updates = [
+            'status' => $status,
+            'stage_timestamps' => $timestamps,
+            'status_updated_at' => now(),
+        ];
+
+        if (in_array($status, ['checked_in', 'inspection', 'work_in_progress'], true) && $jobCard->check_in_at === null) {
+            $updates['check_in_at'] = now();
+        }
+
+        $jobCard->update($updates);
+        BookingWorkflow::syncBookingStatusFromJobCard($jobCard->fresh());
+
+        return back()->with('success', 'Job card status updated.');
     }
 
     public function destroy(JobCard $jobCard): RedirectResponse

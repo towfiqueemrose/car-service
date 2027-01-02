@@ -1,9 +1,9 @@
 <?php
 
 use App\Models\Booking;
+use App\Models\Client;
 use App\Models\JobCard;
 use App\Models\Service;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -15,7 +15,7 @@ test('guests cannot open or submit the client booking page', function () {
 });
 
 test('the client booking page prefills account and rebook details', function () {
-    $user = User::factory()->create([
+    $user = Client::factory()->create([
         'name' => 'Tanvir Ahmed',
         'email' => 'tanvir@example.com',
         'phone' => '01712345678',
@@ -26,7 +26,7 @@ test('the client booking page prefills account and rebook details', function () 
         'is_active' => true,
     ]);
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->get('/client/bookings/create?service=full-synthetic-engine-oil-change&vehicle_type=suv&car=Toyota%20Harrier%202020')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -39,7 +39,7 @@ test('the client booking page prefills account and rebook details', function () 
             ->where('prefill.car', 'Toyota Harrier 2020')
             ->has('services', 1));
 
-    $this->actingAs($user)
+    $this->actingAs($user, 'client')
         ->get('/client/bookings/create?service=unknown&vehicle_type=truck')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -49,18 +49,18 @@ test('the client booking page prefills account and rebook details', function () 
 });
 
 test('a client can create a booking from the client panel', function () {
-    $client = User::factory()->create([
+    $client = Client::factory()->create([
         'email' => 'driver@example.com',
         'phone' => '01712345678',
     ]);
-    $other = User::factory()->create();
+    $other = Client::factory()->create();
 
     Service::factory()->create([
         'slug' => 'full-synthetic-engine-oil-change',
         'is_active' => true,
     ]);
 
-    $response = $this->actingAs($client)->post('/client/bookings', [
+    $response = $this->actingAs($client, 'client')->post('/client/bookings', [
         'name' => '  Account Driver  ',
         'phone' => '+880 1812-345678',
         'car' => '  Toyota Corolla 2018  ',
@@ -69,11 +69,11 @@ test('a client can create a booking from the client panel', function () {
         'date' => now()->addDay()->format('Y-m-d'),
         'slot' => '10:00 AM – 12:00 PM',
         'notes' => '  Please check the brakes too.  ',
-        'user_id' => $other->id,
+        'client_id' => $other->id,
         'email' => 'spoofed@example.com',
     ]);
 
-    $booking = Booking::query()->where('user_id', $client->id)->firstOrFail();
+    $booking = Booking::query()->where('client_id', $client->id)->firstOrFail();
 
     $response
         ->assertRedirect(route('client.bookings.show', $booking))
@@ -91,7 +91,7 @@ test('a client can create a booking from the client panel', function () {
         ->and($booking->jobCard)->not->toBeNull()
         ->and(JobCard::query()->where('booking_id', $booking->id)->count())->toBe(1);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get(route('client.bookings.show', $booking))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -102,15 +102,15 @@ test('a client can create a booking from the client panel', function () {
 });
 
 test('the client booking form validates its input', function () {
-    $client = User::factory()->create();
-    User::factory()->create();
+    $client = Client::factory()->create();
+    Client::factory()->create();
 
     Service::factory()->create([
         'slug' => 'full-synthetic-engine-oil-change',
         'is_active' => true,
     ]);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/client/bookings/create')
         ->post('/client/bookings', [
             'name' => 'A',
@@ -129,7 +129,7 @@ test('the client booking form validates its input', function () {
 });
 
 test('the vehicle type must belong to the selected service', function () {
-    $client = User::factory()->create();
+    $client = Client::factory()->create();
 
     Service::factory()->create([
         'slug' => 'oil-change-sedan-only',
@@ -144,7 +144,7 @@ test('the vehicle type must belong to the selected service', function () {
         ],
     ]);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/client/bookings/create')
         ->post('/client/bookings', [
             'name' => 'Account Driver',
@@ -162,7 +162,7 @@ test('the vehicle type must belong to the selected service', function () {
 });
 
 test('a client can select a saved vehicle when creating a booking', function () {
-    $client = User::factory()->create([
+    $client = Client::factory()->create([
         'phone' => '01712345678',
     ]);
 
@@ -178,7 +178,7 @@ test('a client can select a saved vehicle when creating a booking', function () 
         'vehicle_type' => 'sedan',
     ]);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/client/bookings/create')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -189,7 +189,7 @@ test('a client can select a saved vehicle when creating a booking', function () 
             ->where('vehicles.0.car', 'Toyota Corolla 2018')
             ->where('vehicles.0.vehicleType', 'sedan'));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->post('/client/bookings', [
             'name' => 'Account Driver',
             'phone' => '01712345678',
@@ -207,14 +207,14 @@ test('a client can select a saved vehicle when creating a booking', function () 
     $booking = Booking::query()->with('jobCard')->firstOrFail();
 
     expect($booking->vehicle_id)->toBe($vehicle->id)
-        ->and($booking->user_id)->toBe($client->id)
+        ->and($booking->client_id)->toBe($client->id)
         ->and($booking->car)->toBe('Toyota Corolla 2018')
         ->and($booking->jobCard?->registration)->toBe('DHAKA METRO-GA-11-2345');
 });
 
 test('a client cannot book using another clients saved vehicle', function () {
-    $client = User::factory()->create();
-    $other = User::factory()->create();
+    $client = Client::factory()->create();
+    $other = Client::factory()->create();
 
     Service::factory()->create([
         'slug' => 'full-synthetic-engine-oil-change',
@@ -228,7 +228,7 @@ test('a client cannot book using another clients saved vehicle', function () {
         'vehicle_type' => 'sedan',
     ]);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/client/bookings/create')
         ->post('/client/bookings', [
             'name' => 'Account Driver',

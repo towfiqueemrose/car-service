@@ -41,7 +41,7 @@ class RegisterRequest extends FormRequest
                     $fail('Enter a valid Bangladeshi mobile number.');
                 }
             }],
-            'email' => ['required', 'string', 'email', 'max:190', Rule::unique('users', 'email')],
+            'email' => ['required', 'string', 'email', 'max:190', Rule::unique('clients', 'email')],
             'password' => ['required', 'string', Password::min(8), 'confirmed'],
             'password_confirmation' => ['required', 'string'],
             'consent' => ['accepted'],

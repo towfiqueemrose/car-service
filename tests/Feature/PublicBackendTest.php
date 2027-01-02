@@ -42,7 +42,7 @@ test('public booking form stores a booking and returns a reference', function ()
         ->and($jobCard->job_card_id)->toMatch('/^JC-\d{4}-\d{4}$/')
         ->and($jobCard->customer_name)->toBe('Tanvir Ahmed')
         ->and($jobCard->phone)->toBe('01712345678')
-        ->and($jobCard->status)->toBe('checked_in')
+        ->and($jobCard->status)->toBe('scheduled')
         ->and($flash['jobCardId'])->toBe($jobCard->job_card_id)
         ->and($flash['phone'])->toBe('01712345678');
 

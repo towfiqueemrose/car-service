@@ -12,7 +12,7 @@ class UpdateProfileRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return ($this->user('client') ?? $this->user()) !== null;
     }
 
     protected function prepareForValidation(): void
@@ -40,7 +40,7 @@ class UpdateProfileRequest extends FormRequest
                 'string',
                 'email',
                 'max:190',
-                Rule::unique('users', 'email')->ignore($this->user()?->id),
+                Rule::unique('clients', 'email')->ignore(($this->user('client') ?? $this->user())?->id),
             ],
             'phone' => ['required', 'string', 'max:30', function (string $attribute, mixed $value, Closure $fail): void {
                 if (! BdPhone::isValid((string) $value)) {

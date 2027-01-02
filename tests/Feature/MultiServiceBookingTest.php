@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Booking;
+use App\Models\Client;
 use App\Models\JobCard;
 use App\Models\Service;
 use App\Models\User;
@@ -76,9 +77,9 @@ test('public booking can include multiple services and creates matching job card
 
 test('client booking can include multiple services and exposes totals and rebook selection', function () {
     [$oil, $brake] = multiServiceBookingServices();
-    $client = User::factory()->create();
+    $client = Client::factory()->create();
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->post('/client/bookings', [
             'name' => 'Account Driver',
             'phone' => '01712345678',
@@ -91,13 +92,13 @@ test('client booking can include multiple services and exposes totals and rebook
         ->assertStatus(302)
         ->assertSessionHasNoErrors();
 
-    $booking = Booking::query()->where('user_id', $client->id)->firstOrFail();
+    $booking = Booking::query()->where('client_id', $client->id)->firstOrFail();
     $jobCard = JobCard::query()->where('booking_id', $booking->id)->firstOrFail();
 
     expect($booking->serviceItems()->count())->toBe(2)
         ->and($jobCard->services()->count())->toBe(2);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/client/bookings')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -106,7 +107,7 @@ test('client booking can include multiple services and exposes totals and rebook
             ->where('bookings.data.0.serviceSlugs', [$oil->slug, $brake->slug])
             ->where('bookings.data.0.totalPrice', 5000));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get("/client/bookings/{$booking->id}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -116,7 +117,7 @@ test('client booking can include multiple services and exposes totals and rebook
             ->where('booking.services.1.slug', $brake->slug)
             ->where('booking.totalPrice', 5000));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/client/services')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -124,7 +125,7 @@ test('client booking can include multiple services and exposes totals and rebook
             ->has('jobs.data.0.services', 2)
             ->where('jobs.data.0.totalCost', 5000));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get("/client/services/{$jobCard->id}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -133,7 +134,7 @@ test('client booking can include multiple services and exposes totals and rebook
             ->where('job.serviceSlugs', [$oil->slug, $brake->slug])
             ->where('job.totalCost', 5000));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/client/bookings/create?services[]='.$oil->slug.'&services[]='.$brake->slug.'&vehicle_type=sedan')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -214,9 +215,9 @@ test('services with different vehicle types can be combined using price fallback
         ],
     ]);
 
-    $client = User::factory()->create();
+    $client = Client::factory()->create();
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->post('/client/bookings', [
             'name' => 'Account Driver',
             'phone' => '01712345678',
@@ -244,9 +245,9 @@ test('duplicate and inactive services are rejected for multi-service bookings', 
         'slug' => 'inactive-service',
         'is_active' => false,
     ]);
-    $client = User::factory()->create();
+    $client = Client::factory()->create();
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/client/bookings/create')
         ->post('/client/bookings', [
             'name' => 'Account Driver',
@@ -260,7 +261,7 @@ test('duplicate and inactive services are rejected for multi-service bookings', 
         ->assertRedirect('/client/bookings/create')
         ->assertSessionHasErrors('services.1');
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from('/client/bookings/create')
         ->post('/client/bookings', [
             'name' => 'Account Driver',

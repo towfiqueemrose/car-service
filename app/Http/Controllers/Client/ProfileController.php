@@ -15,23 +15,24 @@ class ProfileController extends Controller
 {
     public function edit(Request $request): Response
     {
-        $user = $request->user();
+        $actor = $request->user('client') ?? $request->user();
 
         return Inertia::render('client/profile', [
             'profile' => [
-                'name' => $user->name,
-                'email' => $user->email,
-                'phone' => $user->phone ?? '',
+                'name' => $actor->name,
+                'email' => $actor->email,
+                'phone' => $actor->phone ?? '',
             ],
-            'joinedAt' => $user->created_at?->toIso8601String(),
+            'joinedAt' => $actor->created_at?->toIso8601String(),
         ]);
     }
 
     public function update(UpdateProfileRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $actor = $request->user('client') ?? $request->user();
 
-        $request->user()->update([
+        $actor->update([
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => BdPhone::normalize($data['phone']),
@@ -42,7 +43,8 @@ class ProfileController extends Controller
 
     public function updatePassword(UpdatePasswordRequest $request): RedirectResponse
     {
-        $request->user()->update([
+        $actor = $request->user('client') ?? $request->user();
+        $actor->update([
             'password' => $request->validated('password'),
         ]);
 

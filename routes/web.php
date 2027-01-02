@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\TaxonomyController as AdminTaxonomyController;
 use App\Http\Controllers\Admin\UploadController as AdminUploadController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -57,7 +58,7 @@ Route::get('/track-service/{jobCardId}/{verification?}', [TrackServiceController
 Route::inertia('/privacy-policy', 'privacy-policy')->name('privacy');
 Route::inertia('/terms-and-conditions', 'terms-and-conditions')->name('terms');
 
-Route::middleware('guest')->group(function () {
+Route::middleware('guest:client')->group(function () {
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
     Route::post('/register', [RegisteredUserController::class, 'store'])
         ->middleware('throttle:6,1');
@@ -75,13 +76,13 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
-    ->middleware('auth')
+    ->middleware('auth:client')
     ->name('logout');
 
 Route::get('/client/estimates/{id}', [ClientEstimateController::class, 'show'])
     ->name('client.estimates.show');
 
-Route::middleware('auth')->prefix('client')->name('client.')->group(function () {
+Route::middleware('auth:client')->prefix('client')->name('client.')->group(function () {
     Route::get('/', [ClientDashboardController::class, 'index'])->name('dashboard');
     Route::get('bookings', [ClientBookingController::class, 'index'])->name('bookings.index');
     Route::get('bookings/create', [ClientBookingController::class, 'create'])->name('bookings.create');
@@ -146,6 +147,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('bookings', [AdminBookingController::class, 'store'])->middleware('permission:bookings.create')->name('bookings.store');
         Route::get('bookings/{booking}', [AdminBookingController::class, 'show'])->middleware('permission:bookings.view')->name('bookings.show');
         Route::put('bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->middleware('permission:bookings.update')->name('bookings.status.update');
+        Route::put('bookings/{booking}/confirm', [AdminBookingController::class, 'confirm'])->middleware('permission:bookings.update')->name('bookings.confirm');
+        Route::put('bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->middleware('permission:bookings.update')->name('bookings.cancel');
         Route::put('bookings/{booking}/notes', [AdminBookingController::class, 'updateNotes'])->middleware('permission:bookings.update')->name('bookings.notes.update');
         Route::delete('bookings/{booking}', [AdminBookingController::class, 'destroy'])->middleware('permission:bookings.delete')->name('bookings.destroy');
 
@@ -162,6 +165,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('job-cards/{jobCard}', [AdminJobCardController::class, 'show'])->middleware('permission:job-cards.view')->name('job-cards.show');
         Route::get('job-cards/{jobCard}/edit', [AdminJobCardController::class, 'edit'])->middleware('permission:job-cards.update')->name('job-cards.edit');
         Route::put('job-cards/{jobCard}', [AdminJobCardController::class, 'update'])->middleware('permission:job-cards.update')->name('job-cards.update');
+        Route::put('job-cards/{jobCard}/status', [AdminJobCardController::class, 'updateStatus'])->middleware('permission:job-cards.update')->name('job-cards.status.update');
         Route::delete('job-cards/{jobCard}', [AdminJobCardController::class, 'destroy'])->middleware('permission:job-cards.delete')->name('job-cards.destroy');
         Route::post('job-cards/{jobCard}/approval-requests', [AdminJobCardApprovalController::class, 'store'])
             ->middleware('permission:job-cards.update')
@@ -189,6 +193,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('users/{user}/edit', [AdminUserController::class, 'edit'])->middleware('permission:users.update')->name('users.edit');
         Route::put('users/{user}', [AdminUserController::class, 'update'])->middleware('permission:users.update')->name('users.update');
         Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->middleware('permission:users.delete')->name('users.destroy');
+
+        // Clients
+        Route::get('clients', [AdminClientController::class, 'index'])->middleware('permission:users.view')->name('clients.index');
+        Route::get('clients/{client}/edit', [AdminClientController::class, 'edit'])->middleware('permission:users.update')->name('clients.edit');
+        Route::put('clients/{client}', [AdminClientController::class, 'update'])->middleware('permission:users.update')->name('clients.update');
+        Route::delete('clients/{client}', [AdminClientController::class, 'destroy'])->middleware('permission:users.delete')->name('clients.destroy');
 
         // Contact details
         Route::get('contact', [AdminContactSettingsController::class, 'edit'])->middleware('permission:settings.view')->name('contact.edit');

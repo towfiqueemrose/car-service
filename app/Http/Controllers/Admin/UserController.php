@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Client;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\BdPhone;
@@ -27,6 +28,10 @@ class UserController extends Controller
 
         $users = User::query()
             ->with('roles')
+            ->where(function ($query): void {
+                $query->where('is_admin', true)
+                    ->orWhereHas('roles');
+            })
             ->when($filters['q'] !== '', function ($query) use ($filters) {
                 $term = '%'.$filters['q'].'%';
                 $query->where(function ($inner) use ($term) {
@@ -46,6 +51,42 @@ class UserController extends Controller
             'users' => $users,
             'filters' => $filters,
             'roles' => $roles,
+            'currentUserId' => $request->user()?->id,
+        ]);
+    }
+
+    public function clients(Request $request): Response
+    {
+        $filters = [
+            'q' => trim((string) $request->query('q', '')),
+        ];
+
+        $clients = Client::query()
+            ->when($filters['q'] !== '', function ($query) use ($filters) {
+                $term = '%'.$filters['q'].'%';
+                $query->where(function ($inner) use ($term) {
+                    $inner->where('name', 'like', $term)
+                        ->orWhere('email', 'like', $term)
+                        ->orWhere('phone', 'like', $term);
+                });
+            })
+            ->latest('id')
+            ->paginate(12)
+            ->withQueryString()
+            ->through(fn (Client $client): array => [
+                'id' => $client->id,
+                'name' => $client->name,
+                'email' => $client->email,
+                'phone' => $client->phone,
+                'isAdmin' => false,
+                'roles' => [],
+                'createdAt' => $client->created_at?->format('Y-m-d'),
+            ]);
+
+        return Inertia::render('admin/users/index', [
+            'users' => $clients,
+            'filters' => ['q' => $filters['q'], 'role' => 'none'],
+            'roles' => [],
             'currentUserId' => $request->user()?->id,
         ]);
     }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Client\VehicleRequest;
+use App\Models\Client;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Http\RedirectResponse;
@@ -30,13 +31,20 @@ class VehicleController extends Controller
     public function store(VehicleRequest $request): RedirectResponse
     {
         $data = $request->validated();
-
-        $this->actor($request)->vehicles()->create([
+        $actor = $this->actor($request);
+        $payload = [
             'registration' => $data['registration'],
             'registration_key' => $data['registration_key'],
             'car' => $data['car'],
             'vehicle_type' => $data['vehicle_type'],
-        ]);
+        ];
+        if ($actor instanceof Client) {
+            $payload['client_id'] = $actor->id;
+        } else {
+            $payload['user_id'] = $actor->id;
+        }
+
+        $actor->vehicles()->create($payload);
 
         return redirect()
             ->route('client.vehicles.index')
@@ -75,14 +83,14 @@ class VehicleController extends Controller
             ->with('status', 'vehicle-deleted');
     }
 
-    private function actor(Request $request): User
+    private function actor(Request $request): User|Client
     {
-        $user = $request->user();
+        $actor = $request->user('client') ?? $request->user();
 
-        if ($user === null) {
+        if ($actor === null) {
             abort(403);
         }
 
-        return $user;
+        return $actor;
     }
 }

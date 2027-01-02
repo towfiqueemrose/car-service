@@ -16,6 +16,7 @@ class JobCard extends Model
     use HasFactory;
 
     public const STAGES = [
+        'scheduled',
         'checked_in',
         'inspection',
         'waiting_approval',
@@ -117,7 +118,10 @@ class JobCard extends Model
         $booking->loadMissing(['vehicle', 'serviceItems', 'service']);
         $lines = $booking->serviceLines();
 
-        [$brand, $model, $year] = self::parseVehicle($booking->car);
+        $parsed = Booking::parseVehicle($booking->car);
+        $brand = $booking->vehicle_brand ?: $parsed['vehicle_brand'];
+        $model = $booking->vehicle_model !== null && $booking->vehicle_model !== '' ? $booking->vehicle_model : $parsed['vehicle_model'];
+        $year = $booking->vehicle_year ?? $parsed['vehicle_year'];
 
         $tasks = [];
 
@@ -142,16 +146,16 @@ class JobCard extends Model
             'job_card_id' => self::nextJobCardId(),
             'customer_name' => $booking->name,
             'phone' => $booking->phone,
-            'registration' => $booking->vehicle?->registration ?? '',
+            'registration' => $booking->registration ?: ($booking->vehicle?->registration ?? ''),
             'vehicle_brand' => $brand,
             'vehicle_model' => $model,
             'vehicle_year' => $year,
-            'status' => 'checked_in',
+            'status' => 'scheduled',
             'stage_timestamps' => [
-                'checked_in' => $checkInAt->toIso8601String(),
+                'scheduled' => $checkInAt->toIso8601String(),
             ],
-            'check_in_at' => $checkInAt,
-            'eta' => $eta,
+            'check_in_at' => null,
+            'eta' => null,
             'status_updated_at' => $checkInAt,
             'advisor_name' => [
                 'bn' => 'সার্ভিস অ্যাডভাইজার',
@@ -255,7 +259,16 @@ class JobCard extends Model
     public function buildStageTimestamps(?array $existing = null): array
     {
         $existing ??= $this->stage_timestamps ?? [];
-        $base = $this->check_in_at ? $this->check_in_at->copy() : Carbon::now();
+
+        if ($this->status === 'cancelled') {
+            $existing['cancelled'] = $existing['cancelled'] ?? Carbon::now()->toIso8601String();
+
+            return $existing;
+        }
+
+        $base = $this->check_in_at
+            ? $this->check_in_at->copy()
+            : Carbon::parse($existing['scheduled'] ?? Carbon::now());
         $stageIndex = array_search($this->status, self::STAGES, true);
         $stageIndex = $stageIndex === false ? 0 : $stageIndex;
         $result = [];
@@ -287,6 +300,7 @@ class JobCard extends Model
             'status' => $this->status,
             'timestamps' => (object) $timestamps,
             'updatedAt' => ($this->status_updated_at ?? $this->updated_at)?->toIso8601String(),
+            'cancelReason' => $this->status === 'cancelled' ? ($this->booking?->cancellation_reason ?? null) : null,
             'vehicle' => [
                 'brand' => $this->vehicle_brand,
                 'model' => $this->vehicle_model,

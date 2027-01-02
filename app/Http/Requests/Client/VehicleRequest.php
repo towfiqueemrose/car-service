@@ -11,7 +11,7 @@ class VehicleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null;
+        return ($this->user('client') ?? $this->user()) !== null;
     }
 
     protected function prepareForValidation(): void
@@ -49,7 +49,7 @@ class VehicleRequest extends FormRequest
                 'string',
                 'max:60',
                 Rule::unique('vehicles', 'registration_key')
-                    ->where('user_id', $this->user()?->id)
+                    ->where($this->user('client') ? 'client_id' : 'user_id', ($this->user('client') ?? $this->user())?->id)
                     ->ignore($vehicleId),
             ],
             'car' => ['required', 'string', 'min:2', 'max:150'],

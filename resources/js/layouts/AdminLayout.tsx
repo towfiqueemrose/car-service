@@ -35,6 +35,7 @@ import { index as productsIndex } from '@/routes/admin/products';
 import { index as rolesIndex } from '@/routes/admin/roles';
 import { index as servicesIndex } from '@/routes/admin/services';
 import { edit as settingsEdit } from '@/routes/admin/settings';
+import { index as clientsIndex } from '@/routes/admin/clients';
 import { index as usersIndex } from '@/routes/admin/users';
 import { home } from '@/routes';
 
@@ -154,6 +155,20 @@ const navGroups: NavGroup[] = [
         ],
     },
     {
+        key: 'clients',
+        label: 'Clients',
+        Icon: SparkleIcon,
+        children: [
+            {
+                key: 'clients-index',
+                label: 'All Clients',
+                href: clientsIndex().url,
+                match: '/admin/clients',
+                permission: 'users.view',
+            },
+        ],
+    },
+    {
         key: 'contact',
         label: 'Contact',
         Icon: PhoneIcon,
@@ -229,7 +244,7 @@ const navGroups: NavGroup[] = [
                 permission: 'settings.view',
             },
         ],
-    },
+    }
 ];
 
 function SidebarNavItem({

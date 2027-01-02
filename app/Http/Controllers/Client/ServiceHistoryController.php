@@ -13,7 +13,8 @@ class ServiceHistoryController extends Controller
 {
     public function index(Request $request): Response
     {
-        $jobs = $request->user()
+        $actor = $request->user('client') ?? $request->user();
+        $jobs = $actor
             ->jobCards()
             ->with(['booking.service', 'booking.serviceItems', 'services'])
             ->orderByDesc('job_cards.updated_at')
@@ -29,7 +30,8 @@ class ServiceHistoryController extends Controller
 
     public function show(Request $request, int $jobCard): Response
     {
-        $record = $request->user()
+        $actor = $request->user('client') ?? $request->user();
+        $record = $actor
             ->jobCards()
             ->with(['booking.service', 'booking.serviceItems', 'services', 'changeRequests.items'])
             ->findOrFail($jobCard);

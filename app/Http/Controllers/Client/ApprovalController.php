@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\Client;
 use App\Models\JobCard;
 use App\Models\JobCardChangeRequest;
 use App\Models\User;
@@ -49,22 +50,28 @@ class ApprovalController extends Controller
             ->with('status', 'approval-rejected');
     }
 
-    private function actor(Request $request): User
+    private function actor(Request $request): User|Client
     {
-        $user = $request->user();
+        $actor = $request->user('client') ?? $request->user();
 
-        if ($user === null) {
+        if ($actor === null) {
             abort(403);
         }
 
-        return $user;
+        return $actor;
     }
 
-    private function authorizeOwnership(JobCardChangeRequest $approvalRequest, User $user): void
+    private function authorizeOwnership(JobCardChangeRequest $approvalRequest, User|Client $actor): void
     {
         $ownsJobCard = JobCard::query()
             ->whereKey($approvalRequest->job_card_id)
-            ->whereHas('booking', fn ($query) => $query->where('user_id', $user->id))
+            ->whereHas('booking', function ($query) use ($actor) {
+                if ($actor instanceof Client) {
+                    $query->where('client_id', $actor->id);
+                } else {
+                    $query->where('user_id', $actor->id);
+                }
+            })
             ->exists();
 
         abort_unless($ownsJobCard, 404);

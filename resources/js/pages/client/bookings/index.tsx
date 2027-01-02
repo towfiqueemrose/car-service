@@ -70,6 +70,18 @@ function BookingsIndex({ bookings }: Props) {
                     />
                 ) : (
                     <>
+                        <div className="flex items-center justify-between gap-3">
+                            <p className="text-sm text-muted">
+                                {bookings.data.length} {bookings.data.length === 1 ? 'booking' : 'bookings'}
+                            </p>
+                            <Link
+                                href={bookingCreate()}
+                                className="btn btn-primary h-10 px-4 text-[11px]"
+                            >
+                                {copy.common.bookService}
+                                <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        </div>
                         <ul className="space-y-3">
                             {bookings.data.map((item) => (
                                 <li key={item.id}>

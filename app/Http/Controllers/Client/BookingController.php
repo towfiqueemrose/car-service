@@ -17,7 +17,8 @@ class BookingController extends Controller
 {
     public function index(Request $request): Response
     {
-        $bookings = $request->user()
+        $actor = $request->user('client') ?? $request->user();
+        $bookings = $actor
             ->bookings()
             ->with(['service', 'serviceItems', 'jobCard'])
             ->latest('id')
@@ -39,7 +40,7 @@ class BookingController extends Controller
             (string) $request->query('vehicle_type', 'sedan'),
         );
         $selectedServices = $selection['services'];
-        $user = $request->user();
+        $actor = $request->user('client') ?? $request->user();
         $prefillCar = mb_substr(trim((string) $request->query('car', '')), 0, 150);
 
         return Inertia::render('client/bookings/create', [
@@ -47,15 +48,15 @@ class BookingController extends Controller
             'selectedService' => $selectedServices[0] ?? '',
             'selectedServices' => $selectedServices,
             'selectedVehicle' => $selection['vehicle'],
-            'vehicles' => $user->vehicles()
+            'vehicles' => $actor->vehicles()
                 ->orderByDesc('id')
                 ->get()
                 ->map(fn (Vehicle $vehicle): array => $vehicle->toClientArray())
                 ->all(),
             'prefill' => [
-                'name' => $user->name,
-                'phone' => $user->phone ?? '',
-                'email' => $user->email,
+                'name' => $actor->name,
+                'phone' => $actor->phone ?? '',
+                'email' => $actor->email,
                 'car' => $prefillCar,
             ],
         ]);
@@ -63,7 +64,8 @@ class BookingController extends Controller
 
     public function store(StoreBookingRequest $request): RedirectResponse
     {
-        $booking = BookingCreator::create($request->validated(), $request->user());
+        $actor = $request->user('client') ?? $request->user();
+        $booking = BookingCreator::create($request->validated(), $actor);
 
         return redirect()
             ->route('client.bookings.show', $booking)
@@ -72,7 +74,8 @@ class BookingController extends Controller
 
     public function show(Request $request, int $booking): Response
     {
-        $record = $request->user()
+        $actor = $request->user('client') ?? $request->user();
+        $record = $actor
             ->bookings()
             ->with(['service', 'serviceItems', 'jobCard'])
             ->findOrFail($booking);

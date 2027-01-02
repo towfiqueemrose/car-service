@@ -15,6 +15,7 @@ class Vehicle extends Model
 
     protected $fillable = [
         'user_id',
+        'client_id',
         'registration',
         'registration_key',
         'car',
@@ -27,6 +28,14 @@ class Vehicle extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Client, $this>
+     */
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
     }
 
     public static function normalizeRegistration(string $value): string

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Booking;
+use App\Models\Client;
 use App\Models\JobCard;
 use App\Models\JobCardChangeRequest;
 use App\Models\JobCardService;
@@ -17,7 +18,7 @@ uses(RefreshDatabase::class);
  */
 function approvalTestSetup(string $status = 'inspection'): array
 {
-    $client = User::factory()->create([
+    $client = Client::factory()->create([
         'name' => 'Approval Client',
         'phone' => '01712345678',
     ]);
@@ -164,11 +165,11 @@ test('approval requests require valid items and a linked client account', functi
 test('clients only see their own pending approvals and public tracking shows the pending state', function () {
     [$client, $booking, $jobCard] = approvalTestSetup();
     $admin = User::factory()->admin()->create();
-    $otherClient = User::factory()->create();
+    $otherClient = Client::factory()->create();
 
     $request = JobCardApproval::create($jobCard, approvalTestPayload(), $admin);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get('/client')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -187,7 +188,7 @@ test('clients only see their own pending approvals and public tracking shows the
             ->component('client/dashboard')
             ->has('pendingApprovals', 0));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get("/client/services/{$jobCard->id}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -225,7 +226,7 @@ test('a client can approve a pending request and the work is added to the job ca
     $serviceCount = Service::query()->count();
     $request = JobCardApproval::create($jobCard, approvalTestPayload(), $admin);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->post("/client/approvals/{$request->id}/approve")
         ->assertRedirect(route('client.services.show', $jobCard->id))
         ->assertSessionHasNoErrors()
@@ -255,7 +256,7 @@ test('a client can approve a pending request and the work is added to the job ca
         ->and($freeItem->job_card_service_id)->toBeNull()
         ->and(Service::query()->count())->toBe($serviceCount);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get("/client/services/{$jobCard->id}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -265,7 +266,7 @@ test('a client can approve a pending request and the work is added to the job ca
             ->has('approvalHistory', 1)
             ->where('approvalHistory.0.status', 'approved'));
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->from("/client/services/{$jobCard->id}")
         ->post("/client/approvals/{$request->id}/approve")
         ->assertRedirect("/client/services/{$jobCard->id}")
@@ -280,7 +281,7 @@ test('a client can reject a pending request without changing job card work or co
     $admin = User::factory()->admin()->create();
     $request = JobCardApproval::create($jobCard, approvalTestPayload(), $admin);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->post("/client/approvals/{$request->id}/reject", [
             'reason' => 'Not needed right now.',
         ])
@@ -301,7 +302,7 @@ test('a client can reject a pending request without changing job card work or co
         ->and($jobCard->services->sum('price'))->toBe(3900)
         ->and($jobCard->tasks)->toHaveCount(1);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->get("/client/services/{$jobCard->id}")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -318,7 +319,7 @@ test('staff can mark a pending request approved by phone or cancel it', function
     $admin = User::factory()->admin()->create();
     $request = JobCardApproval::create($jobCard, approvalTestPayload(), $admin);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->post("/admin/approval-requests/{$request->id}/approve")
         ->assertForbidden();
 
@@ -394,7 +395,7 @@ test('an admin can select an existing catalog service when requesting additional
         ->and($item->price)->toBe(3500)
         ->and($item->toItemArray()['serviceId'])->toBe($service->id);
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->post("/client/approvals/{$request->id}/approve")
         ->assertRedirect(route('client.services.show', $jobCard->id))
         ->assertSessionHasNoErrors();
@@ -500,7 +501,7 @@ test('a request on a job already in progress keeps the current job stage', funct
     expect($request->previous_status)->toBeNull()
         ->and($jobCard->fresh()->status)->toBe('work_in_progress');
 
-    $this->actingAs($client)
+    $this->actingAs($client, 'client')
         ->post("/client/approvals/{$request->id}/approve")
         ->assertRedirect(route('client.services.show', $jobCard->id));
 

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Client;
 use App\Models\JobCard;
 use App\Models\JobCardChangeRequest;
 use App\Models\User;
@@ -21,7 +22,7 @@ final class JobCardApproval
             $lockedJob = JobCard::query()->whereKey($jobCard->getKey())->lockForUpdate()->firstOrFail();
             $lockedJob->loadMissing('booking');
 
-            if ($lockedJob->booking === null || $lockedJob->booking->user_id === null) {
+            if ($lockedJob->booking === null || ($lockedJob->booking->client_id === null && $lockedJob->booking->user_id === null)) {
                 throw ValidationException::withMessages([
                     'approval' => 'This job card is not linked to a client account.',
                 ]);
@@ -110,7 +111,7 @@ final class JobCardApproval
         });
     }
 
-    public static function approve(JobCardChangeRequest $request, User $responder, string $channel): JobCardChangeRequest
+    public static function approve(JobCardChangeRequest $request, User|Client $responder, string $channel): JobCardChangeRequest
     {
         return DB::transaction(function () use ($request, $responder, $channel): JobCardChangeRequest {
             $lockedRequest = self::lockPendingRequest($request);
@@ -171,7 +172,7 @@ final class JobCardApproval
 
     public static function reject(
         JobCardChangeRequest $request,
-        User $responder,
+        User|Client $responder,
         ?string $reason,
         string $channel,
     ): JobCardChangeRequest {
@@ -191,7 +192,7 @@ final class JobCardApproval
         });
     }
 
-    public static function cancel(JobCardChangeRequest $request, User $actor): JobCardChangeRequest
+    public static function cancel(JobCardChangeRequest $request, User|Client $actor): JobCardChangeRequest
     {
         return DB::transaction(function () use ($request, $actor): JobCardChangeRequest {
             $lockedRequest = self::lockPendingRequest($request);
