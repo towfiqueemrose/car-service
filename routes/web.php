@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\BrandController as AdminBrandController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Admin\ContactMessageController as AdminContactMessageController;
 use App\Http\Controllers\Admin\ContactSettingsController as AdminContactSettingsController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -17,7 +18,6 @@ use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\TaxonomyController as AdminTaxonomyController;
 use App\Http\Controllers\Admin\UploadController as AdminUploadController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
-use App\Http\Controllers\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -109,6 +109,7 @@ Route::middleware('auth:client')->prefix('client')->name('client.')->group(funct
     Route::get('profile', [ClientProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profile', [ClientProfileController::class, 'update'])->name('profile.update');
     Route::put('profile/password', [ClientProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::delete('profile', [ClientProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 Route::prefix('admin')->name('admin.')->group(function () {
@@ -196,6 +197,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Clients
         Route::get('clients', [AdminClientController::class, 'index'])->middleware('permission:users.view')->name('clients.index');
+        Route::get('clients/{client}', [AdminClientController::class, 'show'])->middleware('permission:users.view')->name('clients.show');
+        Route::get('clients/{client}/bookings', [AdminClientController::class, 'bookings'])->middleware('permission:users.view')->name('clients.bookings.index');
+        Route::get('clients/{client}/vehicles', [AdminClientController::class, 'vehicles'])->middleware('permission:users.view')->name('clients.vehicles.index');
+        Route::get('clients/{client}/vehicles/{vehicle}', [AdminClientController::class,
+            'vehicleHistory'])->middleware('permission:users.view')->name('clients.vehicles.show');
+        Route::get('clients/{client}/orders', [AdminClientController::class, 'orders'])->middleware('permission:users.view')->name('clients.orders.index');
         Route::get('clients/{client}/edit', [AdminClientController::class, 'edit'])->middleware('permission:users.update')->name('clients.edit');
         Route::put('clients/{client}', [AdminClientController::class, 'update'])->middleware('permission:users.update')->name('clients.update');
         Route::delete('clients/{client}', [AdminClientController::class, 'destroy'])->middleware('permission:users.delete')->name('clients.destroy');

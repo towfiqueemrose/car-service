@@ -15,6 +15,7 @@ import {
     MIN_PASSWORD_LENGTH,
 } from '@/lib/validation';
 import {
+    destroy as profileDestroy,
     password as profilePassword,
     update as profileUpdate,
 } from '@/routes/client/profile';
@@ -33,6 +34,8 @@ type DetailsErrors = Partial<Record<DetailsField, string>>;
 
 type PasswordField = 'current_password' | 'password' | 'password_confirmation';
 type PasswordErrors = Partial<Record<PasswordField, string>>;
+
+type DeleteErrors = Partial<Record<'password' | 'confirm', string>>;
 
 function Profile({ profile, joinedAt }: Props) {
     const { lang } = useLanguage();
@@ -72,6 +75,20 @@ function Profile({ profile, joinedAt }: Props) {
         password_confirmation: '',
     });
 
+    const [deleteErrors, setDeleteErrors] = useState<DeleteErrors>({});
+    const [deleteConfirmed, setDeleteConfirmed] = useState(false);
+    const {
+        data: deleteData,
+        setData: setDeleteData,
+        delete: destroyAccount,
+        processing: deletingAccount,
+        errors: deleteServerErrors,
+        reset: resetDelete,
+        clearErrors: clearDeleteServerErrors,
+    } = useForm({
+        password: '',
+    });
+
     const detailError = (field: DetailsField): string | undefined => {
         if (detailErrors[field]) {
             return detailErrors[field];
@@ -87,6 +104,16 @@ function Profile({ profile, joinedAt }: Props) {
     };
     const passwordError = (field: PasswordField): string | undefined =>
         passwordErrors[field] ?? passwordServerErrors[field];
+
+    const deleteError = (field: 'password' | 'confirm'): string | undefined => {
+        if (deleteErrors[field]) {
+            return deleteErrors[field];
+        }
+        if (field === 'password') {
+            return deleteServerErrors.password;
+        }
+        return undefined;
+    };
 
     const clearDetailError = (field: DetailsField) => {
         setDetailErrors((current) => {
@@ -114,6 +141,22 @@ function Profile({ profile, joinedAt }: Props) {
             return next;
         });
         clearPasswordServerErrors(field);
+    };
+
+    const clearDeleteError = (field: 'password' | 'confirm') => {
+        setDeleteErrors((current) => {
+            if (!current[field]) {
+                return current;
+            }
+
+            const next = { ...current };
+            delete next[field];
+
+            return next;
+        });
+        if (field === 'password') {
+            clearDeleteServerErrors('password');
+        }
     };
 
     const submitDetails = (event: FormEvent<HTMLFormElement>) => {
@@ -196,6 +239,41 @@ function Profile({ profile, joinedAt }: Props) {
             onSuccess: () => {
                 resetPassword();
                 setPasswordErrors({});
+            },
+        });
+    };
+
+    const submitDeleteAccount = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        if (deletingAccount) {
+            return;
+        }
+
+        const nextErrors: DeleteErrors = {};
+
+        if (!deleteData.password) {
+            nextErrors.password = t.delete.errors.password;
+        }
+
+        if (!deleteConfirmed) {
+            nextErrors.confirm = t.delete.errors.confirm;
+        }
+
+        setDeleteErrors(nextErrors);
+
+        if (Object.keys(nextErrors).length > 0) {
+            return;
+        }
+
+        clearDeleteServerErrors();
+        destroyAccount(profileDestroy().url, {
+            preserveScroll: true,
+            onError: () => {
+                // server-side password validation errors are shown via deleteServerErrors
+            },
+            onFinish: () => {
+                resetDelete('password');
             },
         });
     };
@@ -405,6 +483,77 @@ function Profile({ profile, joinedAt }: Props) {
                                     label={t.security.save}
                                     loadingLabel={t.security.saving}
                                 />
+                            </div>
+                        </form>
+                    </ClientCard>
+
+                    <ClientCard className="border-red-200 p-5 sm:p-6">
+                        <p className="text-xs font-semibold tracking-[0.12em] text-red-600 uppercase">
+                            {t.delete.eyebrow}
+                        </p>
+                        <h2 className="headline mt-1.5 text-xl text-ink sm:text-2xl">
+                            {t.delete.title}
+                        </h2>
+                        <p className="mt-2 text-sm leading-relaxed text-muted">
+                            {t.delete.text}
+                        </p>
+
+                        <form
+                            onSubmit={submitDeleteAccount}
+                            noValidate
+                            className="mt-6 space-y-5"
+                        >
+                            <input
+                                type="email"
+                                name="email"
+                                autoComplete="username"
+                                value={profile.email}
+                                readOnly
+                                hidden
+                            />
+                            <PasswordInput
+                                id="profile-delete-password"
+                                label={t.delete.password}
+                                value={deleteData.password}
+                                onChange={(value) => {
+                                    setDeleteData('password', value);
+                                    clearDeleteError('password');
+                                }}
+                                error={deleteError('password')}
+                                placeholder={t.delete.passwordPlaceholder}
+                                autoComplete="current-password"
+                                showLabel={t.delete.show}
+                                hideLabel={t.delete.hide}
+                            />
+
+                            <div>
+                                <label className="flex items-start gap-3 text-sm leading-relaxed text-ink">
+                                    <input
+                                        type="checkbox"
+                                        checked={deleteConfirmed}
+                                        onChange={(event) => {
+                                            setDeleteConfirmed(event.target.checked);
+                                            clearDeleteError('confirm');
+                                        }}
+                                        className="mt-0.5 h-4 w-4 rounded border-line text-red-600 focus:ring-red-500"
+                                    />
+                                    <span>{t.delete.confirmLabel}</span>
+                                </label>
+                                {deleteError('confirm') ? (
+                                    <p className="mt-1.5 text-xs text-red-600">
+                                        {deleteError('confirm')}
+                                    </p>
+                                ) : null}
+                            </div>
+
+                            <div className="max-w-xs pt-1">
+                                <button
+                                    type="submit"
+                                    disabled={deletingAccount}
+                                    className="btn w-full justify-center border-red-600 bg-red-600 text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-70"
+                                >
+                                    {deletingAccount ? t.delete.submitting : t.delete.submit}
+                                </button>
                             </div>
                         </form>
                     </ClientCard>

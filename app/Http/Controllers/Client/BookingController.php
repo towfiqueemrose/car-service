@@ -42,6 +42,7 @@ class BookingController extends Controller
         $selectedServices = $selection['services'];
         $actor = $request->user('client') ?? $request->user();
         $prefillCar = mb_substr(trim((string) $request->query('car', '')), 0, 150);
+        $prefillRegistration = mb_substr(trim((string) $request->query('registration', '')), 0, 60);
 
         return Inertia::render('client/bookings/create', [
             'services' => $services,
@@ -58,6 +59,7 @@ class BookingController extends Controller
                 'phone' => $actor->phone ?? '',
                 'email' => $actor->email,
                 'car' => $prefillCar,
+                'registration' => $prefillRegistration,
             ],
         ]);
     }

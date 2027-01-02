@@ -5,6 +5,7 @@ use App\Models\Client;
 use App\Models\JobCard;
 use App\Models\JobCardService;
 use App\Models\Service;
+use App\Models\Vehicle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -264,6 +265,7 @@ test('only bookings made while signed in are linked to the client account', func
         'name' => 'Guest Driver',
         'phone' => '01712345678',
         'car' => 'Toyota Corolla 2018',
+        'registration' => 'DHAKA METRO-GA 11-1111',
         'service' => 'full-synthetic-engine-oil-change',
         'vehicleType' => 'sedan',
         'date' => now()->addDay()->format('Y-m-d'),
@@ -326,5 +328,98 @@ test('the booking form prefills account details and rebook values', function () 
             ->where('selectedVehicle', 'sedan')
             ->where('prefill.name', 'Rahim Uddin')
             ->where('prefill.phone', '01712345678')
-            ->where('prefill.car', 'Toyota Corolla 2018'));
+            ->where('prefill.car', 'Toyota Corolla 2018')
+            ->where('prefill.email', $client->email)
+            ->where('prefill.registration', ''));
+});
+
+test('a client can delete their own account from the profile page', function () {
+    $client = Client::factory()->create([
+        'password' => Hash::make('password123'),
+    ]);
+
+    $this->actingAs($client, 'client')
+        ->delete(route('client.profile.destroy'), [
+            'password' => 'password123',
+        ])
+        ->assertRedirect(route('home'));
+
+    $this->assertGuest('client');
+    $this->assertDatabaseMissing('clients', ['id' => $client->id]);
+});
+
+test('client account deletion requires the current password', function () {
+    $client = Client::factory()->create([
+        'password' => Hash::make('password123'),
+    ]);
+
+    $this->actingAs($client, 'client')
+        ->from('/client/profile')
+        ->delete(route('client.profile.destroy'), [
+            'password' => 'wrong-password',
+        ])
+        ->assertRedirect('/client/profile')
+        ->assertSessionHasErrors('password');
+
+    $this->assertDatabaseHas('clients', ['id' => $client->id]);
+});
+
+test('deleting a client keeps booking and job card snapshots and keeps vehicles unlinked', function () {
+    $client = Client::factory()->create([
+        'name' => 'Snapshot Client',
+        'email' => 'snapshot@example.com',
+        'phone' => '01799999999',
+    ]);
+
+    $service = Service::factory()->create([
+        'slug' => 'full-synthetic-engine-oil-change',
+        'title' => ['en' => 'Oil Change', 'bn' => 'Oil Change'],
+    ]);
+
+    $vehicle = Vehicle::query()->create([
+        'client_id' => $client->id,
+        'registration' => 'DHAKA-METRO GA 55-6677',
+        'registration_key' => Vehicle::registrationKey('DHAKA-METRO GA 55-6677'),
+        'car' => 'Toyota Axio 2017',
+        'vehicle_type' => 'sedan',
+    ]);
+
+    $booking = Booking::factory()->for($client)->create([
+        'vehicle_id' => $vehicle->id,
+        'name' => 'Snapshot Client',
+        'phone' => '01799999999',
+        'email' => 'snapshot@example.com',
+        'car' => 'Toyota Axio 2017',
+        'registration' => 'DHAKA-METRO GA 55-6677',
+        'service_slug' => $service->slug,
+        'service_title' => $service->title,
+        'status' => 'pending',
+    ]);
+
+    $jobCard = JobCard::factory()->for($booking)->create([
+        'customer_name' => 'Snapshot Client',
+        'phone' => '01799999999',
+        'registration' => 'DHAKA-METRO GA 55-6677',
+    ]);
+
+    $client->delete();
+
+    $booking->refresh();
+    $jobCard->refresh();
+    $vehicle->refresh();
+
+    expect($booking->exists)->toBeTrue()
+        ->and($booking->client_id)->toBeNull()
+        ->and($booking->name)->toBe('Snapshot Client')
+        ->and($booking->phone)->toBe('01799999999')
+        ->and($booking->email)->toBe('snapshot@example.com')
+        ->and($booking->registration)->toBe('DHAKA-METRO GA 55-6677');
+
+    expect($jobCard->exists)->toBeTrue()
+        ->and($jobCard->customer_name)->toBe('Snapshot Client')
+        ->and($jobCard->phone)->toBe('01799999999')
+        ->and($jobCard->registration)->toBe('DHAKA-METRO GA 55-6677');
+
+    expect($vehicle->exists)->toBeTrue()
+        ->and($vehicle->client_id)->toBeNull();
 });

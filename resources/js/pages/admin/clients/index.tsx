@@ -1,10 +1,8 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+﻿import { Head, Link, router } from '@inertiajs/react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
     ActionMenu,
     AdminPageHeader,
-    btnPrimary,
-    btnSecondary,
     cardClass,
     inputClass,
     Pagination,
@@ -17,6 +15,7 @@ import {
     destroy as clientsDestroy,
     edit as clientsEdit,
     index as clientsIndex,
+    show as clientsShow,
 } from '@/routes/admin/clients';
 
 type ClientRow = {
@@ -36,8 +35,32 @@ function ClientsIndex({ clients, filters }: Props) {
     const [values, setValues] = useState(filters);
     const { can } = useAdminPermissions();
 
+    useEffect(() => {
+        const q = values.q.trim();
+        if (q === (filters.q ?? '').trim()) {
+            return;
+        }
+        if (q !== '' && q.length < 3) {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            router.get(
+                clientsIndex().url,
+                q === '' ? {} : { q },
+                { preserveState: true, preserveScroll: true, replace: true },
+            );
+        }, 300);
+
+        return () => window.clearTimeout(timeout);
+    }, [values.q, filters.q]);
+
     const actions = (client: ClientRow): ActionMenuItem[] => {
         const items: ActionMenuItem[] = [];
+
+        if (can('users.view')) {
+            items.push({ label: 'View', href: clientsShow(client.id).url });
+        }
 
         if (can('users.update')) {
             items.push({ label: 'Edit', href: clientsEdit(client.id).url });
@@ -55,52 +78,25 @@ function ClientsIndex({ clients, filters }: Props) {
         return items;
     };
 
-    const applyFilters = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        router.get(
-            clientsIndex().url,
-            Object.fromEntries(
-                Object.entries(values).filter(([, value]) => value !== ''),
-            ),
-            { preserveState: true, replace: true },
-        );
-    };
-
     return (
         <>
-            <Head title="Clients — Admin" />
+            <Head title="Clients - Admin" />
             <AdminPageHeader
                 eyebrow="Clients"
                 title="Clients"
                 description="Manage customer/client accounts separately from admin users."
             />
 
-            <form
-                onSubmit={applyFilters}
-                className={`${cardClass} mb-5 grid gap-3 p-4 sm:grid-cols-[1fr_auto_auto]`}
-            >
+            <div className={`${cardClass} mb-5 p-4`}>
                 <input
                     type="search"
-                    placeholder="Search name, email or phone…"
+                    placeholder="Search name, email or phone."
                     value={values.q}
                     onChange={(e) => setValues({ ...values, q: e.target.value })}
                     className={inputClass}
                     aria-label="Search clients"
                 />
-                <button type="submit" className={btnPrimary}>
-                    Apply
-                </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        setValues({ q: '' });
-                        router.get(clientsIndex().url, {}, { preserveState: true, replace: true });
-                    }}
-                    className={btnSecondary}
-                >
-                    Reset
-                </button>
-            </form>
+            </div>
 
             <div className={cardClass}>
                 <div className="admin-no-scrollbar hidden overflow-x-auto xl:block">
@@ -126,11 +122,13 @@ function ClientsIndex({ clients, filters }: Props) {
                                 return (
                                     <tr key={client.id} className="align-middle">
                                         <td className="px-4 py-3">
-                                            <p className="text-sm font-semibold text-ink">{client.name}</p>
-                                            <p className="text-sm text-muted">{client.email}</p>
+                                            <Link href={clientsShow(client.id).url} className="block group">
+                                                <p className="text-sm font-semibold text-ink transition-colors group-hover:text-brand">{client.name}</p>
+                                                <p className="text-sm text-muted">{client.email}</p>
+                                            </Link>
                                         </td>
                                         <td className="px-4 py-3 text-sm text-muted" dir="ltr">
-                                            {client.phone ?? '—'}
+                                            {client.phone ?? '-'}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-muted">{client.createdAt}</td>
                                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -138,7 +136,7 @@ function ClientsIndex({ clients, filters }: Props) {
                                                 {rowActions.length > 0 ? (
                                                     <ActionMenu items={rowActions} label={`Actions for ${client.name}`} />
                                                 ) : (
-                                                    <span className="text-sm text-muted/60">—</span>
+                                                    <span className="text-sm text-muted/60">-</span>
                                                 )}
                                             </div>
                                         </td>
@@ -157,13 +155,13 @@ function ClientsIndex({ clients, filters }: Props) {
                         return (
                             <div key={client.id} className="space-y-3 p-4">
                                 <div className="flex items-start justify-between gap-3">
-                                    <div>
+                                    <Link href={clientsShow(client.id).url} className="min-w-0">
                                         <p className="text-sm font-semibold text-ink">{client.name}</p>
                                         <p className="text-sm text-muted">{client.email}</p>
-                                    </div>
+                                    </Link>
                                     {rowActions.length > 0 ? <ActionMenu items={rowActions} label={`Actions for ${client.name}`} /> : null}
                                 </div>
-                                <p className="text-sm text-muted" dir="ltr">{client.phone ?? '—'}</p>
+                                <p className="text-sm text-muted" dir="ltr">{client.phone ?? '-'}</p>
                             </div>
                         );
                     })}

@@ -80,6 +80,8 @@ export type BookingUiCopy = {
     fields: {
         name: { label: string; placeholder: string };
         phone: { label: string; placeholder: string };
+        email: { label: string; placeholder: string };
+        registration: { label: string; placeholder: string };
         car: { label: string; placeholder: string };
         service: { label: string; placeholder: string; other: string };
         date: { label: string };
@@ -88,9 +90,12 @@ export type BookingUiCopy = {
     };
     submit: string;
     privacy: string;
+    registrationHint: string;
     errors: {
         name: string;
         phone: string;
+        email: string;
+        registration: string;
         car: string;
         service: string;
         vehicleType: string;
@@ -322,6 +327,8 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
         fields: {
             name: { label: 'আপনার নাম', placeholder: 'যেমন: রাহিম আহমেদ' },
             phone: { label: 'মোবাইল নম্বর', placeholder: '০১৭XX-XXXXXX' },
+            email: { label: 'ইমেইল (ঐচ্ছিক)', placeholder: 'name@example.com' },
+            registration: { label: 'রেজিস্ট্রেশন নম্বর (English only)', placeholder: 'DHAKA METRO GA 12-3456' },
             car: {
                 label: 'গাড়ির মডেল',
                 placeholder: 'যেমন: Toyota Corolla 2018',
@@ -350,9 +357,12 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
         },
         submit: 'বুকিং রিকোয়েস্ট পাঠান',
         privacy: 'আপনার তথ্য শুধু এই বুকিং নিশ্চিত করতেই ব্যবহার করা হবে।',
+        registrationHint: 'রেজিস্ট্রেশন নম্বর ইংরেজি অক্ষর ও সংখ্যা দিয়ে লিখুন। একই রেজিস্ট্রেশন দিলে একই গাড়ির সাথে যুক্ত হবে।',
         errors: {
             name: 'অনুগ্রহ করে আপনার নাম লিখুন।',
             phone: 'সঠিক মোবাইল নম্বর দিন (যেমন ০১৭XXXXXXXX)।',
+            email: 'সঠিক ইমেইল ঠিকানা দিন।',
+            registration: 'রেজিস্ট্রেশন নম্বর ইংরেজি অক্ষর ও সংখ্যা দিয়ে লিখুন।',
             car: 'গাড়ির মডেল লিখুন।',
             service: 'কমপক্ষে একটি সার্ভিস নির্বাচন করুন।',
             vehicleType: 'গাড়ির ধরন নির্বাচন করুন।',
@@ -402,6 +412,8 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
         fields: {
             name: { label: 'Your name', placeholder: 'e.g. Rahim Ahmed' },
             phone: { label: 'Mobile number', placeholder: '01XXX-XXXXXX' },
+            email: { label: 'Email address', placeholder: 'name@example.com' },
+            registration: { label: 'Registration number', placeholder: 'e.g. DHAKA METRO GA 12-3456' },
             car: {
                 label: 'Car model',
                 placeholder: 'e.g. Toyota Corolla 2018',
@@ -430,9 +442,12 @@ export const bookingCopy: Record<Lang, BookingUiCopy> = {
         },
         submit: 'Send booking request',
         privacy: 'We only use your details to confirm this booking.',
+        registrationHint: 'English letters/numbers only. Use the same registration to link this booking to the same vehicle.',
         errors: {
             name: 'Please enter your name.',
             phone: 'Enter a valid mobile number (e.g. 017XXXXXXXX).',
+            email: 'Enter a valid email address.',
+            registration: 'Use English letters and numbers only for the registration number.',
             car: 'Enter your car model.',
             service: 'Choose at least one service.',
             vehicleType: 'Choose a vehicle type.',

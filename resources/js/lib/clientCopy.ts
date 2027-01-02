@@ -315,6 +315,22 @@ export type ClientCopy = {
             joined: string;
             signedInAs: string;
         };
+        delete: {
+            eyebrow: string;
+            title: string;
+            text: string;
+            password: string;
+            passwordPlaceholder: string;
+            confirmLabel: string;
+            submit: string;
+            submitting: string;
+            show: string;
+            hide: string;
+            errors: {
+                password: string;
+                confirm: string;
+            };
+        };
     };
 };
 
@@ -695,6 +711,22 @@ export const clientCopy: Record<Lang, ClientCopy> = {
                 title: 'অ্যাকাউন্টের সারসংক্ষেপ',
                 joined: 'যোগদানের তারিখ',
                 signedInAs: 'সাইন ইন করা ইমেইল',
+            },
+            delete: {
+                eyebrow: 'ডেঞ্জার জোন',
+                title: 'অ্যাকাউন্ট ডিলিট করুন',
+                text: 'আপনার অ্যাকাউন্ট ডিলিট করলে আপনি আর ক্লায়েন্ট প্যানেলে লগইন করতে পারবেন না। আপনার বুকিং ও সার্ভিসের নাম/কন্ট্যাক্ট তথ্য রেকর্ড হিসেবে থাকবে, তবে অ্যাকাউন্ট লিংক থাকবে না।',
+                password: 'বর্তমান পাসওয়ার্ড',
+                passwordPlaceholder: 'আপনার পাসওয়ার্ড লিখুন',
+                confirmLabel: 'আমি বুঝেছি, আমার অ্যাকাউন্ট স্থায়ীভাবে ডিলিট হবে',
+                submit: 'অ্যাকাউন্ট ডিলিট করুন',
+                submitting: 'ডিলিট হচ্ছে…',
+                show: 'পাসওয়ার্ড দেখুন',
+                hide: 'পাসওয়ার্ড লুকান',
+                errors: {
+                    password: 'অ্যাকাউন্ট ডিলিট করতে আপনার পাসওয়ার্ড দিন',
+                    confirm: 'ডিলিট করার আগে নিশ্চিত করুন',
+                },
             },
         },
     },
@@ -1083,6 +1115,22 @@ export const clientCopy: Record<Lang, ClientCopy> = {
                 title: 'Account summary',
                 joined: 'Member since',
                 signedInAs: 'Signed in with',
+            },
+            delete: {
+                eyebrow: 'Danger zone',
+                title: 'Delete account',
+                text: 'Deleting your account will remove your client panel access. Your booking and service name/contact records will be kept for service history, but they will no longer be linked to a client account.',
+                password: 'Current password',
+                passwordPlaceholder: 'Enter your password',
+                confirmLabel: 'I understand my account will be permanently deleted',
+                submit: 'Delete account',
+                submitting: 'Deleting…',
+                show: 'Show password',
+                hide: 'Hide password',
+                errors: {
+                    password: 'Enter your password to delete your account',
+                    confirm: 'Please confirm before deleting your account',
+                },
             },
         },
     },

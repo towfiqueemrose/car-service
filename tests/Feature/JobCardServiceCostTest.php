@@ -23,6 +23,7 @@ test('booking creates a job card with the linked service and vehicle price', fun
         'name' => 'Tanvir Ahmed',
         'phone' => '01712345678',
         'car' => 'Toyota Corolla 2018',
+        'registration' => 'DHAKA METRO-GA 11-1111',
         'service' => 'full-synthetic-engine-oil-change',
         'vehicleType' => 'sedan',
         'date' => now()->addDay()->format('Y-m-d'),

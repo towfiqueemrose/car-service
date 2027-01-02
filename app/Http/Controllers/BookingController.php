@@ -30,12 +30,15 @@ class BookingController extends Controller
         $prefill = [
             'name' => '',
             'phone' => '',
+            'email' => '',
+            'registration' => '',
             'car' => $prefillCar,
         ];
 
         if ($user !== null) {
             $prefill['name'] = $user->name;
             $prefill['phone'] = $user->phone ?? '';
+            $prefill['email'] = $user->email ?? '';
         }
 
         return Inertia::render('booking', [
@@ -63,6 +66,8 @@ class BookingController extends Controller
                     $fail('Enter a valid Bangladeshi mobile number.');
                 }
             }],
+            'email' => ['nullable', 'email', 'max:255'],
+            'registration' => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9\\s.\\-\\/]+$/'],
             'car' => ['required', 'string', 'min:2', 'max:150'],
             'vehicleType' => ['required', 'string', Rule::in($vehicleIds)],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
@@ -86,7 +91,12 @@ class BookingController extends Controller
             ];
         }
 
-        $validated = $request->validate($rules);
+        $validated = $request->validate($rules, [
+            'registration.regex' => 'Registration number must use English letters and numbers only.',
+        ]);
+
+        $validated['email'] = filled($validated['email'] ?? null) ? trim((string) $validated['email']) : null;
+        $validated['registration'] = trim((string) ($validated['registration'] ?? ''));
 
         $booking = BookingCreator::create($validated, $request->user());
 

@@ -43,6 +43,8 @@ type BookingPageProps = {
     prefill?: {
         name: string;
         phone: string;
+        email: string;
+        registration: string;
         car: string;
     };
 };
@@ -50,6 +52,8 @@ type BookingPageProps = {
 type FormValues = {
     name: string;
     phone: string;
+    email: string;
+    registration: string;
     car: string;
     services: string[];
     vehicleType: VehicleId;
@@ -61,6 +65,8 @@ type FormValues = {
 type BookingField =
     | 'name'
     | 'phone'
+    | 'email'
+    | 'registration'
     | 'car'
     | 'services'
     | 'vehicleType'
@@ -73,6 +79,8 @@ type FormErrors = Partial<Record<BookingField, string>>;
 const BOOKING_FIELD_ORDER: BookingField[] = [
     'name',
     'phone',
+    'email',
+    'registration',
     'car',
     'services',
     'vehicleType',
@@ -105,6 +113,12 @@ function isValidBdMobile(value: string): boolean {
 
     return /^01[3-9]\d{8}$/.test(local);
 }
+
+function isValidEmail(value: string): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+const registrationPattern = /^[A-Za-z0-9\s.\-/]+$/;
 
 function FieldError({ id, message }: { id: string; message?: string }) {
     if (!message) {
@@ -139,6 +153,8 @@ function Booking({
     const [values, setValues] = useState<FormValues>(() => ({
         name: prefill?.name ?? '',
         phone: prefill?.phone ?? '',
+        email: prefill?.email ?? '',
+        registration: prefill?.registration ?? '',
         car: prefill?.car ?? '',
         services: initialServices,
         vehicleType: selectedVehicle,
@@ -204,6 +220,8 @@ function Booking({
 
     const validate = (data: FormValues): FormErrors => {
         const next: FormErrors = {};
+        const email = data.email.trim();
+        const registration = data.registration.trim();
 
         if (data.name.trim().length < 2) {
             next.name = t.errors.name;
@@ -211,6 +229,14 @@ function Booking({
 
         if (!isValidBdMobile(data.phone)) {
             next.phone = t.errors.phone;
+        }
+
+        if (email !== '' && !isValidEmail(email)) {
+            next.email = t.errors.email;
+        }
+
+        if (registration === '' || !registrationPattern.test(registration)) {
+            next.registration = t.errors.registration;
         }
 
         if (data.car.trim().length < 2) {
@@ -281,6 +307,8 @@ function Booking({
             {
                 name: values.name.trim(),
                 phone: values.phone,
+                email: values.email.trim() || null,
+                registration: values.registration.trim() || null,
                 car: values.car.trim(),
                 services: values.services,
                 vehicleType: values.vehicleType,
@@ -326,6 +354,8 @@ function Booking({
                         setSubmitted({
                             name: flash.name ?? values.name.trim(),
                             phone: flash.phone ?? values.phone,
+                            email: (flash as { email?: string | null }).email ?? values.email.trim(),
+                            registration: values.registration.trim(),
                             car: flash.car ?? values.car.trim(),
                             services:
                                 serverServices.length > 0
@@ -371,6 +401,8 @@ function Booking({
         setValues({
             name: prefill?.name ?? '',
             phone: prefill?.phone ?? '',
+            email: prefill?.email ?? '',
+            registration: prefill?.registration ?? '',
             car: prefill?.car ?? '',
             services: initialServices,
             vehicleType: selectedVehicle,
@@ -794,6 +826,64 @@ function Booking({
                                                 id="booking-phone"
                                                 message={errors.phone}
                                             />
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor="booking-email"
+                                                className="field-label"
+                                            >
+                                                {fields.email.label}{' '}
+                                                <span className="font-normal text-muted/70">
+                                                    ({fields.notes.optional})
+                                                </span>
+                                            </label>
+                                            <input
+                                                id="booking-email"
+                                                name="email"
+                                                type="email"
+                                                autoComplete="email"
+                                                dir="ltr"
+                                                value={values.email}
+                                                onChange={update('email')}
+                                                placeholder={fields.email.placeholder}
+                                                aria-invalid={Boolean(errors.email)}
+                                                aria-describedby={errors.email ? 'booking-email-error' : undefined}
+                                                className="field"
+                                            />
+                                            <FieldError id="booking-email" message={errors.email} />
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor="booking-registration"
+                                                className="field-label"
+                                            >
+                                                {fields.registration.label}
+                                            </label>
+                                            <input
+                                                id="booking-registration"
+                                                name="registration"
+                                                type="text"
+                                                autoComplete="off"
+                                                dir="ltr"
+                                                value={values.registration}
+                                                onChange={(event) => {
+                                                    const value = event.target.value.replace(/[^A-Za-z0-9\s.\-/]/g, '');
+                                                    setValues((current) => ({ ...current, registration: value }));
+                                                    setErrors((current) => {
+                                                        if (!current.registration) return current;
+                                                        const next = { ...current };
+                                                        delete next.registration;
+                                                        return next;
+                                                    });
+                                                }}
+                                                placeholder={fields.registration.placeholder}
+                                                aria-invalid={Boolean(errors.registration)}
+                                                aria-describedby={errors.registration ? 'booking-registration-error' : 'booking-registration-hint'}
+                                                className="field"
+                                            />
+                                            {errors.registration ? <FieldError id="booking-registration" message={errors.registration} /> : <p id="booking-registration-hint" className="mt-1.5 text-xs text-muted">{t.registrationHint}</p>}
                                         </div>
 
                                         <div>

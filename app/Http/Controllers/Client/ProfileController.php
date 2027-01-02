@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Client\DeleteAccountRequest;
 use App\Http\Requests\Client\UpdatePasswordRequest;
 use App\Http\Requests\Client\UpdateProfileRequest;
 use App\Support\BdPhone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -49,5 +51,19 @@ class ProfileController extends Controller
         ]);
 
         return back()->with('status', 'password-updated');
+    }
+
+    public function destroy(DeleteAccountRequest $request): RedirectResponse
+    {
+        $actor = $request->user('client') ?? $request->user();
+
+        Auth::guard('client')->logout();
+
+        $actor->delete();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home');
     }
 }

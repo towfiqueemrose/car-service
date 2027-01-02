@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Client;
+use App\Models\Vehicle;
 use App\Support\BdPhone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,134 @@ class ClientController extends Controller
         return Inertia::render('admin/clients/index', [
             'clients' => $clients,
             'filters' => $filters,
+        ]);
+    }
+
+    public function show(Client $client): Response
+    {
+        $client->loadCount(['bookings', 'vehicles', 'jobCards']);
+
+        $recentBookings = $client->bookings()
+            ->with(['serviceItems', 'service', 'jobCard.services'])
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(fn ($booking) => $this->bookingRow($booking))
+            ->values();
+
+        $recentVehicles = $client->vehicles()
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(fn ($vehicle) => $this->vehicleRow($vehicle))
+            ->values();
+
+        return Inertia::render('admin/clients/show', [
+            'client' => $this->detail($client),
+            'stats' => [
+                'bookingsCount' => (int) $client->bookings_count,
+                'vehiclesCount' => (int) $client->vehicles_count,
+                'jobCardsCount' => (int) $client->job_cards_count,
+                'productOrdersCount' => 0,
+            ],
+            'recentBookings' => $recentBookings,
+            'recentVehicles' => $recentVehicles,
+            'productOrdersAvailable' => false,
+        ]);
+    }
+
+    public function bookings(Client $client): Response
+    {
+        $client->loadCount(['bookings', 'vehicles', 'jobCards']);
+
+        $bookings = $client->bookings()
+            ->with(['serviceItems', 'service', 'jobCard.services'])
+            ->latest('id')
+            ->get()
+            ->map(fn ($booking) => $this->bookingRow($booking))
+            ->values();
+
+        return Inertia::render('admin/clients/bookings', [
+            'client' => $this->detail($client),
+            'stats' => [
+                'bookingsCount' => (int) $client->bookings_count,
+                'vehiclesCount' => (int) $client->vehicles_count,
+                'jobCardsCount' => (int) $client->job_cards_count,
+                'productOrdersCount' => 0,
+            ],
+            'bookings' => $bookings,
+        ]);
+    }
+
+    public function vehicles(Client $client): Response
+    {
+        $client->loadCount(['bookings', 'vehicles', 'jobCards']);
+
+        $vehicles = $client->vehicles()
+            ->latest('id')
+            ->get()
+            ->map(fn ($vehicle) => $this->vehicleRow($vehicle))
+            ->values();
+
+        return Inertia::render('admin/clients/vehicles', [
+            'client' => $this->detail($client),
+            'stats' => [
+                'bookingsCount' => (int) $client->bookings_count,
+                'vehiclesCount' => (int) $client->vehicles_count,
+                'jobCardsCount' => (int) $client->job_cards_count,
+                'productOrdersCount' => 0,
+            ],
+            'vehicles' => $vehicles,
+        ]);
+    }
+
+    public function vehicleHistory(Client $client, Vehicle $vehicle): Response
+    {
+        abort_unless((int) $vehicle->client_id === (int) $client->id, 404);
+
+        $bookings = $client->bookings()
+            ->with(['serviceItems', 'service', 'jobCard.services'])
+            ->where(function ($query) use ($vehicle) {
+                $query->where('vehicle_id', $vehicle->id);
+
+                if ($vehicle->registration_key) {
+                    $query->orWhere('registration', $vehicle->registration);
+                }
+            })
+            ->latest('id')
+            ->get()
+            ->map(fn ($booking) => $this->bookingRow($booking))
+            ->values();
+
+        $totalSpent = (int) $bookings->sum('totalPrice');
+        $completedCount = $bookings->where('status', 'completed')->count();
+
+        return Inertia::render('admin/clients/vehicle-history', [
+            'client' => $this->detail($client),
+            'vehicle' => $this->vehicleRow($vehicle),
+            'stats' => [
+                'bookingsCount' => $bookings->count(),
+                'completedCount' => $completedCount,
+                'totalSpent' => $totalSpent,
+            ],
+            'bookings' => $bookings,
+        ]);
+    }
+
+    public function orders(Client $client): Response
+    {
+        $client->loadCount(['bookings', 'vehicles', 'jobCards']);
+
+        return Inertia::render('admin/clients/orders', [
+            'client' => $this->detail($client),
+            'stats' => [
+                'bookingsCount' => (int) $client->bookings_count,
+                'vehiclesCount' => (int) $client->vehicles_count,
+                'jobCardsCount' => (int) $client->job_cards_count,
+                'productOrdersCount' => 0,
+            ],
+            'orders' => [],
+            'productOrdersAvailable' => false,
         ]);
     }
 
@@ -89,6 +218,55 @@ class ClientController extends Controller
             'email' => $client->email,
             'phone' => $client->phone,
             'createdAt' => $client->created_at?->format('Y-m-d'),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function detail(Client $client): array
+    {
+        return [
+            ...$this->row($client),
+            'termsAcceptedAt' => $client->terms_accepted_at?->toDateTimeString(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function bookingRow($booking): array
+    {
+        $admin = $booking->toAdminArray();
+        $jobCard = $booking->jobCard;
+
+        return [
+            ...$admin,
+            'jobCard' => $jobCard ? [
+                'id' => $jobCard->id,
+                'jobCardId' => $jobCard->job_card_id,
+                'status' => $jobCard->status,
+                'services' => $jobCard->services->map(fn ($service): array => [
+                    'id' => $service->id,
+                    'name' => $service->name,
+                    'price' => (int) $service->price,
+                    'vehicleType' => $service->vehicle_type,
+                ])->values()->all(),
+            ] : null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function vehicleRow($vehicle): array
+    {
+        return [
+            'id' => $vehicle->id,
+            'registration' => $vehicle->registration,
+            'car' => $vehicle->car,
+            'vehicleType' => $vehicle->vehicle_type,
+            'createdAt' => $vehicle->created_at?->toDateTimeString(),
         ];
     }
 }
