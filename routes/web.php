@@ -164,6 +164,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('job-cards/create', [AdminJobCardController::class, 'create'])->middleware('permission:job-cards.create')->name('job-cards.create');
         Route::post('job-cards', [AdminJobCardController::class, 'store'])->middleware('permission:job-cards.create')->name('job-cards.store');
         Route::get('job-cards/{jobCard}', [AdminJobCardController::class, 'show'])->middleware('permission:job-cards.view')->name('job-cards.show');
+        Route::get('job-cards/{jobCard}/receipt', [AdminJobCardController::class, 'receipt'])->middleware('permission:job-cards.view')->name('job-cards.receipt');
+        Route::put('job-cards/{jobCard}/discount', [AdminJobCardController::class, 'updateDiscount'])->middleware('permission:job-cards.update')->name('job-cards.discount');
+        Route::put('job-cards/{jobCard}/receipt/sync', [AdminJobCardController::class, 'syncReceipt'])->middleware('permission:job-cards.update')->name('job-cards.receipt.sync');
         Route::get('job-cards/{jobCard}/edit', [AdminJobCardController::class, 'edit'])->middleware('permission:job-cards.update')->name('job-cards.edit');
         Route::put('job-cards/{jobCard}', [AdminJobCardController::class, 'update'])->middleware('permission:job-cards.update')->name('job-cards.update');
         Route::put('job-cards/{jobCard}/status', [AdminJobCardController::class, 'updateStatus'])->middleware('permission:job-cards.update')->name('job-cards.status.update');

@@ -241,7 +241,8 @@ test('a client can approve a pending request and the work is added to the job ca
     $serviceNames = $jobCard->services->pluck('name')->map(fn (array $name): string => $name['en'])->all();
 
     expect($request->status)->toBe(JobCardChangeRequest::STATUS_APPROVED)
-        ->and($request->responded_by)->toBe($client->id)
+        ->and($request->responded_by)->toBeNull()
+        ->and($request->responded_by_client_id)->toBe($client->id)
         ->and($request->decided_via)->toBe(JobCardChangeRequest::DECIDED_VIA_CLIENT)
         ->and($request->responded_at)->not->toBeNull()
         ->and($jobCard->status)->toBe('work_in_progress')
@@ -293,7 +294,8 @@ test('a client can reject a pending request without changing job card work or co
     $jobCard->refresh()->load('services');
 
     expect($request->status)->toBe(JobCardChangeRequest::STATUS_REJECTED)
-        ->and($request->responded_by)->toBe($client->id)
+        ->and($request->responded_by)->toBeNull()
+        ->and($request->responded_by_client_id)->toBe($client->id)
         ->and($request->decided_via)->toBe(JobCardChangeRequest::DECIDED_VIA_CLIENT)
         ->and($request->rejection_reason)->toBe('Not needed right now.')
         ->and($jobCard->status)->toBe('inspection')

@@ -160,7 +160,8 @@ final class JobCardApproval
 
             $lockedRequest->update([
                 'status' => JobCardChangeRequest::STATUS_APPROVED,
-                'responded_by' => $responder->id,
+                'responded_by' => $responder instanceof User ? $responder->id : null,
+                'responded_by_client_id' => $responder instanceof Client ? $responder->id : null,
                 'responded_at' => $now,
                 'decided_via' => $channel,
                 'rejection_reason' => null,
@@ -182,7 +183,8 @@ final class JobCardApproval
 
             $lockedRequest->update([
                 'status' => JobCardChangeRequest::STATUS_REJECTED,
-                'responded_by' => $responder->id,
+                'responded_by' => $responder instanceof User ? $responder->id : null,
+                'responded_by_client_id' => $responder instanceof Client ? $responder->id : null,
                 'responded_at' => now(),
                 'decided_via' => $channel,
                 'rejection_reason' => filled($reason) ? trim((string) $reason) : null,
@@ -200,7 +202,8 @@ final class JobCardApproval
 
             $lockedRequest->update([
                 'status' => JobCardChangeRequest::STATUS_CANCELLED,
-                'responded_by' => $actor->id,
+                'responded_by' => $actor instanceof User ? $actor->id : null,
+                'responded_by_client_id' => $actor instanceof Client ? $actor->id : null,
                 'responded_at' => now(),
                 'decided_via' => JobCardChangeRequest::DECIDED_VIA_STAFF,
                 'rejection_reason' => null,

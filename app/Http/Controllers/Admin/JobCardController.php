@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\JobCard;
 use App\Models\JobCardChangeRequest;
+use App\Models\PaymentReceipt;
 use App\Models\Service;
 use App\Support\BdPhone;
 use App\Support\BookingWorkflow;
@@ -84,6 +85,8 @@ class JobCardController extends Controller
             'changeRequests.items',
             'changeRequests.requester',
             'changeRequests.responder',
+            'changeRequests.clientResponder',
+            'paymentReceipt.items',
         ]);
 
         $approvalRequests = $jobCard->changeRequests
@@ -99,6 +102,7 @@ class JobCardController extends Controller
                 'bookingReference' => $jobCard->booking?->reference,
                 'updatedAt' => $jobCard->updated_at?->toDateTimeString(),
             ],
+            'paymentReceipt' => $jobCard->paymentReceipt?->toReceiptArray(),
             'stages' => JobCard::STAGES,
             'approvalRequests' => $approvalRequests,
             'clientLinked' => $jobCard->booking?->client_id !== null || $jobCard->booking?->user_id !== null,
@@ -169,11 +173,122 @@ class JobCardController extends Controller
         return back()->with('success', 'Job card status updated.');
     }
 
+    public function receipt(JobCard $jobCard): Response
+    {
+        $this->ensureReceiptUnlocked($jobCard);
+
+        $jobCard->load(['services', 'booking']);
+        $receipt = $this->resolvePaymentReceipt($jobCard);
+
+        return Inertia::render('admin/job-cards/receipt', [
+            'jobCard' => [
+                ...$jobCard->toAdminArray(),
+                'bookingReference' => $jobCard->booking?->reference,
+                'createdAt' => $jobCard->created_at?->toDateTimeString(),
+            ],
+            'paymentReceipt' => $receipt->toReceiptArray(),
+            'stages' => JobCard::STAGES,
+        ]);
+    }
+
+    public function updateDiscount(Request $request, JobCard $jobCard): RedirectResponse
+    {
+        $this->ensureReceiptUnlocked($jobCard);
+
+        $receipt = $this->resolvePaymentReceipt($jobCard);
+
+        $data = $request->validate([
+            'discount' => ['required', 'integer', 'min:0', 'max:'.(int) $receipt->subtotal],
+        ]);
+
+        $receipt->discount = (int) $data['discount'];
+        $receipt->recalculateTotal();
+        $receipt->save();
+
+        return back()->with('success', 'Discount updated.');
+    }
+
+    public function syncReceipt(JobCard $jobCard): RedirectResponse
+    {
+        $this->ensureReceiptUnlocked($jobCard);
+        $this->resolvePaymentReceipt($jobCard, true);
+
+        return back()->with('success', 'Receipt synced from job card services.');
+    }
+
+    private function resolvePaymentReceipt(JobCard $jobCard, bool $forceSync = false): PaymentReceipt
+    {
+        $jobCard->loadMissing('services');
+
+        $receipt = PaymentReceipt::query()->with('items')->where('job_card_id', $jobCard->id)->first();
+
+        if ($receipt === null) {
+            $subtotal = (int) $jobCard->services->sum('price');
+
+            $receipt = DB::transaction(function () use ($jobCard, $subtotal): PaymentReceipt {
+                $receipt = PaymentReceipt::query()->create([
+                    'job_card_id' => $jobCard->id,
+                    'receipt_number' => PaymentReceipt::nextReceiptNumber(),
+                    'subtotal' => $subtotal,
+                    'discount' => 0,
+                    'total' => $subtotal,
+                    'issued_at' => now(),
+                    'created_by' => request()->user()?->id,
+                ]);
+
+                $this->snapshotReceiptItems($receipt, $jobCard);
+
+                return $receipt->load('items');
+            });
+
+            return $receipt;
+        }
+
+        if ($forceSync) {
+            DB::transaction(function () use ($jobCard, $receipt): void {
+                $subtotal = (int) $jobCard->services->sum('price');
+                $receipt->subtotal = $subtotal;
+                $receipt->recalculateTotal();
+                $receipt->save();
+
+                $receipt->items()->delete();
+                $this->snapshotReceiptItems($receipt, $jobCard);
+            });
+
+            $receipt->load('items');
+        }
+
+        return $receipt;
+    }
+
+    private function snapshotReceiptItems(PaymentReceipt $receipt, JobCard $jobCard): void
+    {
+        foreach ($jobCard->services->values() as $index => $service) {
+            $receipt->items()->create([
+                'job_card_service_id' => $service->id,
+                'name' => $service->name,
+                'price' => (int) $service->price,
+                'vehicle_type' => $service->vehicle_type,
+                'sort_order' => $index,
+            ]);
+        }
+    }
+
     public function destroy(JobCard $jobCard): RedirectResponse
     {
         $jobCard->delete();
 
         return back()->with('success', 'Job card deleted.');
+    }
+
+    private function ensureReceiptUnlocked(JobCard $jobCard): void
+    {
+        $currentIndex = array_search($jobCard->status, JobCard::STAGES, true);
+        $unlockIndex = array_search('work_in_progress', JobCard::STAGES, true);
+
+        if ($currentIndex === false || $unlockIndex === false || $currentIndex < $unlockIndex) {
+            abort(403, 'Payment receipt is available from Work in progress stage.');
+        }
     }
 
     /**

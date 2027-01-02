@@ -73,8 +73,20 @@ type JobCardDetails = {
     updatedAt: string | null;
 };
 
+type PaymentReceipt = {
+    id: number;
+    receiptNumber: string;
+    subtotal: number;
+    discount: number;
+    total: number;
+    notes: string | null;
+    issuedAt: string | null;
+    createdAt: string | null;
+} | null;
+
 type Props = {
     jobCard: JobCardDetails;
+    paymentReceipt: PaymentReceipt;
     stages: string[];
     approvalRequests: AdminApprovalRequest[];
     clientLinked: boolean;
@@ -132,6 +144,7 @@ function initialsOf(name: string): string {
 
 function JobCardShow({
     jobCard,
+    paymentReceipt,
     stages,
     approvalRequests,
     clientLinked,
@@ -157,6 +170,20 @@ function JobCardShow({
         });
     }
 
+    const statusTone = jobTones[jobCard.status] ?? 'slate';
+    const activeStageIndex = stages.indexOf(jobCard.status);
+    const receiptUnlocked = activeStageIndex >= stages.indexOf('work_in_progress');
+    const vehicleLabel = [jobCard.vehicleBrand, jobCard.vehicleModel]
+        .filter(Boolean)
+        .join(' ');
+
+    if (receiptUnlocked && can('job-cards.view')) {
+        actionItems.push({
+            label: 'Payment receipt (PDF)',
+            href: `/admin/job-cards/${jobCard.id}/receipt`,
+        });
+    }
+
     actionItems.push({
         label: 'Call customer',
         href: `tel:${jobCard.phone}`,
@@ -170,12 +197,6 @@ function JobCardShow({
             description: `Job card ${jobCard.jobCardId} will be permanently removed, and public tracking for it will stop working.`,
         });
     }
-
-    const statusTone = jobTones[jobCard.status] ?? 'slate';
-    const activeStageIndex = stages.indexOf(jobCard.status);
-    const vehicleLabel = [jobCard.vehicleBrand, jobCard.vehicleModel]
-        .filter(Boolean)
-        .join(' ');
     const existingServiceIds = jobCard.services
         .map((service) => service.serviceId)
         .filter((id): id is number => id !== null);
@@ -414,16 +435,35 @@ function JobCardShow({
                     </section>
 
                     <section className={cardClass}>
-                        <div className="flex items-center gap-2.5 border-b border-line px-5 py-4">
-                            <span className="flex h-8 w-8 items-center justify-center bg-brand-soft text-brand">
-                                <CreditCardIcon
-                                    className="h-4 w-4"
-                                    aria-hidden="true"
-                                />
-                            </span>
-                            <h2 className="headline text-xl text-ink">
-                                Services & cost
-                            </h2>
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+                            <div className="flex items-center gap-2.5">
+                                <span className="flex h-8 w-8 items-center justify-center bg-brand-soft text-brand">
+                                    <CreditCardIcon
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                </span>
+                                <h2 className="headline text-xl text-ink">
+                                    Services &amp; cost
+                                </h2>
+                            </div>
+                            {receiptUnlocked ? (
+                                <Link
+                                    href={`/admin/job-cards/${jobCard.id}/receipt`}
+                                    className="inline-flex h-9 items-center gap-2 border border-line bg-white px-3 text-xs font-semibold tracking-[0.06em] text-ink uppercase transition-colors hover:border-brand hover:text-brand"
+                                >
+                                    <FileTextIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+                                    Payment receipt
+                                </Link>
+                            ) : (
+                                <span
+                                    className="inline-flex h-9 items-center gap-2 border border-line bg-mist px-3 text-xs font-semibold tracking-[0.06em] text-muted uppercase"
+                                    title="Available from Work in progress stage"
+                                >
+                                    <FileTextIcon className="h-4 w-4" aria-hidden="true" />
+                                    Receipt locked
+                                </span>
+                            )}
                         </div>
 
                         {jobCard.services.length === 0 ? (
@@ -468,13 +508,21 @@ function JobCardShow({
                                         </li>
                                     ))}
                                 </ul>
-                                <div className="flex items-center justify-between border-t border-line bg-mist/30 px-5 py-4">
-                                    <span className="text-sm text-muted">
-                                        Total cost
-                                    </span>
-                                    <span className="headline text-xl text-ink">
-                                        {formatPrice(jobCard.totalCost)}
-                                    </span>
+                                <div className="space-y-2 border-t border-line bg-mist/30 px-5 py-4">
+                                    <div className="flex items-center justify-between text-sm">
+                                        <span className="text-muted">Subtotal</span>
+                                        <span className="font-semibold text-ink">{formatPrice(paymentReceipt?.subtotal ?? jobCard.totalCost)}</span>
+                                    </div>
+                                    {paymentReceipt && paymentReceipt.discount > 0 ? (
+                                        <div className="flex items-center justify-between text-sm">
+                                            <span className="text-muted">Discount</span>
+                                            <span className="font-semibold text-ink">- {formatPrice(paymentReceipt.discount)}</span>
+                                        </div>
+                                    ) : null}
+                                    <div className="flex items-center justify-between border-t border-line pt-2">
+                                        <span className="text-sm font-medium text-ink">Grand total</span>
+                                        <span className="headline text-xl text-ink">{formatPrice(paymentReceipt?.total ?? jobCard.totalCost)}</span>
+                                    </div>
                                 </div>
                             </div>
                         )}

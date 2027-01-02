@@ -31,6 +31,7 @@ class JobCardChangeRequest extends Model
         'total_price',
         'requested_by',
         'responded_by',
+        'responded_by_client_id',
         'responded_at',
         'decided_via',
         'rejection_reason',
@@ -79,6 +80,14 @@ class JobCardChangeRequest extends Model
         return $this->belongsTo(User::class, 'responded_by');
     }
 
+    /**
+     * @return BelongsTo<Client, $this>
+     */
+    public function clientResponder(): BelongsTo
+    {
+        return $this->belongsTo(Client::class, 'responded_by_client_id');
+    }
+
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
@@ -106,7 +115,7 @@ class JobCardChangeRequest extends Model
             'totalPrice' => (int) $this->total_price,
             'previousStatus' => $this->previous_status,
             'requestedBy' => $this->requester?->name,
-            'respondedBy' => $this->responder?->name,
+            'respondedBy' => $this->responder?->name ?? $this->clientResponder?->name,
             'respondedAt' => self::isoDate($this->responded_at),
             'decidedVia' => $this->decided_via,
             'rejectionReason' => $this->rejection_reason,
